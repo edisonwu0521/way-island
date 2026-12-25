@@ -1,80 +1,130 @@
+<div align="center">
+
 # Agent Island（中文说明）
 
-> 纯原生 Swift 打造的 macOS 灵动岛 + 像素办公区看台，统一管理 **Antigravity (`agy`)**、**Codex**、**Claude Code (`cc`)**、**WorkBuddy / CodeBuddy**。
+**把你的 Mac 灵动岛，变成多 Agent 编码助手的实时像素指挥楼。**
 
-[English README](./README.md) · [签名与安装指南](./docs/SIGNING_AND_INSTALL.md)
+纯原生 Swift 打造，支持 **Antigravity (`agy`)**、**Codex**、**Claude Code (`cc`)**、**WorkBuddy / CodeBuddy** 单用或任意组合。
 
-![Agent Island 14秒演示动图](./docs/assets/demo.gif)
+[![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20灵动岛-000000?logo=apple&logoColor=white)
+![包体积](https://img.shields.io/badge/包体积-~6%20MB-2ea44f)
+![静默 CPU](https://img.shields.io/badge/静默%20CPU-0%25-0ea5e9)
+![开源协议](https://img.shields.io/badge/License-MIT-blue.svg)
+
+**[English README](./README.md)** · **[快速开始](#快速开始)** · **[接入新工具](./docs/ADDING_A_HARNESS.md)** · **[签名指南](./docs/SIGNING_AND_INSTALL.md)**
+
+</div>
+
+---
+
+![原生 macOS 灵动岛四态演示](./docs/assets/island-showcase.png)
+
+![Agent Island 14秒演示动图](./docs/assets/demo-zh.gif)
 
 <p align="center">
-  <img src="./docs/assets/preview-overview.png" alt="Agent HQ 全楼总览" width="32%" />
-  <img src="./docs/assets/preview-inspector.png" alt="员工详情与秘书碰头询问" width="32%" />
-  <img src="./docs/assets/preview-settings.png" alt="四工具可插拔设置面板" width="32%" />
+  <img src="./docs/assets/preview-overview-zh.png" alt="Agent HQ 中文全楼总览" width="32%" />
+  <img src="./docs/assets/preview-inspector-en.png" alt="员工详情与秘书碰头询问" width="32%" />
+  <img src="./docs/assets/preview-settings-en.png" alt="四工具可插拔设置面板" width="32%" />
 </p>
 
 ---
 
-## 核心特性
+## 为什么做它？
 
-- **纯原生 Swift（约 5 MB，静默 0% CPU）**：无 Python、无 Electron、无后台 Web 服务。
-- **可插拔多工具接入**：只装 1 个或 4 个全装都能用，启动自动探测，设置面板支持逐项切换「自动 / 开启 / 关闭」。
-- **同一栋像素办公楼（`Agent HQ`）**：同一个项目目录下的多个工具对话自动合并到同一部门房间，工位和员工挂统一来源角标（`AGY` / `CDX` / `CC` / `WB`）；保留统一状态色、全员空闲自动关灯、秘书走过去碰头大字气泡。
-- **灵动岛动态适配 + 纯用量模式**：顶部收起态与展开态按你实际启用的工具动态展示额度圆环和卡片；关掉右上角「看台」开关后立刻释放二级窗口和文件监听，只保留轻量额度监控。
-- **严格只读 & 默认零隐私外发**：所有工具 SQLite 数据库一律只读打开。可选 AI 秘书增强与可选远程 GPU SSH 监控默认关闭。
+同时开好几个 AI 编程工具并行干活时，最头疼的就是：**谁还在跑、谁在等我拍板、谁的上下文快爆了、各家本周额度还剩多少**。
 
-## 四种工具支持现状
+| 对比项 | **Agent Island** | 常见 Electron / 网页看板 |
+| --- | --- | --- |
+| **安装包体积** | **约 6 MB**（100% 原生 Swift + SpriteKit） | 180–400 MB |
+| **静默 CPU** | **0%**（文件事件驱动 + 纯用量模式） | 持续轮询 2–8% |
+| **运行时依赖** | **零依赖**（无 Python / Node / 后台服务） | 需要常驻脚本或服务 |
+| **数据安全性** | **100% 只读访问**本地数据库与日志 | 常需注入钩子或常驻守护 |
+| **隐私设计** | **纯本地优先**（AI 秘书与远程 GPU 默认关闭） | 需云端登录或外发数据 |
+| **界面语言** | **中文 & English**（自动跟随系统或设置一键切换） | 多为单一语言 |
 
-| 工具 | 只读数据源 | 剩余额度 | 点击返回 |
-| --- | --- | --- | --- |
-| **Antigravity (`agy`)** | `~/.gemini/antigravity/` 与 `~/.gemini/antigravity-cli/` | 自动执行 `agy usage --json` | 唤醒应用 + 可选侧边栏直达 |
-| **Codex** | `~/.codex/state_5.sqlite`（已自动过滤内部 `guardian` 记录）与 `sessions/` | 自动读取日志 `rate_limits` | 复制 `codex resume <id>` 并打开目录 |
-| **Claude Code (`cc`)** | `~/.claude/projects/`、`subagents/`、`teams/`、`tasks/` | 附带可选 `statusLine` 桥接脚本（`5h`/`7d`） | 复制 `claude --resume <id>` 并打开目录 |
-| **WorkBuddy / CodeBuddy** | `~/.workbuddy/workbuddy.db` + `projects/`（兼容 `~/.codebuddy/` 命令行） | 暂无本地剩余额度文件，显示 `--` | 唤醒 `WorkBuddy.app` 或复制恢复命令 |
+---
+
+## 支持的四个工具（单用或任意组合）
+
+启动自动探测本机装了哪些工具，设置面板支持逐项切换 **「自动 / 开启 / 关闭」**。
+
+| 工具 | 角标 | 只读数据源 | 剩余额度 | 点击返回 |
+| --- | :---: | --- | --- | --- |
+| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` 与 `antigravity-cli/` | 自动执行 `agy usage --json` | 唤醒应用 + 可选侧边栏直达 |
+| **Codex** | `CDX` | `~/.codex/state_5.sqlite`（已过滤内部 `guardian` 记录）与 `sessions/` | 自动读取日志 `rate_limits` | 复制 `codex resume <id>` 并打开目录 |
+| **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`、`subagents/`、`teams/`、`tasks/` | 可选 `statusLine` 桥接（`5h`/`7d`） | 复制 `claude --resume <id>` 并打开目录 |
+| **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/`（兼容 `~/.codebuddy/`） | 显示 `--`（本机暂无额度文件） | 唤醒 `WorkBuddy.app` 或复制恢复命令 |
+
+> 同一个代码项目里的多工具会话会**自动合并到同一间办公室**，用 `AGY / CDX / CC / WB` 来源角标清晰区分；房间全员空闲时**自动关灯**。
+
+---
+
+## 整体架构
+
+```mermaid
+flowchart LR
+    A["AntigravityAdapter\n(SQLite + CLI)"] --> C["MultiHarnessStateCollector\n(严格只读 · 同目录合并)"]
+    B["CodexAdapter\n(state_5.sqlite + JSONL)"] --> C
+    D["ClaudeCodeAdapter\n(projects + subagents + teams)"] --> C
+    E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
+    C --> F["一级灵动岛\n(1–4 动态额度环 + 看台开关)"]
+    C --> G["二级像素办公区\n(SpriteKit + 双语详情 + 纯本地秘书)"]
+```
+
+---
 
 ## 快速开始
 
 ```bash
-# 1. 运行脱敏单元测试
-swift test
+git clone https://github.com/edisonwu0521/agent-island.git
+cd agent-island
 
-# 2. 执行隐私/硬编码扫描
-./Scripts/check_privacy.sh
+make privacy    # 脱敏扫描
+make test       # 单元测试
+make build      # 编译打包 ./build/AgentIsland.app
 
-# 3. 打包到 ./build/AgentIsland.app（默认本地自签，不会覆盖 /Applications）
-./Scripts/build_app.sh
+# 体验 100% 假数据的 6 房间完整样板楼（不读任何真实记录）
+make demo-zh    # 或：make demo-en
 
-# 4. 用 100% 模拟假数据体验四工具协同演示模式
-./build/AgentIsland.app/Contents/MacOS/AgentIsland --demo
-
-# 5. （可选）安装到 /Applications/AgentIsland.app
-./Scripts/build_app.sh --install
+# （可选）安装到 /Applications/AgentIsland.app
+make install
 ```
 
-签名细节与 macOS 27.3 灵动岛小组件授权注意点请见 [docs/SIGNING_AND_INSTALL.md](./docs/SIGNING_AND_INSTALL.md)。
+### 系统版本兼容性
+- **macOS 27.3+ SDK**：完整编译主程序 + 原生灵动岛小组件（`AgentIslandWidget.appex`）。
+- **macOS 15.0 – 27.2 SDK**：自动降级为菜单栏 + 浮动状态胶囊模式（二级像素办公区完整保留，已在 GitHub 云端 `macos-latest` 实测通过）。
+
+签名与授权细节见 [docs/SIGNING_AND_INSTALL.md](./docs/SIGNING_AND_INSTALL.md)。
+
+---
 
 ## 可选：Claude Code 额度桥接
 
-Claude Code 默认不会把订阅剩余额度写入静态文件。如需在灵动岛显示 `5h`/`7d` 剩余百分比，可在 `~/.claude/settings.json` 中挂载随附脚本：
+Claude Code 默认不把订阅剩余额度写入静态文件。如需显示 `5h` / `7d` 剩余百分比，可在 `~/.claude/settings.json` 中挂载：
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "/path/to/AgentIsland/Scripts/claude_statusline_bridge.sh"
+    "command": "/path/to/agent-island/Scripts/claude_statusline_bridge.sh"
   }
 }
 ```
 
-该脚本**只写入**额度百分比与重置时间到 `~/Library/Caches/AgentIsland/claude_quota_cache.json`，不保存任何对话内容或密钥。
+脚本仅保存 `{five_hour, seven_day, model}` 到 `~/Library/Caches/AgentIsland/claude_quota_cache.json`，不保存任何对话或密钥。
 
-## 录制 15 秒演示动图
+---
 
-```bash
-./Scripts/record_demo_gif.sh --launch
-# 按提示录制 15 秒屏幕（Cmd+Shift+5），然后转成高清动图：
-./Scripts/record_demo_gif.sh recording.mov docs/assets/demo.gif
-```
+## 坦诚说明与后续路线
 
-## 开源协议
+- **欢迎 Claude Code 用户实测反馈**：目前适配器已通过模拟数据单测与桥接脚本 CI 验证，欢迎真机用户反馈边界情况。
+- **WorkBuddy 额度**：目前本地不存储剩余额度百分比，因此如实显示 `--`。
+- **计划支持更多工具**：OpenCode、Cline、Cursor、Windsurf、Gemini CLI、Aider —— 每个只需一个约 150 行的 Swift 文件，详见 **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**。
 
-[MIT](./LICENSE)
+## 参与贡献与开源协议
+
+欢迎提交 PR 或 Issue —— 见 [CONTRIBUTING.md](./CONTRIBUTING.md) 与 [docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)。
+
+采用 [MIT License](./LICENSE) 开源。

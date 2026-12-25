@@ -1,84 +1,139 @@
+<div align="center">
+
 # Agent Island
 
-> Native Swift macOS Dynamic Island & Pixel OfficeHQ for multi-agent coding harnesses — **Antigravity (`agy`)**, **Codex**, **Claude Code (`cc`)**, and **WorkBuddy / CodeBuddy**.
+**Turn your Mac's notch into a live mission control for AI coding agents.**
 
-[中文说明 (README.zh-CN.md)](./README.zh-CN.md) · [Signing & Install Guide](./docs/SIGNING_AND_INSTALL.md)
+Native Swift macOS Dynamic Island & Pixel Office HQ for **Antigravity (`agy`)**, **Codex**, **Claude Code (`cc`)**, and **WorkBuddy / CodeBuddy**.
 
-![Agent Island 14s Demo](./docs/assets/demo.gif)
+[![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20Notch-000000?logo=apple&logoColor=white)
+![Bundle Size](https://img.shields.io/badge/Bundle-~6%20MB-2ea44f)
+![Idle CPU](https://img.shields.io/badge/Idle%20CPU-0%25-0ea5e9)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+
+**[中文说明 (README.zh-CN.md)](./README.zh-CN.md)** · **[Quick Start](#quick-start)** · **[Add a Harness](./docs/ADDING_A_HARNESS.md)** · **[Signing Guide](./docs/SIGNING_AND_INSTALL.md)**
+
+</div>
+
+---
+
+![Native macOS Dynamic Island — All 4 States](./docs/assets/island-showcase.png)
+
+![Agent Island 14s Demo](./docs/assets/demo-en.gif)
 
 <p align="center">
-  <img src="./docs/assets/preview-overview.png" alt="Agent HQ Overview" width="32%" />
-  <img src="./docs/assets/preview-inspector.png" alt="Worker Inspector & Secretary Check-in" width="32%" />
-  <img src="./docs/assets/preview-settings.png" alt="Pluggable Harness Settings" width="32%" />
+  <img src="./docs/assets/preview-overview-en.png" alt="Agent HQ Overview (EN)" width="32%" />
+  <img src="./assets/preview-inspector-en.png" alt="Worker Inspector & Secretary Check-in" width="32%" />
+  <img src="./assets/preview-settings-en.png" alt="Pluggable Harness Settings" width="32%" />
 </p>
+
+<details>
+  <summary><b>Preview Simplified Chinese UI (点击展开中文界面预览)</b></summary>
+  <p align="center">
+    <img src="./docs/assets/demo-zh.gif" alt="Agent Island 14秒中文演示" width="96%" />
+  </p>
+</details>
 
 ---
 
 ## Why Agent Island?
 
-- **100% Native Swift (~5 MB bundle, 0% idle CPU)** — Zero Python, zero Electron, zero background web servers.
-- **Pluggable 1-to-4 Harness Support** — Works with **any single tool or any combination**. Auto-detects installed harnesses on launch, with per-harness `Auto / On / Off` toggles in Settings.
-- **Shared Pixel Office (`Agent HQ`)** — Conversations from different harnesses sharing the same workspace merge into the same room with crisp source badges (`AGY`, `CDX`, `CC`, `WB`), unified status colors, auto lights-off when a room is idle, and a walk-over secretary briefing bubble.
-- **Dynamic Level-1 Island + Pure Quota Mode** — Top notch adapts dynamically to whichever harnesses you enable. Flip the **看台 / Office** switch off to release the Level-2 window and file watchers while keeping lightweight quota rings alive.
-- **Local-First & Privacy-Safe** — All SQLite databases are opened strictly **read-only**. The optional AI secretary enhancement and optional remote GPU SSH monitor are **disabled by default**.
+If you run multiple AI coding agents in parallel across terminals and editors, you constantly lose track of **who is still running, who is waiting on your reply, whose context is about to overflow, and how much weekly quota is left**.
 
-## Supported Harnesses
+| | **Agent Island** | Typical Electron / Web Dashboards |
+| --- | --- | --- |
+| **App Size** | **~6 MB** (100% Native Swift + SpriteKit) | 180–400 MB |
+| **Idle CPU** | **0%** (FSEvents + Pure Quota Mode) | 2–8% constant polling |
+| **Runtime Deps** | **Zero** (no Python, Node, or local server) | Node / Python sidecars |
+| **Data Access** | **100% Read-Only SQLite & JSONL** | Often requires hooks or daemons |
+| **Privacy** | **Local-first** (AI secretary & SSH GPU off by default) | Telemetry / cloud logins |
+| **Language** | **English & 中文** (auto-detect or toggle in Settings) | Usually single-language |
 
-| Harness | Local Data Read (Read-Only) | Quota Support | One-Click Return |
-| --- | --- | --- | --- |
-| **Antigravity (`agy`)** | `~/.gemini/antigravity/` & `~/.gemini/antigravity-cli/` | Automatic via `agy usage --json` | Activates app + optional AX sidebar jump |
-| **Codex** | `~/.codex/state_5.sqlite` (internal `guardian` records filtered) + `sessions/` | Automatic from rollout `rate_limits` | Copies `codex resume <id>` & opens workspace |
-| **Claude Code (`cc`)** | `~/.claude/projects/`, `subagents/`, `teams/`, `tasks/` | Optional `statusLine` bridge script (`5h`/`7d`) | Copies `claude --resume <id>` & opens workspace |
-| **WorkBuddy / CodeBuddy** | `~/.workbuddy/workbuddy.db` + `projects/` (+ `~/.codebuddy/` CLI) | Shows `--` (no local quota % file yet) | Activates `WorkBuddy.app` or copies CLI resume |
+---
+
+## Supported Harnesses (Pick Any 1 to 4)
+
+Use one tool or all four together. Agent Island auto-detects what's installed on launch, and every harness can be toggled `Auto / On / Off` in Settings.
+
+| Harness | Badge | Read-Only Data Sources | Quota Monitoring | Return Action |
+| --- | :---: | --- | --- | --- |
+| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` & `antigravity-cli/` | Auto via `agy usage --json` | Activates app + optional AX jump |
+| **Codex** | `CDX` | `~/.codex/state_5.sqlite` (internal `guardian` filtered) + `sessions/` | Auto from rollout `rate_limits` | Copies `codex resume <id>` + opens dir |
+| **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`, `subagents/`, `teams/`, `tasks/` | Optional `statusLine` bridge (`5h`/`7d`) | Copies `claude --resume <id>` + opens dir |
+| **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/` (+ `~/.codebuddy/` CLI) | `--` (no local quota file yet) | Activates `WorkBuddy.app` or CLI resume |
+
+> **Note:** Same-workspace sessions across different harnesses automatically merge into **one shared room**, color-coded by `AGY / CDX / CC / WB` badges. Rooms where every worker is idle **turn their lights off automatically**.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["AntigravityAdapter\n(SQLite + CLI)"] --> C["MultiHarnessStateCollector\n(Read-only · Workspace Merger)"]
+    B["CodexAdapter\n(state_5.sqlite + JSONL)"] --> C
+    D["ClaudeCodeAdapter\n(projects + subagents + teams)"] --> C
+    E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
+    C --> F["Level-1 Dynamic Island\n(1–4 Dynamic Quota Rings + Office Toggle)"]
+    C --> G["Level-2 Pixel HQ\n(SpriteKit + Bilingual Inspector + Local Secretary)"]
+```
+
+---
 
 ## Quick Start
 
 ```bash
-# 1. Run unit tests (synthetic fixtures, zero personal data)
-swift test
+# Clone
+git clone https://github.com/edisonwu0521/agent-island.git
+cd agent-island
 
-# 2. Verify privacy / no hardcoded identifiers
-./Scripts/check_privacy.sh
+# Run privacy scan, unit tests & release build
+make privacy
+make test
+make build
 
-# 3. Build ./build/AgentIsland.app (ad-hoc signed by default; does NOT overwrite /Applications)
-./Scripts/build_app.sh
+# Try the 100% synthetic 6-room demo (reads zero real session data!)
+make demo-en   # or: make demo-zh
 
-# 4. Try the 100% synthetic 4-harness demo mode
-./build/AgentIsland.app/Contents/MacOS/AgentIsland --demo
-
-# 5. (Optional) Copy to /Applications/AgentIsland.app
-./Scripts/build_app.sh --install
+# Install to /Applications/AgentIsland.app (optional)
+make install
 ```
 
-See [docs/SIGNING_AND_INSTALL.md](./docs/SIGNING_AND_INSTALL.md) for macOS 27.3+ Live Activity signing details.
+### macOS Version Support
+- **macOS 27.3+ SDK:** Builds host app **plus** the native `ActivityKit` / `WidgetKit` Dynamic Island extension (`AgentIslandWidget.appex`).
+- **macOS 15.0 – 27.2 SDK:** Automatically falls back to menu bar + floating pill mode with the full Level-2 Pixel Office (verified on GitHub Actions `macos-latest`).
+
+See [docs/SIGNING_AND_INSTALL.md](./docs/SIGNING_AND_INSTALL.md) for code-signing details.
+
+---
 
 ## Optional: Claude Code Quota Bridge
 
-Claude Code exposes `five_hour` / `seven_day` usage windows via its `statusLine` JSON hook (on subscription plans). Add to `~/.claude/settings.json`:
+Claude Code passes `five_hour` and `seven_day` usage limits to your `statusLine` command on subscription plans. Add to `~/.claude/settings.json`:
 
 ```json
 {
   "statusLine": {
     "type": "command",
-    "command": "/path/to/AgentIsland/Scripts/claude_statusline_bridge.sh"
+    "command": "/path/to/agent-island/Scripts/claude_statusline_bridge.sh"
   }
 }
 ```
 
 The script stores **only** `{five_hour, seven_day, model}` in `~/Library/Caches/AgentIsland/claude_quota_cache.json`.
 
-## Optional: Configuration File
+---
 
-Copy [`config.example.json`](./config.example.json) to `~/.config/agent-island/config.json`, or edit directly inside the in-app **Settings (gear icon)** popover.
+## Honest Limitations & Roadmap
 
-## Recording the 15-Second Demo GIF
+- **Claude Code real-world feedback wanted:** Our adapter is covered by synthetic unit tests and the bridge CI check; real-world edge-case PRs and reports from daily Claude Code users are very welcome.
+- **WorkBuddy quota:** WorkBuddy currently does not persist remaining quota percentages on disk, so its ring honestly displays `--`.
+- **Planned community adapters:** OpenCode, Cline, Cursor, Windsurf, Gemini CLI, and Aider — each takes a single ~150-line Swift file! See **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**.
 
-```bash
-./Scripts/record_demo_gif.sh --launch
-# Record 15s (Cmd+Shift+5), then convert:
-./Scripts/record_demo_gif.sh recording.mov docs/assets/demo.gif
-```
+## Contributing & License
 
-## License
+Contributions are warmly welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) and [docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md).
 
-[MIT](./LICENSE)
+Released under the [MIT License](./LICENSE).

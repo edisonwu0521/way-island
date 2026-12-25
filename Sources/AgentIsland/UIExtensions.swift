@@ -68,10 +68,10 @@ enum Formatters {
     static func relativeTime(from epoch: Int) -> String {
         guard epoch > 0 else { return "—" }
         let diff = max(0, Int(Date().timeIntervalSince1970) - epoch)
-        if diff < 60 { return "刚刚" }
-        if diff < 3600 { return "\(diff / 60)m前" }
-        if diff < 86400 { return "\(diff / 3600)h前" }
-        return "\(diff / 86400)d前"
+        if diff < 60 { return L10n.t("刚刚", "now") }
+        if diff < 3600 { return L10n.t("\(diff / 60)m前", "\(diff / 60)m ago") }
+        if diff < 86400 { return L10n.t("\(diff / 3600)h前", "\(diff / 3600)h ago") }
+        return L10n.t("\(diff / 86400)d前", "\(diff / 86400)d ago")
     }
 
     static func statusColor(_ status: String) -> Color {
@@ -86,18 +86,18 @@ enum Formatters {
 
     static func statusLabel(_ status: String) -> String {
         switch status {
-        case "working":     return "工作中"
-        case "needs_reply": return "待回复"
-        case "unread":      return "未读"
-        case "waiting":     return "后台等待"
-        default:            return "空闲"
+        case "working":     return L10n.t("工作中", "Working")
+        case "needs_reply": return L10n.t("待回复", "Reply")
+        case "unread":      return L10n.t("未读", "Unread")
+        case "waiting":     return L10n.t("后台等待", "Waiting")
+        default:            return L10n.t("空闲", "Idle")
         }
     }
 
     static func workspaceLabel(_ mode: String) -> String? {
         switch mode.lowercased() {
-        case "share":  return "独立副本"
-        case "branch": return "分支隔离"
+        case "share":  return L10n.t("独立副本", "Shared")
+        case "branch": return L10n.t("分支隔离", "Branched")
         default:       return nil
         }
     }
@@ -105,44 +105,44 @@ enum Formatters {
     static func bgKindBadge(_ kind: String) -> (label: String, color: Color) {
         switch kind.lowercased() {
         case "schedule":
-            return ("定时", Color(red: 0.98, green: 0.74, blue: 0.28))
+            return (L10n.t("定时", "Cron"), Color(red: 0.98, green: 0.74, blue: 0.28))
         case "subagent", "invoke_subagent":
-            return ("分身", Color(red: 0.68, green: 0.66, blue: 0.99))
+            return (L10n.t("分身", "Agent"), Color(red: 0.68, green: 0.66, blue: 0.99))
         case "run_command":
-            return ("命令", Color(red: 0.44, green: 0.82, blue: 0.99))
+            return (L10n.t("命令", "Cmd"), Color(red: 0.44, green: 0.82, blue: 0.99))
         case "daemon":
-            return ("常驻", Color(red: 0.30, green: 0.90, blue: 0.62))
+            return (L10n.t("常驻", "Daemon"), Color(red: 0.30, green: 0.90, blue: 0.62))
         case "run_workflow":
-            return ("流程", Color(red: 0.88, green: 0.56, blue: 0.98))
+            return (L10n.t("流程", "Flow"), Color(red: 0.88, green: 0.56, blue: 0.98))
         default:
-            return ("任务", Color.white.opacity(0.75))
+            return (L10n.t("任务", "Task"), Color.white.opacity(0.75))
         }
     }
 
     static func bgStatusBadge(_ status: String) -> (label: String, color: Color) {
         switch status.lowercased() {
         case "running", "active":
-            return ("运行中", Color(red: 0.30, green: 0.90, blue: 0.62))
+            return (L10n.t("运行中", "Running"), Color(red: 0.30, green: 0.90, blue: 0.62))
         case "waiting":
-            return ("等待中", Color(red: 0.98, green: 0.74, blue: 0.28))
+            return (L10n.t("等待中", "Waiting"), Color(red: 0.98, green: 0.74, blue: 0.28))
         case "done", "completed":
-            return ("已完成", Color.white.opacity(0.55))
+            return (L10n.t("已完成", "Done"), Color.white.opacity(0.55))
         case "failed", "error":
-            return ("异常", Color(red: 0.98, green: 0.42, blue: 0.38))
+            return (L10n.t("异常", "Error"), Color(red: 0.98, green: 0.42, blue: 0.38))
         default:
-            return ("进行中", Color.white.opacity(0.65))
+            return (L10n.t("进行中", "Active"), Color.white.opacity(0.65))
         }
     }
 
     static func poseLabel(_ pose: String) -> String {
         switch pose {
-        case "needs_reply", "hand_raising": return "待回复"
-        case "unread_sign":                 return "未读"
-        case "coding", "typing", "researching", "thinking": return "工作中"
-        case "walking":                     return "跨对话协作"
-        case "waiting_bg", "coffee":        return "后台等待"
-        case "sleeping":                    return "空闲休息"
-        default:                            return "空闲休息"
+        case "needs_reply", "hand_raising": return L10n.t("待回复", "Needs reply")
+        case "unread_sign":                 return L10n.t("未读", "Unread")
+        case "coding", "typing", "researching", "thinking": return L10n.t("工作中", "Working")
+        case "walking":                     return L10n.t("跨对话协作", "Collaborating")
+        case "waiting_bg", "coffee":        return L10n.t("后台等待", "Waiting")
+        case "sleeping":                    return L10n.t("空闲休息", "Sleeping")
+        default:                            return L10n.t("空闲休息", "Idle")
         }
     }
 

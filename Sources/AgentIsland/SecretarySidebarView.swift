@@ -65,7 +65,7 @@ struct SecretarySidebarView: View {
                                 Text(AppConfig.shared.buildingName)
                                     .font(.system(size: 13.5, weight: .bold))
                                     .foregroundStyle(.white)
-                                Text("看台秘书")
+                                Text(L10n.t("看台秘书", "HQ Secretary"))
                                     .font(.system(size: 9.5, weight: .semibold))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
@@ -85,7 +85,7 @@ struct SecretarySidebarView: View {
                             }
 
                             HStack(spacing: 5) {
-                                Text(aiActive ? "Flash-Lite 参谋在线" : "纯本地零消耗监测")
+                                Text(aiActive ? L10n.t("AI 参谋在线", "AI Secretary On") : L10n.t("纯本地零消耗监测", "Local · Zero API Cost"))
                                     .font(.system(size: 9.5))
                                     .foregroundStyle(aiActive ? Color.cyan.opacity(0.82) : .white.opacity(0.50))
                                     .lineLimit(1)
@@ -276,11 +276,11 @@ struct SecretarySidebarView: View {
 
             // Middle Scrollable Priority Queue
             HStack {
-                Text("关注队列")
+                Text(L10n.t("关注队列", "Attention Queue"))
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white.opacity(0.85))
                 Spacer()
-                Text("\(items.count) 条动态")
+                Text(L10n.t("\(items.count) 条动态", "\(items.count) items"))
                     .font(.system(size: 9.5, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.45))
             }
@@ -322,12 +322,12 @@ struct SecretarySidebarView: View {
             if let s {
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
-                        kpiTile("运行 / 在线", value: "\(s.totalRunning) 线 · \(s.totalOnlineWorkers) 人", color: Color(red: 0.30, green: 0.90, blue: 0.62))
-                        kpiTile("待阅 / 告警", value: "\(s.totalUnread) 阅 · \(s.contextDangerCount + s.contextWarnCount) 警", color: (s.totalUnread + s.contextDangerCount) > 0 ? Color(red: 0.98, green: 0.72, blue: 0.28) : .white.opacity(0.65))
+                        kpiTile(L10n.t("运行 / 在线", "Run / Active"), value: L10n.t("\(s.totalRunning) 线 · \(s.totalOnlineWorkers) 人", "\(s.totalRunning) · \(s.totalOnlineWorkers)"), color: Color(red: 0.30, green: 0.90, blue: 0.62))
+                        kpiTile(L10n.t("待阅 / 告警", "Unread / Warn"), value: L10n.t("\(s.totalUnread) 阅 · \(s.contextDangerCount + s.contextWarnCount) 警", "\(s.totalUnread) · \(s.contextDangerCount + s.contextWarnCount)"), color: (s.totalUnread + s.contextDangerCount) > 0 ? Color(red: 0.98, green: 0.72, blue: 0.28) : .white.opacity(0.65))
                     }
                     HStack(spacing: 6) {
-                        kpiTile("缓存命中", value: s.avgCacheHitPct.map { String(format: "%.0f%%", $0) } ?? "—", color: Color(red: 0.56, green: 0.86, blue: 0.99))
-                        kpiTile("后台 / 部门", value: "\(s.totalActiveBgTasks) 后台 · \(s.totalProjects) 部门", color: Color(red: 0.54, green: 0.90, blue: 0.72))
+                        kpiTile(L10n.t("缓存命中", "Cache Hit"), value: s.avgCacheHitPct.map { String(format: "%.0f%%", $0) } ?? "—", color: Color(red: 0.56, green: 0.86, blue: 0.99))
+                        kpiTile(L10n.t("后台 / 部门", "BG / Depts"), value: L10n.t("\(s.totalActiveBgTasks) 后台 · \(s.totalProjects) 部门", "\(s.totalActiveBgTasks) · \(s.totalProjects)"), color: Color(red: 0.54, green: 0.90, blue: 0.72))
                     }
                 }
             }
@@ -340,7 +340,7 @@ struct SecretarySidebarView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.up.forward.app.fill")
                         .font(.system(size: 10.5))
-                    Text("返回当前工作窗口")
+                    Text(L10n.t("返回当前工作窗口", "Return to Workspace"))
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
@@ -487,7 +487,7 @@ struct SecretarySidebarView: View {
                         Image(systemName: "sparkles")
                             .font(.system(size: 9.5))
                             .foregroundStyle(Color(red: 0.56, green: 0.88, blue: 0.99))
-                        Text("问秘书全楼情况…")
+                        Text(L10n.t("问秘书全楼情况…", "Ask HQ Secretary…"))
                             .font(.system(size: 10))
                             .foregroundStyle(.white.opacity(0.58))
                         Spacer()

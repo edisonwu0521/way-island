@@ -227,8 +227,19 @@ final class HarnessAdapterTests: XCTestCase {
         }
         #endif
 
-        let demo = DemoFixtureProvider.buildSnapshot(officeModeEnabled: true)
-        XCTAssertEqual(demo.projects.count, 4)
-        XCTAssertEqual(demo.quota?.slots.count, 4)
+        let demoEn = DemoFixtureProvider.buildSnapshot(officeModeEnabled: true, isEnglish: true)
+        XCTAssertEqual(demoEn.projects.count, 6)
+        XCTAssertEqual(demoEn.quota?.slots.count, 4)
+        XCTAssertGreaterThanOrEqual(demoEn.summary.totalActiveBgTasks, 2)
+
+        let demoZh = DemoFixtureProvider.buildSnapshot(officeModeEnabled: true, isEnglish: false)
+        XCTAssertEqual(demoZh.projects.count, 6)
+        XCTAssertEqual(demoZh.summary.needsInputCount, 1)
+
+        L10n.cliOverride = .en
+        XCTAssertEqual(L10n.t("运行", "Run"), "Run")
+        L10n.cliOverride = .zh
+        XCTAssertEqual(L10n.t("运行", "Run"), "运行")
+        L10n.cliOverride = nil
     }
 }

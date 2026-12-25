@@ -44,9 +44,9 @@ extension PixelOfficeSKScene {
 
         // Right-side compact live status counter (no $ costs, no zoom buttons)
         var statusParts: [String] = []
-        if project.runningCount > 0 { statusParts.append("\(project.runningCount)跑") }
-        if project.unreadCount > 0 { statusParts.append("\(project.unreadCount)阅") }
-        if project.swarmWorkerCount > 0 { statusParts.append("团队\(project.swarmWorkerCount)人") }
+        if project.runningCount > 0 { statusParts.append(L10n.t("\(project.runningCount)跑", "\(project.runningCount)R")) }
+        if project.unreadCount > 0 { statusParts.append(L10n.t("\(project.unreadCount)阅", "\(project.unreadCount)U")) }
+        if project.swarmWorkerCount > 0 { statusParts.append(L10n.t("团队\(project.swarmWorkerCount)人", "T\(project.swarmWorkerCount)")) }
         let rightStr = statusParts.joined(separator: " ")
 
         let maxTitleChars = rightStr.isEmpty ? 20 : (rightStr.count > 8 ? 11 : 14)
@@ -241,7 +241,7 @@ extension PixelOfficeSKScene {
                 titleStr = "☕ 茶水间 · \(d.name)离线"
             }
         } else {
-            titleStr = "☕ 咖啡茶水间 · Lounge"
+            titleStr = L10n.t("☕ 咖啡茶水间 · Lounge", "☕ Coffee Lounge")
         }
         let loungeSign = buildLoungeSign(title: titleStr, width: rect.width - 10)
         loungeSign.position = CGPoint(x: rect.midX, y: rect.maxY - 14)

@@ -85,6 +85,7 @@ public struct RemoteGPUConfig: Codable, Equatable, Sendable {
 
 public struct PersistedAppConfig: Codable, Equatable, Sendable {
     public var buildingName: String
+    public var language: AppLanguage
     public var harnessModes: [String: HarnessActivationMode]
     public var scanCodeBuddyCLI: Bool
     public var aiSecretaryEnabled: Bool
@@ -94,6 +95,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
 
     public init(
         buildingName: String = AppConstants.defaultBuildingName,
+        language: AppLanguage = .auto,
         harnessModes: [String: HarnessActivationMode] = [
             HarnessKind.antigravity.rawValue: .auto,
             HarnessKind.codex.rawValue: .auto,
@@ -107,12 +109,34 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         remoteGPU: RemoteGPUConfig? = nil
     ) {
         self.buildingName = buildingName
+        self.language = language
         self.harnessModes = harnessModes
         self.scanCodeBuddyCLI = scanCodeBuddyCLI
         self.aiSecretaryEnabled = aiSecretaryEnabled
         self.aiModelId = aiModelId
         self.privacyBlockedKeywords = privacyBlockedKeywords
         self.remoteGPU = remoteGPU
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case buildingName, language, harnessModes, scanCodeBuddyCLI, aiSecretaryEnabled, aiModelId, privacyBlockedKeywords, remoteGPU
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.buildingName = try c.decodeIfPresent(String.self, forKey: .buildingName) ?? AppConstants.defaultBuildingName
+        self.language = try c.decodeIfPresent(AppLanguage.self, forKey: .language) ?? .auto
+        self.harnessModes = try c.decodeIfPresent([String: HarnessActivationMode].self, forKey: .harnessModes) ?? [
+            HarnessKind.antigravity.rawValue: .auto,
+            HarnessKind.codex.rawValue: .auto,
+            HarnessKind.claudeCode.rawValue: .auto,
+            HarnessKind.workbuddy.rawValue: .auto
+        ]
+        self.scanCodeBuddyCLI = try c.decodeIfPresent(Bool.self, forKey: .scanCodeBuddyCLI) ?? true
+        self.aiSecretaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiSecretaryEnabled) ?? false
+        self.aiModelId = try c.decodeIfPresent(String.self, forKey: .aiModelId) ?? "gemini-2.5-flash-lite"
+        self.privacyBlockedKeywords = try c.decodeIfPresent([String].self, forKey: .privacyBlockedKeywords) ?? ["private", "personal", "secret"]
+        self.remoteGPU = try c.decodeIfPresent(RemoteGPUConfig.self, forKey: .remoteGPU)
     }
 }
 
@@ -144,6 +168,11 @@ public final class AppConfig: @unchecked Sendable {
         set {
             update { $0.buildingName = newValue.trimmingCharacters(in: .whitespacesAndNewlines) }
         }
+    }
+
+    public var language: AppLanguage {
+        get { lock.lock(); defer { lock.unlock() }; return state.language }
+        set { update { $0.language = newValue } }
     }
 
     public var scanCodeBuddyCLI: Bool {

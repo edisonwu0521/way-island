@@ -177,7 +177,7 @@ struct SidebarInspectorView: View {
                         Image(systemName: w.isMain ? "crown.fill" : "person.fill")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(w.isMain ? Color(red: 0.98, green: 0.80, blue: 0.34) : .white.opacity(0.88))
-                        Text(w.isMain ? "主对话" : w.role)
+                        Text(w.isMain ? L10n.t("主对话", "Main") : w.role)
                             .font(.system(size: 13.5, weight: .bold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
@@ -229,7 +229,7 @@ struct SidebarInspectorView: View {
                 }
 
                 if !w.assignedTask.isEmpty && w.assignedTask != conv.title {
-                    detailBlock(title: "当前分工", tint: Color.cyan) {
+                    detailBlock(title: L10n.t("当前分工", "Current Task"), tint: Color.cyan) {
                         Text(w.assignedTask)
                             .font(.system(size: 11))
                             .foregroundStyle(.white.opacity(0.88))
@@ -244,7 +244,7 @@ struct SidebarInspectorView: View {
                     : w.latestPost
 
                 detailBlock(
-                    title: "最新进展",
+                    title: L10n.t("最新进展", "Latest Update"),
                     trailing: w.latestPostEpoch > 0 ? Formatters.relativeTime(from: w.latestPostEpoch) : nil,
                     tint: statusCol
                 ) {
@@ -653,12 +653,12 @@ struct SidebarInspectorView: View {
 
             VStack(spacing: 5) {
                 HStack(spacing: 6) {
-                    kpiTile("对话容量", value: "\(Formatters.tokens(tel.usedTokens)) / \(Formatters.tokens(tel.limitTokens))", color: alertCol)
-                    kpiTile("缓存命中", value: cachePct.map { String(format: "%.0f%%", $0) } ?? "—", color: Color(red: 0.56, green: 0.86, blue: 0.99))
+                    kpiTile(L10n.t("对话容量", "Context"), value: "\(Formatters.tokens(tel.usedTokens)) / \(Formatters.tokens(tel.limitTokens))", color: alertCol)
+                    kpiTile(L10n.t("缓存命中", "Cache Hit"), value: cachePct.map { String(format: "%.0f%%", $0) } ?? "—", color: Color(red: 0.56, green: 0.86, blue: 0.99))
                 }
                 HStack(spacing: 6) {
-                    kpiTile("思考占比", value: tel.thinkingPct.map { String(format: "%.0f%%", $0) } ?? "—", color: Color(red: 0.72, green: 0.74, blue: 0.99))
-                    kpiTile("执行步数", value: tel.activeBgCount > 0 ? "\(stepCount) 步 · \(tel.activeBgCount) 后台" : "\(stepCount) 步", color: .white.opacity(0.86))
+                    kpiTile(L10n.t("思考占比", "Thinking"), value: tel.thinkingPct.map { String(format: "%.0f%%", $0) } ?? "—", color: Color(red: 0.72, green: 0.74, blue: 0.99))
+                    kpiTile(L10n.t("执行步数", "Steps"), value: tel.activeBgCount > 0 ? L10n.t("\(stepCount) 步 · \(tel.activeBgCount) 后台", "\(stepCount) · \(tel.activeBgCount) BG") : L10n.t("\(stepCount) 步", "\(stepCount)"), color: .white.opacity(0.86))
                 }
             }
         }
@@ -674,7 +674,7 @@ struct SidebarInspectorView: View {
     }
 
     private func backgroundTasksSection(_ tasks: [BackgroundTaskItem]) -> some View {
-        detailBlock(title: "后台任务 (\(tasks.count))", tint: .cyan) {
+        detailBlock(title: L10n.t("后台任务 (\(tasks.count))", "Background Tasks (\(tasks.count))"), tint: .cyan) {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(tasks.prefix(3)) { task in
                     let kindInfo = Formatters.bgKindBadge(task.kind)
@@ -732,7 +732,7 @@ struct SidebarInspectorView: View {
             HStack(spacing: 4.5) {
                 Image(systemName: "arrow.up.forward.app.fill")
                     .font(.system(size: 10.5))
-                Text("跳转对话")
+                Text(L10n.t("跳转对话", "Jump"))
                     .font(.system(size: 11.5, weight: .semibold))
             }
             .padding(.horizontal, 12)
@@ -781,7 +781,7 @@ struct SidebarInspectorView: View {
                     Image(systemName: "bubble.left.and.bubble.right.fill")
                         .font(.system(size: 10.5))
                 }
-                Text(isAskingThisWorker ? "询问中…" : "秘书询问")
+                Text(isAskingThisWorker ? L10n.t("询问中…", "Asking…") : L10n.t("秘书询问", "Check In"))
                     .font(.system(size: 11.5, weight: .semibold))
             }
             .padding(.horizontal, 12)
@@ -906,11 +906,11 @@ private struct CheckInRevealBlock: View {
                     ProgressView()
                         .controlSize(.mini)
                         .scaleEffect(0.72)
-                    Text("✦ 秘书正在前往询问…")
+                    Text(L10n.t("✦ 秘书正在前往询问…", "✦ Secretary walking over…"))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(accent)
                 } else {
-                    Text("✦ 秘书刚问回来")
+                    Text(L10n.t("✦ 秘书刚问回来", "✦ Just checked in"))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(accent)
                 }

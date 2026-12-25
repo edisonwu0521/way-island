@@ -13,7 +13,7 @@ struct AgentHQPixelView: View {
 
         VStack(alignment: .leading, spacing: 10) {
             // Unified Executive Header Bar
-            HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 if let proj = selectedProj {
                     Button {
                         store.selectProject(nil)
@@ -102,64 +102,66 @@ struct AgentHQPixelView: View {
                         }
                     }
                 } else {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 6) {
                         Circle()
                             .fill(summary.map { Formatters.alertColor($0.maxAlertLevel) } ?? .green)
-                            .frame(width: 9, height: 9)
+                            .frame(width: 8, height: 8)
                             .shadow(color: (summary.map { Formatters.alertColor($0.maxAlertLevel) } ?? .green).opacity(0.65), radius: 5)
 
                         Text(store.buildingName)
-                            .font(.system(size: 15.5, weight: .bold))
+                            .font(.system(size: 14.5, weight: .bold))
                             .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
 
-                        Text("办公大厅")
-                            .font(.system(size: 10, weight: .semibold))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2.5)
+                        Text(L10n.t("办公大厅", "Floor"))
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
                             .background(Color.cyan.opacity(0.15))
                             .foregroundStyle(Color(red: 0.54, green: 0.86, blue: 0.98))
                             .clipShape(Capsule())
                     }
+                    .fixedSize(horizontal: true, vertical: false)
 
                     if let s = summary {
-                        HStack(spacing: 5.5) {
-                            metricBadge("\(s.totalProjects) 部门", color: .white.opacity(0.80), bg: .white.opacity(0.08))
-                            interactiveTagPill(.running, text: "\(s.totalRunning) 运行", color: Color(red: 0.30, green: 0.90, blue: 0.62), bg: Color.green.opacity(0.16))
+                        HStack(spacing: 4) {
+                            metricBadge(L10n.t("\(s.totalProjects) 部门", "\(s.totalProjects) Depts"), color: .white.opacity(0.80), bg: .white.opacity(0.08))
+                            interactiveTagPill(.running, text: L10n.t("\(s.totalRunning) 运行", "\(s.totalRunning) Run"), color: Color(red: 0.30, green: 0.90, blue: 0.62), bg: Color.green.opacity(0.16))
                             if s.totalUnread > 0 {
-                                interactiveTagPill(.unread, text: "\(s.totalUnread) 未读", color: Color(red: 0.28, green: 0.78, blue: 0.98), bg: Color(red: 0.28, green: 0.78, blue: 0.98).opacity(0.18))
+                                interactiveTagPill(.unread, text: L10n.t("\(s.totalUnread) 未读", "\(s.totalUnread) Unread"), color: Color(red: 0.28, green: 0.78, blue: 0.98), bg: Color(red: 0.28, green: 0.78, blue: 0.98).opacity(0.18))
                             }
                             if s.needsInputCount > 0 {
-                                interactiveTagPill(.needsInput, text: "✋ \(s.needsInputCount) 待回复", color: Color(red: 0.98, green: 0.42, blue: 0.38), bg: Color.red.opacity(0.18))
+                                interactiveTagPill(.needsInput, text: L10n.t("✋ \(s.needsInputCount) 待回复", "✋ \(s.needsInputCount) Reply"), color: Color(red: 0.98, green: 0.42, blue: 0.38), bg: Color.red.opacity(0.18))
                             }
                             if s.contextDangerCount + s.contextWarnCount > 0 {
-                                interactiveTagPill(.highContext, text: "⚠ \(s.contextDangerCount + s.contextWarnCount) 容量偏高", color: Color(red: 0.98, green: 0.62, blue: 0.18), bg: Color.orange.opacity(0.18))
+                                interactiveTagPill(.highContext, text: L10n.t("⚠ \(s.contextDangerCount + s.contextWarnCount) 偏高", "⚠ \(s.contextDangerCount + s.contextWarnCount) High"), color: Color(red: 0.98, green: 0.62, blue: 0.18), bg: Color.orange.opacity(0.18))
                             }
                             if s.totalActiveBgTasks > 0 {
-                                interactiveTagPill(.background, text: "⚙ \(s.totalActiveBgTasks) 后台", color: .cyan, bg: Color.cyan.opacity(0.15))
-                            }
-                            if s.codexActiveCount > 0 {
-                                interactiveTagPill(.codex, text: "✦ \(s.codexActiveCount) Codex", color: Color(red: 0.72, green: 0.62, blue: 1.0), bg: Color.purple.opacity(0.18))
+                                interactiveTagPill(.background, text: L10n.t("⚙ \(s.totalActiveBgTasks) 后台", "⚙ \(s.totalActiveBgTasks) BG"), color: .cyan, bg: Color.cyan.opacity(0.15))
                             }
                             if let q = store.snapshot?.quota {
                                 HeaderQuotaPill(quota: q)
                             }
-                            if let avgCache = s.avgCacheHitPct {
-                                metricBadge(String(format: "缓存 %.0f%%", avgCache), color: .white.opacity(0.75), bg: .white.opacity(0.07))
-                            }
                         }
+                        .fixedSize(horizontal: true, vertical: false)
                     }
 
                     Spacer(minLength: 4)
 
-                    HStack(spacing: 3) {
+                    HStack(spacing: 2) {
                         Button {
                             withAnimation(.easeInOut(duration: 0.15)) {
                                 store.harnessFilter = nil
                             }
                         } label: {
-                            Text("全部")
+                            Text(L10n.t("全部", "All"))
                                 .font(.system(size: 10, weight: .medium))
-                                .padding(.horizontal, 7)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .padding(.horizontal, 6.5)
                                 .padding(.vertical, 3)
                                 .background(store.harnessFilter == nil ? Color.white.opacity(0.18) : Color.clear)
                                 .foregroundStyle(store.harnessFilter == nil ? .white : .white.opacity(0.55))
@@ -176,32 +178,37 @@ struct AgentHQPixelView: View {
                             } label: {
                                 Text(kind.shortCode)
                                     .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                                    .padding(.horizontal, 6.5)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 5.5)
                                     .padding(.vertical, 3)
                                     .background(selected ? kind.accentColor.opacity(0.28) : Color.clear)
                                     .foregroundStyle(selected ? kind.accentColor : .white.opacity(0.52))
                                     .clipShape(Capsule())
                             }
                             .buttonStyle(.plain)
-                            .help("筛选 \(kind.displayName)")
+                            .help(L10n.t("筛选 \(kind.displayName)", "Filter \(kind.displayName)"))
                         }
                     }
                     .padding(2)
                     .background(Color.white.opacity(0.06))
                     .clipShape(Capsule())
+                    .fixedSize(horizontal: true, vertical: false)
 
                     HStack(spacing: 2) {
                         ForEach(ProjectFilterMode.allCases, id: \.self) { mode in
-                            let label = (mode == .all) ? "全楼" : "仅活跃"
+                            let label = (mode == .all) ? L10n.t("全楼", "All") : L10n.t("活跃", "Active")
                             Button {
                                 withAnimation(.easeInOut(duration: 0.18)) {
                                     store.filterMode = mode
                                 }
                             } label: {
                                 Text(label)
-                                    .font(.system(size: 11, weight: .medium))
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 3.5)
+                                    .font(.system(size: 10.5, weight: .medium))
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
                                     .background(store.filterMode == mode ? Color.white.opacity(0.18) : Color.clear)
                                     .foregroundStyle(store.filterMode == mode ? .white : .white.opacity(0.55))
                                     .clipShape(Capsule())
@@ -212,6 +219,7 @@ struct AgentHQPixelView: View {
                     .padding(2)
                     .background(Color.white.opacity(0.06))
                     .clipShape(Capsule())
+                    .fixedSize(horizontal: true, vertical: false)
                 }
 
                 Button {
@@ -416,8 +424,10 @@ struct AgentHQPixelView: View {
 
     private func metricBadge(_ text: String, color: Color, bg: Color) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .medium, design: .monospaced))
-            .padding(.horizontal, 7.5)
+            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 6.5)
             .padding(.vertical, 3)
             .background(bg)
             .foregroundStyle(color)
@@ -439,9 +449,11 @@ struct AgentHQPixelView: View {
                         .font(.system(size: 8, weight: .bold))
                 }
                 Text(text)
-                    .font(.system(size: 11, weight: isActive ? .semibold : .medium, design: .monospaced))
+                    .font(.system(size: 10.5, weight: isActive ? .semibold : .medium, design: .monospaced))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
-            .padding(.horizontal, 7.5)
+            .padding(.horizontal, 6.5)
             .padding(.vertical, 3)
             .background(isActive ? color.opacity(0.24) : bg)
             .foregroundStyle(isActive ? .white : color)
@@ -480,9 +492,6 @@ private struct HeaderQuotaPill: View {
                     pct: slot.remainingPct,
                     normalColor: slot.harness.accentColor
                 )
-                Text(slot.remainingPct.map { String(format: "%.0f%%", $0) } ?? "--")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(slot.remainingPct != nil ? slot.harness.accentColor.opacity(0.92) : .white.opacity(0.46))
             }
         }
         .padding(.horizontal, 7)

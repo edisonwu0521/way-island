@@ -3,21 +3,32 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let store = StateStore(isDemoMode: CommandLine.arguments.contains("--demo"))
+    private let store: StateStore
     private var hudController: HUDPanelController?
     private var isRecordDemoMode: Bool {
-        CommandLine.arguments.contains("--record-demo")
+        CommandLine.arguments.contains("--record-demo") || CommandLine.arguments.contains("--render-island-hero")
     }
 
-    private func recordDemoOutputPath() -> String? {
+    override init() {
+        L10n.parseCLIArgs(CommandLine.arguments)
+        self.store = StateStore(isDemoMode: CommandLine.arguments.contains("--demo"))
+        super.init()
+    }
+
+    private func argValue(after flag: String) -> String? {
         let args = CommandLine.arguments
-        guard let idx = args.firstIndex(of: "--record-demo"), idx + 1 < args.count else {
-            return nil
-        }
+        guard let idx = args.firstIndex(of: flag), idx + 1 < args.count else { return nil }
         return args[idx + 1]
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let heroPath = argValue(after: "--render-island-hero") {
+            let ok = IslandHeroRenderer.render(to: URL(fileURLWithPath: heroPath))
+            print("IslandHeroRenderer: ok=\(ok) path=\(heroPath)")
+            NSApp.terminate(nil)
+            return
+        }
+
         NSApp.setActivationPolicy(.accessory)
         let hud = HUDPanelController(store: store)
         hudController = hud
@@ -25,12 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let launchedInBackground = CommandLine.arguments.contains("--background")
         let isDemo = CommandLine.arguments.contains("--demo")
-        let recordPath = recordDemoOutputPath()
+        let recordPath = argValue(after: "--record-demo")
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self else { return }
             if let recordPath {
-                // Keep completely isolated from user's live Dynamic Island activity during demo recording
                 self.store.officeModeEnabled = true
                 self.store.isExpanded = true
                 DemoAutoRecorder.start(
@@ -52,9 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard !isRecordDemoMode else { return false }
-        if LiveActivityBridge.shared.isSilentFocusBoostInProgress {
-            return false
-        }
+        if LiveActivityBridge.shared.isSilentFocusBoostInProgress { return false }
         guard store.officeModeEnabled else {
             LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: false, renewIfOlderThan: 4 * 3600)
             return false

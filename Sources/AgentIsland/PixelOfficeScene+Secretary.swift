@@ -78,7 +78,7 @@ extension PixelOfficeSKScene {
             badgeBg.name = "secretary::hq"
 
             let lbl = SKLabelNode(fontNamed: "PingFangSC-Semibold")
-            lbl.text = "秘书"
+            lbl.text = L10n.t("秘书", "SEC")
             lbl.fontSize = 8.0
             lbl.fontColor = NSColor(calibratedRed: 0.62, green: 0.92, blue: 1.0, alpha: 1.0)
             lbl.verticalAlignmentMode = .center
@@ -377,7 +377,9 @@ extension PixelOfficeSKScene {
             }
         }
 
-        let question = ["老板问你在忙啥？", "进度咋样啦？", "最近在忙啥呢？"].randomElement() ?? "老板问你在忙啥？"
+        let question = L10n.isEnglish
+            ? (["How's it going?", "Status check?", "What's running?"].randomElement() ?? "How's it going?")
+            : (["老板问你在忙啥？", "进度咋样啦？", "最近在忙啥呢？"].randomElement() ?? "老板问你在忙啥？")
         secretaryWaypoints = secWaypoints
         targetNode.startCheckInMeeting(
             outboundWaypoints: empWaypoints,

@@ -362,7 +362,8 @@ final class LiveActivityBridge: ObservableObject {
         }
 
         let slotsSig = dynamicSlots.map { "\($0.id)=\($0.remainingPct):\($0.resetText)" }.joined(separator: ",")
-        let sig = "\(officeModeEnabled ? 1 : 0):\(running):\(unread):\(bgCount):\(highCtxCount):\(slotsSig):\(needsInputCount):\(firstNeedsProj):\(firstNeedsTitle):\(firstNeedsReason):\(firstNeedsSource)"
+        let isEn = L10n.isEnglish
+        let sig = "\(officeModeEnabled ? 1 : 0):\(isEn ? 1 : 0):\(running):\(unread):\(bgCount):\(highCtxCount):\(slotsSig):\(needsInputCount):\(firstNeedsProj):\(firstNeedsTitle):\(firstNeedsReason):\(firstNeedsSource)"
         let shouldRetryInactive: Bool = {
             guard !isActive else { return false }
             guard let lastFail = lastFailedRequestAt else { return true }
@@ -386,7 +387,8 @@ final class LiveActivityBridge: ObservableObject {
                 needsInputSourceName: firstNeedsSource,
                 highContextCount: highCtxCount,
                 bgTaskCount: bgCount,
-                officeModeEnabled: officeModeEnabled
+                officeModeEnabled: officeModeEnabled,
+                isEnglish: L10n.isEnglish
             )
             lastState = state
 

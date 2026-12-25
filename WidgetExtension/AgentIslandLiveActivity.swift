@@ -15,10 +15,11 @@ struct AgentIslandLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AgentIslandAttributes.self) { context in
             let s = context.state
+            let en = s.isEnglish
             let officeOn = s.officeModeEnabled
             let isUrgentInput = officeOn && s.needsInputCount > 0
-            let urgentTitle = s.needsInputTitle.isEmpty ? "有对话等待你的回复" : s.needsInputTitle
-            let urgentReason = s.needsInputReason.isEmpty ? "等待你确认或回复" : s.needsInputReason
+            let urgentTitle = s.needsInputTitle.isEmpty ? (en ? "Waiting for your reply" : "有对话等待你的回复") : s.needsInputTitle
+            let urgentReason = s.needsInputReason.isEmpty ? (en ? "Needs confirmation" : "等待你确认或回复") : s.needsInputReason
             let minPct = minValidPct(slots: s.quotaSlots)
 
             HStack(spacing: 12) {
@@ -33,7 +34,7 @@ struct AgentIslandLiveActivity: Widget {
                 VStack(alignment: .leading, spacing: 3) {
                     if !officeOn {
                         HStack(spacing: 7) {
-                            Text("剩余用量")
+                            Text(en ? "Usage" : "剩余用量")
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(.white)
                             ForEach(s.quotaSlots.prefix(4)) { slot in
@@ -50,7 +51,7 @@ struct AgentIslandLiveActivity: Widget {
                         }
                     } else if isUrgentInput {
                         HStack(spacing: 6) {
-                            Text("待回复 · \(s.needsInputCount)")
+                            Text(en ? "Reply · \(s.needsInputCount)" : "待回复 · \(s.needsInputCount)")
                                 .font(.system(size: 10, weight: .bold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 1.5)
@@ -73,10 +74,10 @@ struct AgentIslandLiveActivity: Widget {
                             Text(context.attributes.workspaceName)
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(.white)
-                            tagCountPill("运行 \(s.totalRunning)", color: Color(red: 0.30, green: 0.90, blue: 0.62))
-                            tagCountPill("后台 \(s.bgTaskCount)", color: s.bgTaskCount > 0 ? Color(red: 0.30, green: 0.86, blue: 0.98) : .white.opacity(0.55))
-                            tagCountPill("未读 \(s.totalUnread)", color: s.totalUnread > 0 ? Color(red: 0.28, green: 0.78, blue: 0.98) : .white.opacity(0.55))
-                            tagCountPill("偏高 \(s.highContextCount)", color: s.highContextCount > 0 ? Color(red: 0.98, green: 0.62, blue: 0.18) : .white.opacity(0.55))
+                            tagCountPill(en ? "Run \(s.totalRunning)" : "运行 \(s.totalRunning)", color: Color(red: 0.30, green: 0.90, blue: 0.62))
+                            tagCountPill(en ? "BG \(s.bgTaskCount)" : "后台 \(s.bgTaskCount)", color: s.bgTaskCount > 0 ? Color(red: 0.30, green: 0.86, blue: 0.98) : .white.opacity(0.55))
+                            tagCountPill(en ? "Unread \(s.totalUnread)" : "未读 \(s.totalUnread)", color: s.totalUnread > 0 ? Color(red: 0.28, green: 0.78, blue: 0.98) : .white.opacity(0.55))
+                            tagCountPill(en ? "High \(s.highContextCount)" : "偏高 \(s.highContextCount)", color: s.highContextCount > 0 ? Color(red: 0.98, green: 0.62, blue: 0.18) : .white.opacity(0.55))
                         }
                     }
                 }
@@ -84,7 +85,7 @@ struct AgentIslandLiveActivity: Widget {
                 Spacer()
 
                 if !officeOn {
-                    OfficeModeSwitchLink(isOn: false)
+                    OfficeModeSwitchLink(isOn: false, isEnglish: en)
                 } else if !isUrgentInput {
                     HStack(spacing: s.quotaSlots.count >= 3 ? 3.5 : 6) {
                         ForEach(s.quotaSlots.prefix(4)) { slot in
@@ -106,10 +107,11 @@ struct AgentIslandLiveActivity: Widget {
             .widgetURL(officeOn ? URL(string: "agentisland://open") : nil)
         } dynamicIsland: { context in
             let s = context.state
+            let en = s.isEnglish
             let officeOn = s.officeModeEnabled
             let isUrgentInput = officeOn && s.needsInputCount > 0
-            let urgentTitle = s.needsInputTitle.isEmpty ? "有对话等待你的回复" : s.needsInputTitle
-            let urgentReason = s.needsInputReason.isEmpty ? "等待你确认或回复" : s.needsInputReason
+            let urgentTitle = s.needsInputTitle.isEmpty ? (en ? "Waiting for your reply" : "有对话等待你的回复") : s.needsInputTitle
+            let urgentReason = s.needsInputReason.isEmpty ? (en ? "Needs confirmation" : "等待你确认或回复") : s.needsInputReason
             let urgentAccent = Color(red: 0.98, green: 0.42, blue: 0.38)
             let runColor = statusDotColor(running: s.totalRunning)
             let minPct = minValidPct(slots: s.quotaSlots)
@@ -126,12 +128,12 @@ struct AgentIslandLiveActivity: Widget {
                             .fill(!officeOn ? quotaColor : (isUrgentInput ? urgentAccent : runColor))
                             .frame(width: 7, height: 7)
                         if !officeOn {
-                            Text("剩余用量")
+                            Text(en ? "Usage" : "剩余用量")
                                 .font(.system(size: 12.5, weight: .bold))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
                         } else if isUrgentInput {
-                            Text("待回复 · \(s.needsInputCount)")
+                            Text(en ? "Reply · \(s.needsInputCount)" : "待回复 · \(s.needsInputCount)")
                                 .font(.system(size: 12.5, weight: .bold))
                                 .foregroundStyle(urgentAccent)
                                 .lineLimit(1)
@@ -147,7 +149,7 @@ struct AgentIslandLiveActivity: Widget {
                 }
 
                 DynamicIslandExpandedRegion(.trailing) {
-                    OfficeModeSwitchLink(isOn: officeOn)
+                    OfficeModeSwitchLink(isOn: officeOn, isEnglish: en)
                         .padding(.trailing, 8)
                         .padding(.top, 3)
                 }
@@ -195,7 +197,7 @@ struct AgentIslandLiveActivity: Widget {
                                     )
                             )
 
-                            Text("点击查看并切回 \(s.needsInputSourceName.isEmpty ? "Agent" : s.needsInputSourceName) 回复")
+                            Text(en ? "Tap to return to \(s.needsInputSourceName.isEmpty ? "Agent" : s.needsInputSourceName)" : "点击查看并切回 \(s.needsInputSourceName.isEmpty ? "Agent" : s.needsInputSourceName) 回复")
                                 .font(.system(size: 10))
                                 .foregroundStyle(.white.opacity(0.54))
                                 .lineLimit(1)
@@ -203,13 +205,13 @@ struct AgentIslandLiveActivity: Widget {
                         } else {
                             HStack(alignment: .center, spacing: 8) {
                                 HStack(spacing: 0) {
-                                    metricColumn(label: "运行", count: s.totalRunning, activeColor: Color(red: 0.30, green: 0.90, blue: 0.62))
+                                    metricColumn(label: en ? "Run" : "运行", count: s.totalRunning, activeColor: Color(red: 0.30, green: 0.90, blue: 0.62))
                                     metricDivider
-                                    metricColumn(label: "后台", count: s.bgTaskCount, activeColor: Color(red: 0.30, green: 0.86, blue: 0.98))
+                                    metricColumn(label: en ? "BG" : "后台", count: s.bgTaskCount, activeColor: Color(red: 0.30, green: 0.86, blue: 0.98))
                                     metricDivider
-                                    metricColumn(label: "未读", count: s.totalUnread, activeColor: Color(red: 0.28, green: 0.78, blue: 0.98))
+                                    metricColumn(label: en ? "Unread" : "未读", count: s.totalUnread, activeColor: Color(red: 0.28, green: 0.78, blue: 0.98))
                                     metricDivider
-                                    metricColumn(label: "偏高", count: s.highContextCount, activeColor: Color(red: 0.98, green: 0.62, blue: 0.18))
+                                    metricColumn(label: en ? "High" : "偏高", count: s.highContextCount, activeColor: Color(red: 0.98, green: 0.62, blue: 0.18))
                                 }
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .padding(.horizontal, 4)
@@ -566,11 +568,12 @@ private struct CompactQuotaRingView: View {
 @available(macOS 27.3, *)
 private struct OfficeModeSwitchLink: View {
     let isOn: Bool
+    var isEnglish: Bool = false
 
     var body: some View {
         Link(destination: URL(string: "agentisland://toggle-office")!) {
             HStack(spacing: 5) {
-                Text("看台")
+                Text(isEnglish ? "Office" : "看台")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(isOn ? Color.white.opacity(0.86) : Color.white.opacity(0.55))
                 ZStack(alignment: isOn ? .trailing : .leading) {

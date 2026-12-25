@@ -461,8 +461,8 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             for c in p.conversations {
                 harnessCounts[c.source.rawValue, default: 0] += 1
                 if c.isWaitingInput { totalNeedsInput += 1 }
-                if !c.isRunning && !c.isWaitingInput && (c.workers.contains { $0.status == "waiting" } || (c.telemetry?.activeBgCount ?? 0) > 0) {
-                    totalBg += 1
+                if (c.telemetry?.activeBgCount ?? 0) > 0 || (!c.isRunning && !c.isWaitingInput && c.workers.contains { $0.status == "waiting" }) {
+                    totalBg += max(1, c.telemetry?.activeBgCount ?? 1)
                 }
                 if let t = c.telemetry {
                     if !t.compacted {

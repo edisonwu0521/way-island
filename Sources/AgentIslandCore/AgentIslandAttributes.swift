@@ -47,6 +47,7 @@ public struct AgentIslandAttributes: ActivityAttributes {
         public var highContextCount: Int
         public var bgTaskCount: Int
         public var officeModeEnabled: Bool
+        public var isEnglish: Bool
 
         public init(
             totalRunning: Int,
@@ -61,7 +62,8 @@ public struct AgentIslandAttributes: ActivityAttributes {
             needsInputSourceName: String = "Agent",
             highContextCount: Int = 0,
             bgTaskCount: Int = 0,
-            officeModeEnabled: Bool = true
+            officeModeEnabled: Bool = true,
+            isEnglish: Bool = false
         ) {
             self.totalRunning = totalRunning
             self.totalUnread = totalUnread
@@ -76,6 +78,7 @@ public struct AgentIslandAttributes: ActivityAttributes {
             self.highContextCount = highContextCount
             self.bgTaskCount = bgTaskCount
             self.officeModeEnabled = officeModeEnabled
+            self.isEnglish = isEnglish
         }
 
         private enum CodingKeys: String, CodingKey {
@@ -92,6 +95,7 @@ public struct AgentIslandAttributes: ActivityAttributes {
             case highContextCount
             case bgTaskCount
             case officeModeEnabled
+            case isEnglish
         }
 
         public init(from decoder: Decoder) throws {
@@ -109,6 +113,7 @@ public struct AgentIslandAttributes: ActivityAttributes {
             self.highContextCount = try c.decodeIfPresent(Int.self, forKey: .highContextCount) ?? 0
             self.bgTaskCount = try c.decodeIfPresent(Int.self, forKey: .bgTaskCount) ?? 0
             self.officeModeEnabled = try c.decodeIfPresent(Bool.self, forKey: .officeModeEnabled) ?? true
+            self.isEnglish = try c.decodeIfPresent(Bool.self, forKey: .isEnglish) ?? false
         }
     }
 

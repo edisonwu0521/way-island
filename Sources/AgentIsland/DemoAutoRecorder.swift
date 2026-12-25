@@ -16,9 +16,10 @@ enum DemoAutoRecorder {
         let outDir = outputGIFURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
-        let overviewPNG = outDir.appendingPathComponent("preview-overview.png")
-        let inspectorPNG = outDir.appendingPathComponent("preview-inspector.png")
-        let settingsPNG = outDir.appendingPathComponent("preview-settings.png")
+        let suffix = L10n.isEnglish ? "-en" : "-zh"
+        let overviewPNG = outDir.appendingPathComponent("preview-overview\(suffix).png")
+        let inspectorPNG = outDir.appendingPathComponent("preview-inspector\(suffix).png")
+        let settingsPNG = outDir.appendingPathComponent("preview-settings\(suffix).png")
 
         let fps = 8.0
         let frameDelay = 1.0 / fps
