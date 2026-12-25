@@ -56,7 +56,7 @@
 | **签名与公证** | Developer ID + 苹果公证 | 本机自动编译 |
 | **功能完整度** | 100% 一致 | 100% 一致（MIT） |
 
-- **[购买公证版 `.dmg`（\$9.9 一次性买断）](https://edisonwu0521.github.io/agent-island/#download)**
+- **[购买公证版 `.dmg`（\$9.9 一次性买断）](https://agentisland.waystudio.dev/#download)**
 - **免费一行源码安装：**
   ```bash
   curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash

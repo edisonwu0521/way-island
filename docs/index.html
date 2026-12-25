@@ -74,6 +74,14 @@
     .section-sub { text-align: center; color: var(--muted); font-size: 14.5px; margin-bottom: 24px; }
     footer { text-align: center; margin-top: 64px; font-size: 13px; color: var(--muted); }
     footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    footer .sep { margin: 0 8px; opacity: 0.5; }
+    .thanks-banner {
+      display: none; margin: 0 auto 28px; max-width: 720px; padding: 14px 18px;
+      border-radius: 12px; border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.1); color: #d1fae5; font-size: 14px; text-align: center;
+    }
+    .thanks-banner.show { display: block; }
   </style>
 </head>
 <body>
@@ -82,6 +90,12 @@
       <div class="brand"><span class="dot"></span> Agent Island</div>
       <button class="lang-btn" id="langBtn" type="button">中文</button>
     </nav>
+
+    <div class="thanks-banner" id="thanksBanner"
+         data-en="Thank you for supporting Agent Island! Check your email from Creem for your receipt and download details. Need help? Write to edison.wu0521@gmail.com."
+         data-zh="感谢支持 Agent Island！请查收 Creem 发送的邮件获取收据与下载说明。如需帮助请联系 edison.wu0521@gmail.com。">
+      Thank you for supporting Agent Island! Check your email from Creem for your receipt and download details. Need help? Write to edison.wu0521@gmail.com.
+    </div>
 
     <section class="hero">
       <div class="badges">
@@ -166,6 +180,7 @@
             <li data-en="Developer ID signed & Apple notarized" data-zh="Developer ID 硬化签名 + 苹果公证零拦截">Developer ID signed &amp; Apple notarized</li>
             <li data-en="Works on macOS 15–26 (notch pill) & 27.3+ (island)" data-zh="兼容 macOS 15–26 胶囊与 27.3+ 灵动岛">Works on macOS 15–26 (notch pill) &amp; 27.3+ (island)</li>
             <li data-en="Directly supports new harness adapters" data-zh="直接支持作者持续更新与新工具适配">Directly supports new harness adapters</li>
+            <li data-en="14-day no-questions-asked refund guarantee" data-zh="支持 14 天无理由全额退款">14-day no-questions-asked refund guarantee</li>
           </ul>
           <a class="btn btn-primary" id="buyBtnCard" style="width:100%;justify-content:center" href="https://github.com/edisonwu0521/agent-island/releases"
              data-en="Get Notarized .dmg — $9.9"
@@ -187,18 +202,29 @@
     </section>
 
     <footer>
-      <span data-en="MIT Licensed · Made natively in Swift · " data-zh="MIT 开源协议 · 纯原生 Swift 构建 · ">MIT Licensed · Made natively in Swift · </span>
+      <span data-en="MIT Licensed · Made natively in Swift" data-zh="MIT 开源协议 · 纯原生 Swift 构建">MIT Licensed · Made natively in Swift</span>
+      <span class="sep">·</span>
+      <a href="./privacy.html" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</a>
+      <span class="sep">·</span>
+      <a href="./terms.html" data-en="Terms & Refund Policy" data-zh="服务与退款条款">Terms &amp; Refund Policy</a>
+      <span class="sep">·</span>
+      <a href="mailto:edison.wu0521@gmail.com" data-en="Support: edison.wu0521@gmail.com" data-zh="客服支持: edison.wu0521@gmail.com">Support: edison.wu0521@gmail.com</a>
+      <span class="sep">·</span>
       <a href="https://github.com/edisonwu0521/agent-island">GitHub</a>
     </footer>
   </div>
 
   <script>
-    // Replace with your live Lemon Squeezy / Gumroad / Creem checkout URL before launch.
+    // Replace with your live Creem checkout URL before launch.
     const CHECKOUT_URL = "";
 
     const langBtn = document.getElementById("langBtn");
     const demoGif = document.getElementById("demoGif");
     let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+
+    if (new URLSearchParams(window.location.search).get("thanks") === "1") {
+      document.getElementById("thanksBanner").classList.add("show");
+    }
 
     if (CHECKOUT_URL) {
       document.getElementById("buyBtnTop").href = CHECKOUT_URL;

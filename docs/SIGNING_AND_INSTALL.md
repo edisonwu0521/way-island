@@ -48,7 +48,7 @@ See above for Option 2 code signing.
 
 ## Option 3: Notarized `.dmg` Distribution (Hardened Runtime + Apple Notary)
 
-For distributing a zero-Gatekeeper-warning double-click installer (e.g., via Lemon Squeezy / Gumroad / direct download):
+For distributing a zero-Gatekeeper-warning double-click installer (e.g., via Creem / direct download):
 
 1. In Xcode → `Settings → Accounts → Manage Certificates`, create a **Developer ID Application** certificate (do not commit it or your Team ID).
 2. Store an app-specific password in your local Keychain once:

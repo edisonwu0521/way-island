@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Agent Island</title>
+  <meta name="description" content="Privacy policy for Agent Island — 100% local, read-only macOS app with zero telemetry." />
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #121726;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f3f6fc;
+      --muted: #98a4be;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(56, 189, 248, 0.12), transparent), var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 28px 20px 72px; }
+    nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 12px var(--emerald); }
+    .lang-btn {
+      background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 34px 30px;
+    }
+    h1 { font-size: 30px; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .updated { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+    h2 { font-size: 18px; margin: 24px 0 8px; color: var(--text); }
+    p, li { font-size: 14.5px; color: #d5dceb; margin-bottom: 10px; }
+    ul { padding-left: 20px; margin-bottom: 12px; }
+    code {
+      background: rgba(255,255,255,0.07); padding: 1px 6px; border-radius: 6px;
+      font-size: 13px; color: #a5e3ff;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .back { display: inline-block; margin-bottom: 18px; font-size: 13.5px; }
+    footer { text-align: center; margin-top: 40px; font-size: 13px; color: var(--muted); }
+    footer span.sep { margin: 0 8px; opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="./"><span class="dot"></span> Agent Island</a>
+      <button class="lang-btn" id="langBtn" type="button">中文</button>
+    </nav>
+
+    <a class="back" href="./" data-en="← Back to Home" data-zh="← 返回首页">← Back to Home</a>
+
+    <main class="card">
+      <h1 data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</h1>
+      <p class="updated" data-en="Last updated: December 26, 2026" data-zh="最后更新：2026 年 12 月 26 日">Last updated: December 26, 2026</p>
+
+      <h2 data-en="1. Local-First & Read-Only Design" data-zh="1. 纯本地与只读设计">1. Local-First &amp; Read-Only Design</h2>
+      <p data-en="Agent Island runs 100% locally on your Mac. It inspects local workspace data and logs from your installed AI coding tools strictly in read-only mode, including:"
+         data-zh="Agent Island 100% 在你的 Mac 本地运行，仅以严格只读方式读取你已安装的 AI 编程工具的本地目录与日志，包括：">
+        Agent Island runs 100% locally on your Mac. It inspects local workspace data and logs from your installed AI coding tools strictly in read-only mode, including:
+      </p>
+      <ul>
+        <li><code>~/.claude</code> (Claude Code)</li>
+        <li><code>~/.codex</code> (Codex)</li>
+        <li><code>~/.gemini</code> (Antigravity)</li>
+        <li><code>~/.workbuddy</code> / <code>~/.codebuddy</code> (WorkBuddy / CodeBuddy)</li>
+        <li data-en="Cursor local workspace databases (read-only SQLite lookups)" data-zh="Cursor 本地工作区数据库（只读 SQLite 查询）">Cursor local workspace databases (read-only SQLite lookups)</li>
+      </ul>
+      <p data-en="Agent Island never modifies, deletes, or injects code into these tools."
+         data-zh="Agent Island 绝不会修改、删除这些工具的数据，也不会向它们注入代码。">
+        Agent Island never modifies, deletes, or injects code into these tools.
+      </p>
+
+      <h2 data-en="2. Zero Telemetry & No Tracking" data-zh="2. 零遥测、无追踪">2. Zero Telemetry &amp; No Tracking</h2>
+      <p data-en="The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports. It contains no advertising SDKs and does not phone home."
+         data-zh="Agent Island 桌面应用不收集任何遥测、行为分析、使用统计或崩溃日志，不含广告组件，也不会向开发者服务器回传数据。">
+        The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports. It contains no advertising SDKs and does not phone home.
+      </p>
+
+      <h2 data-en="3. Optional Features (Off by Default)" data-zh="3. 可选联网功能（默认关闭）">3. Optional Features (Off by Default)</h2>
+      <ul>
+        <li data-en="AI Secretary (Google Gemini API): Disabled by default. If you manually enable it and enter your own API key (stored exclusively in your macOS Keychain), brief sanitized status summaries are sent directly to the Google Gemini API endpoint using your key. Raw transcripts are not uploaded."
+            data-zh="AI 秘书（Google Gemini API）：默认关闭。仅在你手动开启并填入自己的 API Key（仅保存在本机 macOS 钥匙串）后，才会将脱敏后的简短状态摘要直接发往 Google Gemini API，不会上传原始对话全文。">
+          AI Secretary (Google Gemini API): Disabled by default. If you manually enable it and enter your own API key (stored exclusively in your macOS Keychain), brief sanitized status summaries are sent directly to the Google Gemini API endpoint using your key. Raw transcripts are not uploaded.
+        </li>
+        <li data-en="Remote GPU Monitor (SSH): Disabled by default. If configured, Agent Island connects only to the SSH host alias you specify using your own SSH configuration."
+            data-zh="远程 GPU 监控（SSH）：默认关闭。仅在你主动配置后，才会使用你本机的 SSH 配置连接你指定的远程主机。">
+          Remote GPU Monitor (SSH): Disabled by default. If configured, Agent Island connects only to the SSH host alias you specify using your own SSH configuration.
+        </li>
+      </ul>
+
+      <h2 data-en="4. Payments & Order Data" data-zh="4. 付款与订单数据">4. Payments &amp; Order Data</h2>
+      <p data-en="Purchases of the notarized convenience build (.dmg) are processed by Creem (creem.io) as our Merchant of Record. Creem handles payment processing, VAT/sales tax compliance, receipts, and refunds in accordance with Creem's Privacy Policy. We never see or store your card details; we only receive basic order details (such as your email and order ID) when needed to provide customer support or process refunds."
+         data-zh="苹果公证版安装包（.dmg）的付款由 Creem（creem.io）作为记录商户（Merchant of Record）处理。Creem 依据其隐私政策处理支付、税费合规、收据与退款。我们不会接触或保存你的银行卡信息；仅在提供售后支持或处理退款时，会查看必要的订单信息（如邮箱与订单号）。">
+        Purchases of the notarized convenience build (.dmg) are processed by Creem (creem.io) as our Merchant of Record. Creem handles payment processing, VAT/sales tax compliance, receipts, and refunds in accordance with Creem's Privacy Policy. We never see or store your card details; we only receive basic order details (such as your email and order ID) when needed to provide customer support or process refunds.
+      </p>
+
+      <h2 data-en="5. Contact" data-zh="5. 联系方式">5. Contact</h2>
+      <p>
+        <span data-en="For privacy questions, support, or data requests, email: " data-zh="如有隐私、售后或数据相关问题，请联系：">For privacy questions, support, or data requests, email: </span>
+        <a href="mailto:edison.wu0521@gmail.com">edison.wu0521@gmail.com</a>
+      </p>
+    </main>
+
+    <footer>
+      <a href="./" data-en="Home" data-zh="首页">Home</a>
+      <span class="sep">·</span>
+      <a href="./terms.html" data-en="Terms & Refund Policy" data-zh="服务与退款条款">Terms &amp; Refund Policy</a>
+      <span class="sep">·</span>
+      <a href="mailto:edison.wu0521@gmail.com">edison.wu0521@gmail.com</a>
+      <span class="sep">·</span>
+      <a href="https://github.com/edisonwu0521/agent-island">GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    const langBtn = document.getElementById("langBtn");
+    let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+    function applyLang() {
+      document.documentElement.lang = lang;
+      langBtn.textContent = lang === "en" ? "中文" : "EN";
+      document.querySelectorAll("[data-en]").forEach((el) => {
+        el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+      });
+    }
+    langBtn.addEventListener("click", () => { lang = lang === "en" ? "zh" : "en"; applyLang(); });
+    applyLang();
+  </script>
+</body>
+</html>

@@ -38,7 +38,7 @@ jobs:
           body: |
             ### Instant Notarized `.dmg` (\$9.9 one-time)
             Double-click install · Developer ID signed & Apple notarized · Zero Xcode required · Supports ongoing development.
-            Get it at: https://edisonwu0521.github.io/agent-island/#download
+            Get it at: https://agentisland.waystudio.dev/#download
 
             ### Build Free From Source (MIT Open Source)
             100% identical source code, free forever:

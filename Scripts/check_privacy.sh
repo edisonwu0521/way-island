@@ -14,7 +14,10 @@ EXCLUDES=(
   "--exclude=check_privacy.sh"
 )
 
-if grep -rnE "${EXCLUDES[@]}" "$PATTERN" .; then
+# Allow only the exact public product URL while keeping all other waystudio references blocked.
+MATCHES="$(grep -rnE "${EXCLUDES[@]}" "$PATTERN" . | sed 's|https://agentisland\.waystudio\.dev||g' | grep -E "$PATTERN" || true)"
+if [[ -n "$MATCHES" ]]; then
+  echo "$MATCHES"
   echo ""
   echo "ERROR: Potential personal data or secret matched above." >&2
   exit 1

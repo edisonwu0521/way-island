@@ -64,7 +64,7 @@ Like [Maccy](https://maccy.app/), **Agent Island is 100% open source (MIT) and f
 | **Features** | 100% identical | 100% identical (MIT) |
 | **Supports development** | Yes — funds new adapters | Star & PRs welcome |
 
-- **[Download Notarized `.dmg` (\$9.9 one-time)](https://edisonwu0521.github.io/agent-island/#download)**
+- **[Download Notarized `.dmg` (\$9.9 one-time)](https://agentisland.waystudio.dev/#download)**
 - **Free 1-line source install:**
   ```bash
   curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
