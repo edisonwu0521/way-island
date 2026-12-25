@@ -25,8 +25,8 @@
 
 <p align="center">
   <img src="./docs/assets/preview-overview-zh.png" alt="Agent HQ 中文全楼总览" width="32%" />
-  <img src="./docs/assets/preview-inspector-en.png" alt="员工详情与秘书碰头询问" width="32%" />
-  <img src="./docs/assets/preview-settings-en.png" alt="四工具可插拔设置面板" width="32%" />
+  <img src="./docs/assets/preview-inspector-zh.png" alt="员工详情与秘书碰头询问" width="32%" />
+  <img src="./docs/assets/preview-settings-zh.png" alt="四工具可插拔设置面板" width="32%" />
 </p>
 
 ---

@@ -65,9 +65,11 @@ BUILD_WIDGET=false
 HOST_MIN_MACOS="${MIN_MACOS:-15.0}"
 WIDGET_MIN_MACOS="27.3"
 HOST_LINKER_FLAGS=()
-if [[ "${SKIP_WIDGET:-0}" != "1" ]] && version_ge "$SDK_VERSION" "27.3"; then
-  BUILD_WIDGET=true
+if version_ge "$SDK_VERSION" "27.3"; then
   HOST_LINKER_FLAGS=(-Xlinker -weak_framework -Xlinker ActivityKit)
+  if [[ "${SKIP_WIDGET:-0}" != "1" ]]; then
+    BUILD_WIDGET=true
+  fi
 fi
 HOST_TARGET_TRIPLE="${ARCH}-apple-macos${HOST_MIN_MACOS}"
 WIDGET_TARGET_TRIPLE="${ARCH}-apple-macos${WIDGET_MIN_MACOS}"

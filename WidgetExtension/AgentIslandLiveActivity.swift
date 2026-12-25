@@ -157,7 +157,7 @@ struct AgentIslandLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 6) {
                         if !officeOn {
-                            quotaCardsGrid(slots: slots)
+                            quotaCardsGrid(slots: slots, isEnglish: en)
                                 .fixedSize(horizontal: false, vertical: true)
                         } else if isUrgentInput {
                             VStack(alignment: .leading, spacing: 5) {
@@ -319,9 +319,9 @@ struct AgentIslandLiveActivity: Widget {
     }
 
     @ViewBuilder
-    private func quotaCardsGrid(slots: [DynamicQuotaSlot]) -> some View {
+    private func quotaCardsGrid(slots: [DynamicQuotaSlot], isEnglish: Bool) -> some View {
         if slots.isEmpty {
-            Text("未启用任何工具，请在设置中开启。")
+            Text(isEnglish ? "No harnesses enabled. Turn one on in Settings." : "未启用任何工具，请在设置中开启。")
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.65))
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -329,19 +329,19 @@ struct AgentIslandLiveActivity: Widget {
         } else if slots.count <= 2 {
             HStack(spacing: 8) {
                 ForEach(slots) { slot in
-                    quotaDetailCard(slot: slot, compact: false)
+                    quotaDetailCard(slot: slot, compact: false, isEnglish: isEnglish)
                 }
             }
         } else {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
                     ForEach(slots.prefix(2)) { slot in
-                        quotaDetailCard(slot: slot, compact: true)
+                        quotaDetailCard(slot: slot, compact: true, isEnglish: isEnglish)
                     }
                 }
                 HStack(spacing: 8) {
                     ForEach(slots.dropFirst(2).prefix(2)) { slot in
-                        quotaDetailCard(slot: slot, compact: true)
+                        quotaDetailCard(slot: slot, compact: true, isEnglish: isEnglish)
                     }
                     if slots.count == 3 {
                         Spacer().frame(maxWidth: .infinity)
@@ -375,7 +375,7 @@ struct AgentIslandLiveActivity: Widget {
         running > 0 ? Color(red: 0.24, green: 0.90, blue: 0.60) : Color.white.opacity(0.42)
     }
 
-    private func quotaDetailCard(slot: DynamicQuotaSlot, compact: Bool) -> some View {
+    private func quotaDetailCard(slot: DynamicQuotaSlot, compact: Bool, isEnglish: Bool) -> some View {
         let normalColor = colorForSlot(slot.colorKey)
         let pct = slot.remainingPct
         let ringColor: Color = {
@@ -425,7 +425,7 @@ struct AgentIslandLiveActivity: Widget {
                     }
                 }
                 if !compact {
-                    Text(slot.resetText.isEmpty ? (pct >= 0 ? "剩余额度" : "未接入额度") : slot.resetText)
+                    Text(slot.resetText.isEmpty ? (pct >= 0 ? (isEnglish ? "Remaining" : "剩余额度") : (isEnglish ? "No local quota" : "未接入额度")) : slot.resetText)
                         .font(.system(size: 9.5))
                         .foregroundStyle(.white.opacity(0.52))
                         .lineLimit(1)

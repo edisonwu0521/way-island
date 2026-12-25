@@ -5,10 +5,48 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
     public let kind: HarnessKind = .codex
 
     private let codexDir: URL
-    private let stateDB: URL
-    private let goalsDB: URL
     private let sessionsDir: URL
     private let lock = NSLock()
+
+    public static func resolveStateDB(codexDir: URL, env: [String: String] = ProcessInfo.processInfo.environment) -> URL {
+        let fm = FileManager.default
+        if let rawEnv = env["CODEX_SQLITE_HOME"]?.trimmingCharacters(in: .whitespacesAndNewlines), !rawEnv.isEmpty {
+            let envDB = URL(fileURLWithPath: WorkspaceNormalizer.normalizePath(rawEnv)).appendingPathComponent("state_5.sqlite")
+            if fm.fileExists(atPath: envDB.path) {
+                return envDB
+            }
+        }
+        let cfgURL = codexDir.appendingPathComponent("config.toml")
+        if let cfgText = try? String(contentsOf: cfgURL, encoding: .utf8) {
+            for line in cfgText.split(whereSeparator: \.isNewline) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard trimmed.hasPrefix("sqlite_home"), let eq = trimmed.firstIndex(of: "=") else { continue }
+                let rhs = trimmed[trimmed.index(after: eq)...]
+                    .trimmingCharacters(in: .whitespaces)
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+                if !rhs.isEmpty {
+                    let cfgDB = URL(fileURLWithPath: WorkspaceNormalizer.normalizePath(rhs)).appendingPathComponent("state_5.sqlite")
+                    if fm.fileExists(atPath: cfgDB.path) {
+                        return cfgDB
+                    }
+                }
+            }
+        }
+        let subdirDB = codexDir.appendingPathComponent("sqlite/state_5.sqlite")
+        if fm.fileExists(atPath: subdirDB.path) {
+            return subdirDB
+        }
+        return codexDir.appendingPathComponent("state_5.sqlite")
+    }
+
+    private var stateDB: URL { Self.resolveStateDB(codexDir: codexDir) }
+    private var goalsDB: URL {
+        let candidate = stateDB.deletingLastPathComponent().appendingPathComponent("goals_1.sqlite")
+        if FileManager.default.fileExists(atPath: candidate.path) {
+            return candidate
+        }
+        return codexDir.appendingPathComponent("goals_1.sqlite")
+    }
 
     private struct RolloutTailInfo {
         let mtimeNs: Int64
@@ -27,8 +65,6 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
     public init(codexDir: URL? = nil) {
         let base = codexDir ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
         self.codexDir = base
-        self.stateDB = base.appendingPathComponent("state_5.sqlite")
-        self.goalsDB = base.appendingPathComponent("goals_1.sqlite")
         self.sessionsDir = base.appendingPathComponent("sessions")
     }
 
@@ -38,9 +74,14 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     public func watchDirectories() -> [URL] {
+        let fm = FileManager.default
         var dirs: [URL] = []
-        if FileManager.default.fileExists(atPath: codexDir.path) {
+        if fm.fileExists(atPath: codexDir.path) {
             dirs.append(codexDir)
+        }
+        let dbParent = stateDB.deletingLastPathComponent()
+        if dbParent.standardizedFileURL != codexDir.standardizedFileURL && fm.fileExists(atPath: dbParent.path) {
+            dirs.append(dbParent)
         }
         return dirs
     }

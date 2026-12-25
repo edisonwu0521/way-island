@@ -34,9 +34,11 @@
    export SIGN_IDENTITY="Apple Development: Your Name (TEAMID)"
    ./Scripts/build_app.sh --install
    ```
-3. Verify both signatures:
+3. Verify signatures (widget check runs only when the macOS 27.3+ widget was built):
    ```bash
-   codesign --verify --strict /Applications/AgentIsland.app/Contents/PlugIns/AgentIslandWidget.appex
+   if [[ -d /Applications/AgentIsland.app/Contents/PlugIns/AgentIslandWidget.appex ]]; then
+     codesign --verify --strict /Applications/AgentIsland.app/Contents/PlugIns/AgentIslandWidget.appex
+   fi
    codesign --verify --strict /Applications/AgentIsland.app
    ```
 
@@ -52,7 +54,7 @@
 ## Optional Extensions
 
 ### 1. Remote GPU Monitor (SSH)
-Disabled by default. Enable in the in-app **Settings (gear icon)** or copy `config.example.json` to `~/.config/agent-island/config.json` and fill in your passwordless SSH host alias (`BatchMode=yes`).
+Disabled by default. Supports **Linux NVIDIA (`nvidia-smi`)** and **Windows (PowerShell)** hosts over passwordless SSH (`BatchMode=yes`). Enable in the in-app **Settings (gear icon)** or copy `config.example.json` to `~/.config/agent-island/config.json` and fill in your SSH host alias.
 
 ### 2. Optional AI Secretary Enhancement
 Disabled by default; pure local briefings and walk-over bubbles work out of the box with zero API cost. If desired, toggle it on in Settings and paste your own API key (stored exclusively in your local macOS Keychain under `io.github.agent-island.AgentIsland.llm`).

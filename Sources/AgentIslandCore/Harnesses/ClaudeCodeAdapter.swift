@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Read-only adapter for Claude Code (`~/.claude/projects`, `subagents`, `teams`, `tasks`, and optional statusLine quota cache).
@@ -28,8 +29,27 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         let lastEpoch: Int
     }
 
-    public static func computeIsRunning(needsInput: Bool, hasPendingToolUse: Bool, lastEpoch: Int, nowEpoch: Int) -> Bool {
-        !needsInput && (((nowEpoch - lastEpoch) < 15) || (hasPendingToolUse && (nowEpoch - lastEpoch) < 180))
+    public static func computeIsRunning(needsInput: Bool, hasPendingToolUse: Bool, lastEpoch: Int, nowEpoch: Int, hasLiveProcess: Bool = false) -> Bool {
+        !needsInput && (((nowEpoch - lastEpoch) < 35) || (hasPendingToolUse && (nowEpoch - lastEpoch) < 240) || (hasLiveProcess && (nowEpoch - lastEpoch) < 120))
+    }
+
+    private func readLiveSessionIds() -> Set<String> {
+        let fm = FileManager.default
+        let sessionsDir = claudeDir.appendingPathComponent("sessions")
+        guard let items = try? fm.contentsOfDirectory(at: sessionsDir, includingPropertiesForKeys: nil) else {
+            return []
+        }
+        var live = Set<String>()
+        for url in items where url.pathExtension == "json" {
+            guard let data = try? Data(contentsOf: url),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let sid = (obj["sessionId"] as? String) ?? (obj["session_id"] as? String) else { continue }
+            let pid = (obj["pid"] as? NSNumber)?.int32Value ?? 0
+            if pid > 0 && kill(pid, 0) == 0 {
+                live.insert(sid)
+            }
+        }
+        return live
     }
 
     private var sessionCache: [String: SessionTailInfo] = [:]
@@ -127,6 +147,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
 
         let nowEpoch = Int(Date().timeIntervalSince1970)
         let cutoff = nowEpoch - (14 * 86400)
+        let liveSessionIds = readLiveSessionIds()
         let teamInfo = readTeamsAndTasks(nowEpoch: nowEpoch)
         var usedCacheKeys = Set<String>()
 
@@ -151,7 +172,8 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                     needsInput: info.needsInput,
                     hasPendingToolUse: info.hasPendingToolUse,
                     lastEpoch: info.lastEpoch,
-                    nowEpoch: nowEpoch
+                    nowEpoch: nowEpoch,
+                    hasLiveProcess: liveSessionIds.contains(sid)
                 )
 
                 let normPath = WorkspaceNormalizer.normalizePath(info.cwd)

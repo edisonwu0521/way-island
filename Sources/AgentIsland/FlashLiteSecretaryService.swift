@@ -729,21 +729,24 @@ final class FlashLiteSecretaryService: ObservableObject {
         }
 
         guard isEnabled else {
-            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: "Flash-Lite 参谋层当前已关闭，可在右上角菜单开启后向我提问。", timestamp: Date()))
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("AI 秘书增强当前已关闭，可在设置中开启后向我提问。", "Optional AI Secretary is off. Enable it in Settings to ask questions."), timestamp: Date()))
             return
         }
         guard usageSummary.hasKey else {
-            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: "未检测到 Gemini API Key，请先配置后再试。", timestamp: Date()))
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("未检测到 Gemini API Key，请先在设置中配置后再试。", "No Gemini API key configured. Add one in Settings first."), timestamp: Date()))
             return
         }
         guard !usageSummary.fuseTripped else {
-            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: "今天/本月 Flash-Lite 安全熔断已触发，当前仅提供纯本地监测。", timestamp: Date()))
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("今天/本月 AI 秘书安全熔断已触发，当前仅提供纯本地监测。", "Daily/monthly AI safety cap reached. Running in local-only mode."), timestamp: Date()))
             return
         }
 
         isChatLoading = true
-        let digest = snapshot.map { buildSanitizedFloorDigest(snapshot: $0, includeDiff: false) } ?? "暂无全楼快照。"
-        let sysPrompt = """
+        let digest = snapshot.map { buildSanitizedFloorDigest(snapshot: $0, includeDiff: false) } ?? L10n.t("暂无全楼快照。", "No workspace snapshot yet.")
+        let sysPrompt = L10n.isEnglish ? """
+        You are the Agent HQ Secretary. The user is asking about current workspace status from the macOS HUD.
+        Answer strictly from the provided redacted snapshot in 2-4 concise English sentences, citing specific rooms, sessions, VRAM, or quota numbers. If something is missing, say you don't know. Never fabricate details or mention dollar costs.
+        """ : """
         你是 Agent HQ 看台秘书。老板在桌面悬浮岛直接向你打字问询当前全楼状态。
         请严格依据下面提供的【实时全楼快照】回答，用 2-4 句自然简明中文作答，指出具体部门、对话、显存或额度数字；快照里没有的明确说明不知道，严禁编造，严禁输出 $ 美元开销数字。
         """
@@ -756,7 +759,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             if let res = await client.generateText(
                 feature: "chat",
                 systemInstruction: sysPrompt,
-                prompt: "【实时全楼快照】\n\(digest)\n\n【老板提问】\n\(q)",
+                prompt: L10n.isEnglish ? "[Snapshot]\n\(digest)\n\n[Question]\n\(q)" : "【实时全楼快照】\n\(digest)\n\n【老板提问】\n\(q)",
                 jsonMode: false,
                 maxOutputTokens: 320,
                 temperature: 0.3
@@ -764,7 +767,9 @@ final class FlashLiteSecretaryService: ObservableObject {
                 self.chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: res.text, timestamp: Date()))
             } else {
                 let err = self.usageSummary.lastError
-                let msg = err.isEmpty ? "刚才网络开小差了，请稍后再问。" : "请求未能完成（\(err)）。"
+                let msg = err.isEmpty
+                    ? L10n.t("刚才网络开小差了，请稍后再问。", "Network request failed. Please try again.")
+                    : L10n.t("请求未能完成（\(err)）。", "Request failed (\(err)).")
                 self.chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: msg, timestamp: Date()))
             }
             if self.chatTurns.count > 16 {
@@ -789,25 +794,31 @@ final class FlashLiteSecretaryService: ObservableObject {
         }
 
         guard isEnabled else {
-            emitBubble("秘书参谋暂未开启")
+            emitBubble(L10n.t("秘书参谋暂未开启", "AI Secretary is off"))
             return
         }
         guard usageSummary.hasKey else {
-            emitBubble("暂未检测到 Lite 密钥")
+            emitBubble(L10n.t("暂未检测到 API 密钥", "No API key set"))
             return
         }
         guard !usageSummary.fuseTripped else {
-            emitBubble("今日额度已达熔断上限")
+            emitBubble(L10n.t("今日额度已达熔断上限", "Daily cap reached"))
+            return
+        }
+        if PrivacyRedactor.isExcluded(
+            projectName: projectName,
+            projectId: conversation.workspacePath ?? "",
+            workspacePath: conversation.workspacePath ?? "",
+            privacyEnabled: privacyExcludePersonal
+        ) {
+            emitBubble(L10n.t("隐私项目已隔离", "Private project excluded"))
             return
         }
 
         checkInNonce += 1
         let myNonce = checkInNonce
         let workerId = worker.id
-        let convId = conversation.id
-        let workerRole = worker.isMain ? "主对话" : worker.role
-        let workerName = worker.name
-        let isSwarm = conversation.isSwarm
+        let workerRole = worker.isMain ? L10n.t("主对话", "Main") : worker.role
         activeCheckInWorkerId = workerId
 
         let safeProject = PrivacyRedactor.sanitize(projectName, maxChars: 40)
@@ -851,26 +862,20 @@ final class FlashLiteSecretaryService: ObservableObject {
                 self.refreshUsageSummary()
             }
 
-            let tailSnippet = await Task.detached(priority: .userInitiated) {
-                Self.loadRecentContextSnippet(
-                    conversationId: convId,
-                    workerRole: workerRole,
-                    workerName: workerName,
-                    isSwarm: isSwarm
-                )
-            }.value
-
-            let sysPrompt = """
+            // Privacy-first: send ONLY sanitized structured status summary (never raw transcript logs)
+            let sysPrompt = L10n.isEnglish ? """
+            You are the worker "\(safeRole)" inside the Agent HQ pixel office. The secretary just walked over for a quick status check.
+            Answer strictly from the provided redacted status summary. Never fabricate facts or mention dollar costs.
+            Output strict JSON only:
+            {"bubble":"5 to 12 word casual first-person status line without quotes","role":"1 short sentence summarizing current responsibility","progress":"1 to 2 concise sentences describing latest progress or blockers"}
+            """ : """
             你是 Agent HQ 像素办公室里的这位员工「\(safeRole)」，看台秘书刚刚走到你工位旁问你「老板问你在忙啥呢？」。
-            请严格依据提供的工位状态与最近日志摘要回答，严禁编造不存在的操作或出现 $ 金额。
+            请严格依据提供的脱敏工位状态回答，严禁编造不存在的操作或出现 $ 金额。
             严格输出 JSON：
             {"bubble":"10到22字的第一人称接地气口语汇报，适合头顶像素气泡，不带引号","role":"1句话大白话概括自己当前分工","progress":"1到2句话大白话汇报最新进展与卡点（若已空闲或完工，如实说明上次完成了什么）"}
             """
 
-            var prompt = "【工位档案】\n\(stateDesc)"
-            if !tailSnippet.isEmpty {
-                prompt += "\n\n【最近现场日志】\n\(tailSnippet)"
-            }
+            let prompt = L10n.isEnglish ? "[Redacted Status]\n\(stateDesc)" : "【脱敏工位档案】\n\(stateDesc)"
 
             guard let res = await client.generateText(
                 feature: "checkin",
@@ -885,7 +890,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                 self.latestCheckInReplyEvent = CheckInReplyEvent(
                     nonce: myNonce,
                     workerId: workerId,
-                    bubbleText: "刚走神了，麻烦再问我一次"
+                    bubbleText: L10n.t("刚走神了，麻烦再问我一次", "Missed that — please try again")
                 )
                 return
             }

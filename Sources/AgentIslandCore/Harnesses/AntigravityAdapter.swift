@@ -17,7 +17,12 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         self.agyDesktopDir = agyDesktopDir ?? home.appendingPathComponent(".gemini/antigravity")
         self.agyCliDir = agyCliDir ?? home.appendingPathComponent(".gemini/antigravity-cli")
         self.legacyCollector = NativeStateCollector()
+        self.legacyCollector.emitOnBatchCompletion = false
         self.legacyCollector.ensureOfficeCachesLoaded()
+    }
+
+    deinit {
+        legacyCollector.stopBatchWork()
     }
 
     public func isInstalled() -> Bool {
@@ -37,10 +42,12 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     public func clearCaches() {
+        legacyCollector.stopBatchWork()
         legacyCollector.clearOfficeCaches()
     }
 
     public func collectConversations(maxPerProject: Int, isHUDExpanded: Bool) -> HarnessCollectionResult {
+        legacyCollector.prepareForExternalPoll()
         legacyCollector.isHUDExpanded = isHUDExpanded
         let (snap, batchTargets) = legacyCollector.buildFastSnapshot(maxPerProject: maxPerProject)
         if !batchTargets.isEmpty {
@@ -131,7 +138,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
                 harness: .antigravity,
                 remainingPct: nil,
                 resetEpoch: nil,
-                resetLabel: "暂不可用",
+                resetLabel: L10n.t("暂不可用", "Unavailable"),
                 plan: nil,
                 source: "unavailable",
                 available: false
@@ -143,7 +150,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
                 harness: .antigravity,
                 remainingPct: nil,
                 resetEpoch: nil,
-                resetLabel: "未检测到 agy",
+                resetLabel: L10n.t("未检测到 agy", "agy CLI not found"),
                 plan: nil,
                 source: "unavailable",
                 available: false

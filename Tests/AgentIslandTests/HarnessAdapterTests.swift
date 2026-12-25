@@ -245,10 +245,11 @@ final class HarnessAdapterTests: XCTestCase {
 
     func testClaudeCodeIsRunningDoesNotStickInCache() throws {
         let now = 1_800_000_000
-        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 10, nowEpoch: now))
-        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 20, nowEpoch: now))
-        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: true, lastEpoch: now - 100, nowEpoch: now))
-        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: true, lastEpoch: now - 200, nowEpoch: now))
+        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 25, nowEpoch: now))
+        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 40, nowEpoch: now))
+        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 90, nowEpoch: now, hasLiveProcess: true))
+        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: true, lastEpoch: now - 180, nowEpoch: now))
+        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: true, lastEpoch: now - 260, nowEpoch: now))
         XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: true, hasPendingToolUse: true, lastEpoch: now - 5, nowEpoch: now))
 
         // Verify 1M context window auto-detection when usedTokens > 200_000
@@ -412,5 +413,37 @@ final class HarnessAdapterTests: XCTestCase {
         let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
         let totalBg = res.projects.flatMap(\.conversations).reduce(0) { $0 + ($1.telemetry?.activeBgCount ?? 0) }
         XCTAssertEqual(totalBg, 1)
+    }
+
+    func testCodexResolvesSqliteSubdirAndEnvOverride() throws {
+        let dir = try makeTempDir()
+        let envDir = try makeTempDir()
+        let cfgDir = try makeTempDir()
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+            try? FileManager.default.removeItem(at: envDir)
+            try? FileManager.default.removeItem(at: cfgDir)
+        }
+
+        // 1. Default fallback
+        XCTAssertEqual(CodexAdapter.resolveStateDB(codexDir: dir, env: [:]).path, dir.appendingPathComponent("state_5.sqlite").path)
+
+        // 2. ~/.codex/sqlite/state_5.sqlite preferred when present
+        let subDir = dir.appendingPathComponent("sqlite")
+        try FileManager.default.createDirectory(at: subDir, withIntermediateDirectories: true)
+        let subDB = subDir.appendingPathComponent("state_5.sqlite")
+        try Data().write(to: subDB)
+        XCTAssertEqual(CodexAdapter.resolveStateDB(codexDir: dir, env: [:]).path, subDB.path)
+
+        // 3. config.toml sqlite_home overrides sqlite/ subdir
+        let cfgDB = cfgDir.appendingPathComponent("state_5.sqlite")
+        try Data().write(to: cfgDB)
+        try "sqlite_home = \"\(cfgDir.path)\"\n".write(to: dir.appendingPathComponent("config.toml"), atomically: true, encoding: .utf8)
+        XCTAssertEqual(CodexAdapter.resolveStateDB(codexDir: dir, env: [:]).path, cfgDB.path)
+
+        // 4. CODEX_SQLITE_HOME env overrides config.toml
+        let envDB = envDir.appendingPathComponent("state_5.sqlite")
+        try Data().write(to: envDB)
+        XCTAssertEqual(CodexAdapter.resolveStateDB(codexDir: dir, env: ["CODEX_SQLITE_HOME": envDir.path]).path, envDB.path)
     }
 }

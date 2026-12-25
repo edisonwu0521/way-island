@@ -243,7 +243,9 @@ final class LiveActivityBridge: ObservableObject {
             autoRecoverBlockedUntil = nil
             userDismissed = false
             lastDispatchedOfficeMode = officeModeEnabled
-            let initial = defaultInitialState(officeModeEnabled: officeModeEnabled)
+            lastSignature = ""
+            lastDispatchedSignature = ""
+            let initial = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState(officeModeEnabled: officeModeEnabled)
             lastState = initial
             Task { @MainActor in
                 self.isIntentionalReset = true

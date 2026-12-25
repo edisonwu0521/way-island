@@ -24,6 +24,7 @@ final class NativeStateCollector: @unchecked Sendable {
     var fallbackTimer: DispatchSourceTimer?
 
     var isStarted = false
+    var emitOnBatchCompletion = true
     var isHUDExpanded = false
     var isOfficeModeEnabled = true
     var lastSnapshot: IslandSnapshot?
@@ -927,6 +928,23 @@ final class NativeStateCollector: @unchecked Sendable {
 
     // MARK: - Native In-Process Telemetry Batch
 
+    func prepareForExternalPoll() {
+        cacheLock.lock()
+        isStoppedFlag = false
+        cacheLock.unlock()
+    }
+
+    func stopBatchWork() {
+        cacheLock.lock()
+        isStoppedFlag = true
+        pendingBatchTargets.removeAll()
+        cacheLock.unlock()
+        fallbackTimer?.cancel()
+        fallbackTimer = nil
+        transientRetryWorkItem?.cancel()
+        transientRetryWorkItem = nil
+    }
+
     func enqueueBatchInspection(_ targets: [(convId: String, stamp: DBFileStamp, includeBgLogs: Bool)]) {
         cacheLock.lock()
         for t in targets {
@@ -995,8 +1013,10 @@ final class NativeStateCollector: @unchecked Sendable {
             if updated > 0 {
                 scheduleTelemetryDiskSave()
                 recordPerfLog(String(format: "batch_native ms=%.1f requested=%d updated=%d", batchMs, batch.count, updated))
-                workQueue.async { [weak self] in
-                    self?.collectAndEmit(reason: "batch", forceEmit: false)
+                if emitOnBatchCompletion && isStarted {
+                    workQueue.async { [weak self] in
+                        self?.collectAndEmit(reason: "batch", forceEmit: false)
+                    }
                 }
             }
         }

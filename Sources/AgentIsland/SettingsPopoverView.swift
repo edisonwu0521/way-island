@@ -129,6 +129,10 @@ struct SettingsPopoverView: View {
                             AppConfig.shared.aiSecretaryEnabled = v
                             store.flashLite.isEnabled = v
                         }
+                    Text(L10n.t("开启后将把脱敏后的会话摘要发往 Google Gemini API（隐私项目默认隔离）", "When enabled, sends redacted session summaries to Google Gemini API (private projects excluded)."))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     if aiEnabled {
                         HStack(spacing: 6) {
@@ -162,6 +166,9 @@ struct SettingsPopoverView: View {
                         .onChange(of: gpuEnabled) { _, _ in
                             saveGPUConfig()
                         }
+                    Text(L10n.t("支持 Linux NVIDIA (nvidia-smi) 与 Windows SSH 主机", "Supports Linux NVIDIA (nvidia-smi) & Windows SSH hosts."))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
 
                     if gpuEnabled {
                         VStack(spacing: 5) {

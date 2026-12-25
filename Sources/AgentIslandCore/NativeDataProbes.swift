@@ -516,13 +516,29 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
         return !host.contains(where: { $0.isWhitespace })
     }
 
+    private static let linuxProbeScript: String = #"sh -c 'command -v nvidia-smi >/dev/null 2>&1 || exit 127; g=$(nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits | head -n1); gu=$(echo "$g" | cut -d, -f1 | tr -d " "); vu=$(echo "$g" | cut -d, -f2 | awk "{printf \"%.2f\", \$1/1024}"); vt=$(echo "$g" | cut -d, -f3 | awk "{printf \"%.1f\", \$1/1024}"); cpu=$(awk "/^cpu /{t=\$2+\$3+\$4+\$5+\$6+\$7+\$8; i=\$5+\$6; if(t>0) printf \"%.1f\", (t-i)*100/t; else print \"0\"}" /proc/stat); ram=$(awk "/MemTotal/{t=\$2}/MemAvailable/{a=\$2}END{if(t>0) printf \"%.1f/%.1f\", (t-a)/1048576, t/1048576; else print \"0/0\"}" /proc/meminfo); procs=$(ps -eo comm= 2>/dev/null | grep -E "^(python|torch|train|ollama|llama)" | sort -u | head -n4 | paste -sd, -); echo "GPU=${gu:-0}|VRAM_GB=${vu:-0}|VRAM_TOT_GB=${vt:-0}|CPU=${cpu:-0}|RAM=${ram:-0/0}|PROCS=${procs}"'"#
+
     private func probeHost(cfg: RemoteGPUConfig) -> DesktopStatus {
         let nowEpoch = Int(Date().timeIntervalSince1970)
         let host = cfg.sshHost.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isValidSSHHost(host) else {
             return offlineStatus(cfg: cfg, epoch: nowEpoch)
         }
-        let (code, stdout) = NativeProbeHelpers.runProcessSync(
+        let env = NativeProbeHelpers.guiSafeEnvironment()
+
+        // 1. Try Linux NVIDIA (nvidia-smi + /proc) first
+        let (linuxCode, linuxOut) = NativeProbeHelpers.runProcessSync(
+            executable: "/usr/bin/ssh",
+            arguments: ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "--", host, Self.linuxProbeScript],
+            environment: env,
+            timeout: 15.0
+        )
+        if linuxCode == 0, let status = parseProbeOutput(linuxOut, cfg: cfg, nowEpoch: nowEpoch) {
+            return status
+        }
+
+        // 2. Fallback to Windows PowerShell probe
+        let (winCode, winOut) = NativeProbeHelpers.runProcessSync(
             executable: "/usr/bin/ssh",
             arguments: [
                 "-o", "BatchMode=yes",
@@ -531,15 +547,20 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
                 host,
                 "powershell -NoProfile -EncodedCommand \(encodedCommand)"
             ],
-            environment: NativeProbeHelpers.guiSafeEnvironment(),
+            environment: env,
             timeout: 20.0
         )
+        if winCode == 0, let status = parseProbeOutput(winOut, cfg: cfg, nowEpoch: nowEpoch) {
+            return status
+        }
+        return offlineStatus(cfg: cfg, epoch: nowEpoch)
+    }
 
-        guard code == 0,
-              !stdout.isEmpty,
+    private func parseProbeOutput(_ stdout: Data, cfg: RemoteGPUConfig, nowEpoch: Int) -> DesktopStatus? {
+        guard !stdout.isEmpty,
               let text = String(data: stdout, encoding: .utf8),
               let line = text.split(separator: "\n").reversed().first(where: { $0.contains("GPU=") && $0.contains("VRAM_GB=") }) else {
-            return offlineStatus(cfg: cfg, epoch: nowEpoch)
+            return nil
         }
 
         var kv: [String: String] = [:]
@@ -552,6 +573,8 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
 
         let gpuPct = (min(100.0, max(0.0, Double(kv["GPU"] ?? "0") ?? 0.0)) * 10.0).rounded() / 10.0
         let vramGb = (max(0.0, Double(kv["VRAM_GB"] ?? "0") ?? 0.0) * 100.0).rounded() / 100.0
+        let reportedVramTot = Double(kv["VRAM_TOT_GB"] ?? "0") ?? 0.0
+        let vramTot = reportedVramTot > 0.5 ? (reportedVramTot * 10.0).rounded() / 10.0 : cfg.vramTotalGb
         let cpuPct = (min(100.0, max(0.0, Double(kv["CPU"] ?? "0") ?? 0.0)) * 10.0).rounded() / 10.0
         let ramParts = (kv["RAM"] ?? "0/\(Int(cfg.ramTotalGb))").split(separator: "/")
         let ramUsed = ((Double(ramParts.first ?? "0") ?? 0.0) * 10.0).rounded() / 10.0
@@ -581,7 +604,7 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
             online: true,
             gpuUtilPct: gpuPct,
             vramUsedGb: vramGb,
-            vramTotalGb: cfg.vramTotalGb,
+            vramTotalGb: vramTot,
             cpuUtilPct: cpuPct,
             ramUsedGb: ramUsed,
             ramTotalGb: ramTot,
