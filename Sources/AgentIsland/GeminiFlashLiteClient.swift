@@ -217,7 +217,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         do {
             let (data, response) = try await session.data(for: req)
             guard let http = response as? HTTPURLResponse else {
-                recordFailure("无效网络响应")
+                recordFailure(L10n.t("无效网络响应", "Invalid network response"))
                 return nil
             }
             guard (200...299).contains(http.statusCode) else {
@@ -226,7 +226,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
                 return nil
             }
             guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                recordFailure("响应 JSON 解析失败")
+                recordFailure(L10n.t("响应 JSON 解析失败", "Failed to parse JSON response"))
                 return nil
             }
 
@@ -234,7 +234,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
                   let first = candidates.first,
                   let content = first["content"] as? [String: Any],
                   let parts = content["parts"] as? [[String: Any]] else {
-                recordFailure("响应缺少候选文本")
+                recordFailure(L10n.t("响应缺少候选文本", "No candidate text in response"))
                 return nil
             }
 
@@ -244,7 +244,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             }
             let fullText = textParts.joined().trimmingCharacters(in: .whitespacesAndNewlines)
             guard !fullText.isEmpty else {
-                recordFailure("返回文本为空")
+                recordFailure(L10n.t("返回文本为空", "Empty response text"))
                 return nil
             }
 
@@ -279,7 +279,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
                 && ledger.monthEstimatedUsd < ledger.monthlyCapUsd
             if !within {
                 ledger.fuseTripped = true
-                ledger.lastError = "达到每日/每月安全上限，已自动熔断并回退本地规则"
+                ledger.lastError = L10n.t("达到每日/每月安全上限，已自动熔断并回退本地规则", "Daily/monthly safety cap reached; falling back to local rules")
                 snapshotToSave = ledger
             }
             return within

@@ -41,11 +41,10 @@ fi
 
 # Fallback: macOS built-in JavaScript for Automation (no python3, no Xcode CLT prompt, reads stdin directly)
 if [[ -x /usr/bin/osascript ]]; then
-  /usr/bin/osascript -l JavaScript -e '
+  JXA_OUT="$(/usr/bin/osascript -l JavaScript -e '
     ObjC.import("Foundation");
     function run(argv) {
-      var cacheFile = argv[0];
-      var tmpFile = argv[1];
+      var tmpFile = argv[0];
       var data = $.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile;
       if (!data || data.length === 0) return "";
       var raw = ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding));
@@ -64,8 +63,9 @@ if [[ -x /usr/bin/osascript ]]; then
       }
       var jsonStr = JSON.stringify(out);
       var nsStr = $.NSString.stringWithString(jsonStr);
-      nsStr.writeToFileAtomicallyEncodingError(tmpFile, true, $.NSUTF8StringEncoding, null);
-      $.NSFileManager.defaultManager.moveItemAtPathToPathError(tmpFile, cacheFile, null);
+      if (!nsStr.writeToFileAtomicallyEncodingError(tmpFile, true, $.NSUTF8StringEncoding, null)) {
+        return "";
+      }
       var parts = [];
       if (rl.five_hour && typeof rl.five_hour.used_percentage === "number") {
         parts.push("5h:" + Math.floor(rl.five_hour.used_percentage) + "%");
@@ -75,5 +75,11 @@ if [[ -x /usr/bin/osascript ]]; then
       }
       return parts.length ? ("Claude [" + parts.join(" ") + "]") : "";
     }
-  ' -- "$CACHE_FILE" "$TMP_FILE" 2>/dev/null || true
+  ' -- "$TMP_FILE" 2>/dev/null || true)"
+  if [[ -s "$TMP_FILE" ]]; then
+    mv -f "$TMP_FILE" "$CACHE_FILE"
+  fi
+  if [[ -n "$JXA_OUT" ]]; then
+    echo "$JXA_OUT"
+  fi
 fi
