@@ -4,7 +4,7 @@
 
 **Turn your Mac's notch into a live mission control for AI coding agents.**
 
-Native Swift macOS Dynamic Island & Pixel Office HQ for **Antigravity (`agy`)**, **Codex**, **Claude Code (`cc`)**, and **WorkBuddy / CodeBuddy**.
+Native Swift macOS Dynamic Island & Pixel Office HQ for **Claude Code (`cc`)**, **Codex**, **Antigravity (`agy`)**, and **WorkBuddy / CodeBuddy**.
 
 [![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -59,9 +59,9 @@ Use one tool or all four together. Agent Island auto-detects what's installed on
 
 | Harness | Badge | Read-Only Data Sources | Quota Monitoring | Return Action |
 | --- | :---: | --- | --- | --- |
-| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` & `antigravity-cli/` | Auto via `agy usage --json` | Activates app + optional AX jump |
-| **Codex** | `CDX` | `~/.codex/state_5.sqlite` (internal `guardian` filtered) + `sessions/` | Auto from rollout `rate_limits` | Copies `codex resume <id>` + opens dir |
 | **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`, `subagents/`, `teams/`, `tasks/` | Optional `statusLine` bridge (`5h`/`7d`) | Copies `claude --resume <id>` + opens dir |
+| **Codex** | `CDX` | `~/.codex/sqlite/state_5.sqlite` or `state_5.sqlite` (internal `guardian` filtered) + `sessions/` | Auto from rollout `rate_limits` | Copies `codex resume <id>` + opens dir |
+| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` & `antigravity-cli/` | Auto via `agy usage --json` | Activates app + optional AX jump |
 | **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/` (+ `~/.codebuddy/` CLI) | `--` (no local quota file yet) | Activates `WorkBuddy.app` or CLI resume |
 
 > **Note:** Same-workspace sessions across different harnesses automatically merge into **one shared room**, color-coded by `AGY / CDX / CC / WB` badges. Rooms where every worker is idle **turn their lights off automatically**.
@@ -84,6 +84,16 @@ flowchart LR
 
 ## Quick Start
 
+### One-Line Install (Recommended — Zero Gatekeeper Warning)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
+```
+
+This builds locally against your exact macOS SDK (automatically enabling the native Dynamic Island widget on macOS 27.3+ or the notch pill / menu bar mode on macOS 15–26) and installs to `/Applications/AgentIsland.app`.
+
+### Build From Source / Try the Synthetic Demo
+
 ```bash
 # Clone
 git clone https://github.com/edisonwu0521/agent-island.git
@@ -100,6 +110,8 @@ make demo-en   # or: make demo-zh
 # Install to /Applications/AgentIsland.app (optional)
 make install
 ```
+
+Prebuilt `.zip` archives are also published on [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases).
 
 ### macOS Version Support
 - **macOS 27.3+ SDK:** Builds host app **plus** the native `ActivityKit` / `WidgetKit` Dynamic Island extension (`AgentIslandWidget.appex`).
@@ -130,7 +142,7 @@ The script stores **only** `{five_hour, seven_day, model}` in `~/Library/Caches/
 
 - **Claude Code real-world feedback wanted:** Our adapter is covered by synthetic unit tests and the bridge CI check; real-world edge-case PRs and reports from daily Claude Code users are very welcome.
 - **WorkBuddy quota:** WorkBuddy currently does not persist remaining quota percentages on disk, so its ring honestly displays `--`.
-- **Planned community adapters:** OpenCode, Cline, Cursor, Windsurf, Gemini CLI, and Aider — each takes a single ~150-line Swift file! See **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**.
+- **Planned community adapters:** Cursor, OpenCode, Gemini CLI, Cline, Windsurf, and Aider — each takes a single focused Swift adapter! See **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**.
 
 ## Contributing & License
 

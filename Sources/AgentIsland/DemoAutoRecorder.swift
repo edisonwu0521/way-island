@@ -1,6 +1,8 @@
 import AgentIslandCore
+import AVFoundation
 import AppKit
 import CoreGraphics
+import CoreVideo
 import ImageIO
 import SpriteKit
 import SwiftUI
@@ -11,25 +13,33 @@ enum DemoAutoRecorder {
     private static var timer: Timer?
     private static var isFinished = false
 
-    static func start(outputGIFURL: URL, store: StateStore, hudController: HUDPanelController) {
+    static func start(outputURL: URL, store: StateStore, hudController: HUDPanelController) {
         isFinished = false
-        let outDir = outputGIFURL.deletingLastPathComponent()
+        let outDir = outputURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
+        let isMP4 = (outputURL.pathExtension.lowercased() == "mp4")
         let suffix = L10n.isEnglish ? "-en" : "-zh"
         let overviewPNG = outDir.appendingPathComponent("preview-overview\(suffix).png")
         let inspectorPNG = outDir.appendingPathComponent("preview-inspector\(suffix).png")
         let settingsPNG = outDir.appendingPathComponent("preview-settings\(suffix).png")
 
-        let fps = 8.0
-        let frameDelay = 1.0 / fps
-        let totalFrames = 112 // 14.0 seconds total
-        let targetWidth = 960
+        let fps = isMP4 ? 24 : 8
+        let frameDelay = 1.0 / Double(fps)
+        let introFrames = isMP4 ? (fps * 2) : 0 // 2.0s Dynamic Island hero intro on MP4
+        let bodyFrames = fps * 14 // 14.0s Pixel HQ storyboard
+        let totalFrames = introFrames + bodyFrames
+        let targetWidth = isMP4 ? 1440 : 960
 
-        var frames: [CGImage] = []
-        frames.reserveCapacity(totalFrames)
+        var gifFrames: [CGImage] = []
+        if !isMP4 { gifFrames.reserveCapacity(bodyFrames) }
+
+        var mp4Writer: MP4StreamWriter?
+        let heroCG: CGImage? = isMP4 ? loadHeroShowcaseCG(outDir: outDir) : nil
 
         var frameIndex = 0
+        var lastMilestone = -1
+
         // Wait briefly for initial SpriteKit layout & SwiftUI render settle
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             store.activeSceneController?.reconcile(projects: store.filteredProjects, desktop: store.snapshot?.desktop)
@@ -41,16 +51,49 @@ enum DemoAutoRecorder {
                             timer.invalidate()
                             return
                         }
-                        Self.applyStoryboard(frame: frameIndex, store: store)
 
-                        if let img = Self.capturePanel(hudController: hudController, store: store, targetWidth: targetWidth) {
-                            frames.append(img)
-                            if frameIndex == 12 {
-                                Self.savePNG(img, to: overviewPNG)
-                            } else if frameIndex == 40 {
-                                Self.savePNG(img, to: inspectorPNG)
-                            } else if frameIndex == 104 {
-                                Self.savePNG(img, to: settingsPNG)
+                        var frameImg: CGImage?
+                        if frameIndex < introFrames {
+                            if let basePanel = Self.capturePanel(hudController: hudController, store: store, targetWidth: targetWidth) {
+                                frameImg = Self.renderHeroIntroFrame(
+                                    hero: heroCG,
+                                    width: basePanel.width,
+                                    height: basePanel.height,
+                                    progress: Double(frameIndex) / Double(max(1, introFrames - 1))
+                                )
+                            }
+                        } else {
+                            let bodyIdx = frameIndex - introFrames
+                            let sec = Double(bodyIdx) / Double(fps)
+                            Self.applyStoryboard(seconds: sec, lastMilestone: &lastMilestone, store: store)
+
+                            if let img = Self.capturePanel(hudController: hudController, store: store, targetWidth: targetWidth) {
+                                frameImg = img
+                                if !isMP4 {
+                                    if bodyIdx == 12 {
+                                        Self.savePNG(img, to: overviewPNG)
+                                    } else if bodyIdx == 40 {
+                                        Self.savePNG(img, to: inspectorPNG)
+                                    } else if bodyIdx == 104 {
+                                        Self.savePNG(img, to: settingsPNG)
+                                    }
+                                }
+                            }
+                        }
+
+                        if let frameImg {
+                            if isMP4 {
+                                if mp4Writer == nil {
+                                    mp4Writer = MP4StreamWriter(
+                                        outputURL: outputURL,
+                                        width: frameImg.width & ~1,
+                                        height: frameImg.height & ~1,
+                                        fps: fps
+                                    )
+                                }
+                                mp4Writer?.append(frameImg, frameIndex: frameIndex)
+                            } else {
+                                gifFrames.append(frameImg)
                             }
                         }
 
@@ -59,13 +102,20 @@ enum DemoAutoRecorder {
                             isFinished = true
                             timer.invalidate()
                             Self.timer = nil
-                            let ok = Self.writeAnimatedGIF(frames: frames, frameDelay: frameDelay, to: outputGIFURL)
-                            print("DemoAutoRecorder: frames=\(frames.count) ok=\(ok) gif=\(outputGIFURL.path)")
-                            if let attrs = try? FileManager.default.attributesOfItem(atPath: outputGIFURL.path),
-                               let size = attrs[.size] as? Int64 {
-                                print(String(format: "DemoAutoRecorder: gif_size=%.2f MB", Double(size) / 1_048_576.0))
+                            if isMP4, let mp4Writer {
+                                mp4Writer.finish { ok in
+                                    Task { @MainActor in
+                                        print("DemoAutoRecorder: mode=mp4 frames=\(frameIndex) ok=\(ok) out=\(outputURL.path)")
+                                        Self.printSize(of: outputURL)
+                                        NSApp.terminate(nil)
+                                    }
+                                }
+                            } else {
+                                let ok = Self.writeAnimatedGIF(frames: gifFrames, frameDelay: frameDelay, to: outputURL)
+                                print("DemoAutoRecorder: mode=gif frames=\(gifFrames.count) ok=\(ok) out=\(outputURL.path)")
+                                Self.printSize(of: outputURL)
+                                NSApp.terminate(nil)
                             }
-                            NSApp.terminate(nil)
                         }
                     }
                 }
@@ -75,43 +125,98 @@ enum DemoAutoRecorder {
         }
     }
 
-    private static func applyStoryboard(frame: Int, store: StateStore) {
+    private static func printSize(of url: URL) {
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+           let size = attrs[.size] as? Int64 {
+            print(String(format: "DemoAutoRecorder: size=%.2f MB", Double(size) / 1_048_576.0))
+        }
+    }
+
+    private static func loadHeroShowcaseCG(outDir: URL) -> CGImage? {
+        let candidates = [
+            URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("docs/assets/island-showcase.png"),
+            outDir.appendingPathComponent("island-showcase.png"),
+            outDir.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/assets/island-showcase.png")
+        ]
+        for url in candidates where FileManager.default.fileExists(atPath: url.path) {
+            if let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) {
+                return cg
+            }
+        }
+        return nil
+    }
+
+    private static func renderHeroIntroFrame(hero: CGImage?, width: Int, height: Int, progress: Double) -> CGImage? {
+        let w = width & ~1
+        let h = height & ~1
+        let cs = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.setFillColor(NSColor(calibratedRed: 0.055, green: 0.068, blue: 0.105, alpha: 1.0).cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        if let hero {
+            let maxW = CGFloat(w) * 0.94
+            let maxH = CGFloat(h) * 0.94
+            let aspect = CGFloat(hero.width) / max(1, CGFloat(hero.height))
+            var drawW = maxW
+            var drawH = drawW / aspect
+            if drawH > maxH {
+                drawH = maxH
+                drawW = drawH * aspect
+            }
+            // Subtle fade-in at start & crisp hold
+            let alpha = min(1.0, progress * 3.5)
+            ctx.setAlpha(alpha)
+            let rect = CGRect(x: (CGFloat(w) - drawW) / 2, y: (CGFloat(h) - drawH) / 2, width: drawW, height: drawH)
+            ctx.interpolationQuality = .high
+            ctx.draw(hero, in: rect)
+        }
+        return ctx.makeImage()
+    }
+
+    private static func applyStoryboard(seconds: Double, lastMilestone: inout Int, store: StateStore) {
         let projects = store.snapshot?.projects ?? []
-        switch frame {
+        let milestone: Int
+        if seconds < 2.75 { milestone = 0 }
+        else if seconds < 5.75 { milestone = 1 }
+        else if seconds < 8.75 { milestone = 2 }
+        else if seconds < 11.5 { milestone = 3 }
+        else { milestone = 4 }
+
+        guard milestone != lastMilestone else { return }
+        lastMilestone = milestone
+
+        switch milestone {
         case 0:
-            // Full Agent HQ overview (4 rooms including lights-off room)
             store.showSettingsOverlay = false
             store.unpinInspector()
             store.selectProject(nil)
-        case 22:
-            // Pin Claude Code needs-reply worker + dispatch secretary check-in
+        case 1:
             if let ml = projects.first(where: { $0.name == "ml-pipeline" }),
                let cc = ml.conversations.first,
                let worker = cc.workers.first {
                 store.pinTarget(.worker(worker: worker, conversation: cc, projectName: ml.name))
                 store.activeSceneController?.dispatchSecretaryCheckIn(workerId: worker.id)
             }
-        case 46:
-            // Zoom into web-platform shared AGY + CDX collaboration room
+        case 2:
             store.activeSceneController?.endSecretaryCheckIn(immediate: true)
             store.unpinInspector()
             if let web = projects.first(where: { $0.name == "web-platform" }) {
                 store.selectProject(web.id)
             }
-        case 70:
-            // Back to overview & inspect WorkBuddy 5-segment context bar + schedule
+        case 3:
             store.selectProject(nil)
             if let ops = projects.first(where: { $0.name == "ops-automation" }),
                let wb = ops.conversations.first,
                let worker = wb.workers.first {
                 store.pinTarget(.worker(worker: worker, conversation: wb, projectName: ops.name))
             }
-        case 92:
-            // Open settings overlay showing pluggable 4-harness toggles
+        default:
             store.unpinInspector()
             store.showSettingsOverlay = true
-        default:
-            break
         }
     }
 
@@ -125,8 +230,8 @@ enum DemoAutoRecorder {
         guard bounds.width > 10, bounds.height > 10 else { return nil }
 
         let scale = CGFloat(targetWidth) / bounds.width
-        let outW = targetWidth
-        let outH = max(1, Int(round(bounds.height * scale)))
+        let outW = targetWidth & ~1
+        let outH = max(2, Int(round(bounds.height * scale)) & ~1)
 
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
@@ -141,11 +246,9 @@ enum DemoAutoRecorder {
             return nil
         }
 
-        // Background fill (matches dark HUD canvas)
         ctx.setFillColor(NSColor(calibratedRed: 0.055, green: 0.068, blue: 0.105, alpha: 1.0).cgColor)
         ctx.fill(CGRect(x: 0, y: 0, width: outW, height: outH))
 
-        // 1. Render AppKit/SwiftUI view hierarchy
         if let rep = contentView.bitmapImageRepForCachingDisplay(in: bounds) {
             contentView.cacheDisplay(in: bounds, to: rep)
             if let uiCG = rep.cgImage {
@@ -153,7 +256,6 @@ enum DemoAutoRecorder {
             }
         }
 
-        // 2. Composite live Metal SpriteKit SKView texture into its exact coordinates (converting flipped NSHostingView Y -> CGContext bottom-left Y)
         if let skView = findSKView(in: contentView),
            let scene = skView.scene,
            let tex = skView.texture(from: scene) {
@@ -167,26 +269,18 @@ enum DemoAutoRecorder {
                 height: skFrame.size.height * scale
             )
             ctx.saveGState()
-            let path = CGPath(roundedRect: destRect, cornerWidth: 18 * scale, cornerHeight: 18 * scale, transform: nil)
-            ctx.addPath(path)
+            ctx.addPath(CGPath(roundedRect: destRect, cornerWidth: 18 * scale, cornerHeight: 18 * scale, transform: nil))
             ctx.clip()
             ctx.interpolationQuality = .high
             ctx.draw(skCG, in: destRect)
             ctx.restoreGState()
 
-            // 3. When settings overlay is active, render it crisply above the composited SKView
             if store.showSettingsOverlay {
                 let ovSize = NSSize(width: 340, height: 420)
                 let host = NSHostingView(rootView:
                     SettingsPopoverView(store: store)
-                        .background(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(Color(red: 0.09, green: 0.11, blue: 0.16).opacity(0.98))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(Color.white.opacity(0.20), lineWidth: 1)
-                        )
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(red: 0.09, green: 0.11, blue: 0.16).opacity(0.98)))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.20), lineWidth: 1))
                         .environment(\.colorScheme, .dark)
                 )
                 host.frame = NSRect(origin: .zero, size: ovSize)
@@ -197,16 +291,10 @@ enum DemoAutoRecorder {
                         let pad: CGFloat = 18 * scale
                         let drawW = ovSize.width * scale
                         let drawH = ovSize.height * scale
-                        let ovRect = CGRect(
-                            x: destRect.maxX - drawW - pad,
-                            y: destRect.maxY - drawH - pad,
-                            width: drawW,
-                            height: drawH
-                        )
+                        let ovRect = CGRect(x: destRect.maxX - drawW - pad, y: destRect.maxY - drawH - pad, width: drawW, height: drawH)
                         ctx.saveGState()
                         ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: NSColor.black.withAlphaComponent(0.55).cgColor)
-                        let ovPath = CGPath(roundedRect: ovRect, cornerWidth: 16 * scale, cornerHeight: 16 * scale, transform: nil)
-                        ctx.addPath(ovPath)
+                        ctx.addPath(CGPath(roundedRect: ovRect, cornerWidth: 16 * scale, cornerHeight: 16 * scale, transform: nil))
                         ctx.clip()
                         ctx.draw(ovCG, in: ovRect)
                         ctx.restoreGState()
@@ -214,7 +302,6 @@ enum DemoAutoRecorder {
                 }
             }
         }
-
         return ctx.makeImage()
     }
 
@@ -227,23 +314,15 @@ enum DemoAutoRecorder {
     }
 
     private static func savePNG(_ image: CGImage, to url: URL) {
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
-            return
-        }
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(dest, image, nil)
         CGImageDestinationFinalize(dest)
     }
 
     private static func writeAnimatedGIF(frames: [CGImage], frameDelay: Double, to url: URL) -> Bool {
         guard !frames.isEmpty,
-              let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, frames.count, nil) else {
-            return false
-        }
-        let fileProps: [String: Any] = [
-            kCGImagePropertyGIFDictionary as String: [
-                kCGImagePropertyGIFLoopCount as String: 0
-            ]
-        ]
+              let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.gif.identifier as CFString, frames.count, nil) else { return false }
+        let fileProps: [String: Any] = [kCGImagePropertyGIFDictionary as String: [kCGImagePropertyGIFLoopCount as String: 0]]
         CGImageDestinationSetProperties(dest, fileProps as CFDictionary)
         let frameProps: [String: Any] = [
             kCGImagePropertyGIFDictionary as String: [
@@ -251,9 +330,83 @@ enum DemoAutoRecorder {
                 kCGImagePropertyGIFUnclampedDelayTime as String: frameDelay
             ]
         ]
-        for frame in frames {
-            CGImageDestinationAddImage(dest, frame, frameProps as CFDictionary)
-        }
+        for frame in frames { CGImageDestinationAddImage(dest, frame, frameProps as CFDictionary) }
         return CGImageDestinationFinalize(dest)
+    }
+}
+
+private final class MP4StreamWriter {
+    private let writer: AVAssetWriter
+    private let input: AVAssetWriterInput
+    private let adaptor: AVAssetWriterInputPixelBufferAdaptor
+    private let width: Int
+    private let height: Int
+    private let fps: Int32
+    private var started = false
+
+    init?(outputURL: URL, width: Int, height: Int, fps: Int) {
+        try? FileManager.default.removeItem(at: outputURL)
+        guard let writer = try? AVAssetWriter(outputURL: outputURL, fileType: .mp4) else { return nil }
+        let videoSettings: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [
+                AVVideoAverageBitRateKey: 6_000_000,
+                AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel
+            ]
+        ]
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+        input.expectsMediaDataInRealTime = false
+        let attrs: [String: Any] = [
+            kCVPixelBufferPixelFormatTypeKey as String: Int(kCVPixelFormatType_32ARGB),
+            kCVPixelBufferWidthKey as String: width,
+            kCVPixelBufferHeightKey as String: height
+        ]
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: attrs)
+        guard writer.canAdd(input) else { return nil }
+        writer.add(input)
+        self.writer = writer
+        self.input = input
+        self.adaptor = adaptor
+        self.width = width
+        self.height = height
+        self.fps = Int32(fps)
+    }
+
+    func append(_ image: CGImage, frameIndex: Int) {
+        if !started {
+            guard writer.startWriting() else { return }
+            writer.startSession(atSourceTime: .zero)
+            started = true
+        }
+        var waited = 0
+        while !input.isReadyForMoreMediaData && waited < 40 {
+            usleep(5_000)
+            waited += 1
+        }
+        guard input.isReadyForMoreMediaData, let pool = adaptor.pixelBufferPool else { return }
+        var pb: CVPixelBuffer?
+        guard CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb) == kCVReturnSuccess, let buffer = pb else { return }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        if let base = CVPixelBufferGetBaseAddress(buffer),
+           let ctx = CGContext(
+               data: base, width: width, height: height, bitsPerComponent: 8,
+               bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+               space: CGColorSpaceCreateDeviceRGB(),
+               bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue
+           ) {
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        CVPixelBufferUnlockBaseAddress(buffer, [])
+        let pts = CMTime(value: Int64(frameIndex), timescale: fps)
+        adaptor.append(buffer, withPresentationTime: pts)
+    }
+
+    func finish(completion: @escaping @Sendable (Bool) -> Void) {
+        input.markAsFinished()
+        writer.finishWriting {
+            completion(self.writer.status == .completed)
+        }
     }
 }

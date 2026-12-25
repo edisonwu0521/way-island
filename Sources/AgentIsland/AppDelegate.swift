@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.store.officeModeEnabled = true
                 self.store.isExpanded = true
                 DemoAutoRecorder.start(
-                    outputGIFURL: URL(fileURLWithPath: recordPath),
+                    outputURL: URL(fileURLWithPath: recordPath),
                     store: self.store,
                     hudController: hud
                 )

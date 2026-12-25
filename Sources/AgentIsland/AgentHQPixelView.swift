@@ -45,7 +45,7 @@ struct AgentHQPixelView: View {
                         .lineLimit(1)
 
                     if !proj.workspacePath.isEmpty {
-                        Text(proj.workspacePath)
+                        Text(WorkspaceNormalizer.shortenHome(proj.workspacePath))
                             .font(.system(size: 10.5, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.42))
                             .lineLimit(1)

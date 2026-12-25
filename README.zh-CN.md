@@ -77,6 +77,16 @@ flowchart LR
 
 ## 快速开始
 
+### 一行命令安装（推荐，无系统拦截提示）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
+```
+
+会自动按你本机的 macOS SDK 本地编译（macOS 27.3+ 自动带上原生灵动岛小组件，macOS 15–26 自动启用刘海胶囊 / 菜单栏模式）并安装到 `/Applications/AgentIsland.app`。
+
+### 从源码编译 / 体验演示样板楼
+
 ```bash
 git clone https://github.com/edisonwu0521/agent-island.git
 cd agent-island
@@ -91,6 +101,8 @@ make demo-zh    # 或：make demo-en
 # （可选）安装到 /Applications/AgentIsland.app
 make install
 ```
+
+预编译 `.zip` 包也会同步发布在 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases)。
 
 ### 系统版本兼容性
 - **macOS 27.3+ SDK**：完整编译主程序 + 原生灵动岛小组件（`AgentIslandWidget.appex`）。
