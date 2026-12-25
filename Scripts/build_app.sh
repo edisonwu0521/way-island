@@ -89,9 +89,9 @@ echo "[1/5] Building Swift host binary (release)..."
 swift build -c release \
   -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" \
   -Xswiftc -sdk -Xswiftc "$SDK_PATH" \
-  "${HOST_LINKER_FLAGS[@]}"
+  ${HOST_LINKER_FLAGS[@]+"${HOST_LINKER_FLAGS[@]}"}
 
-BIN_PATH="$(swift build -c release -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" -Xswiftc -sdk -Xswiftc "$SDK_PATH" "${HOST_LINKER_FLAGS[@]}" --show-bin-path)/$APP_NAME"
+BIN_PATH="$(swift build -c release -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" -Xswiftc -sdk -Xswiftc "$SDK_PATH" ${HOST_LINKER_FLAGS[@]+"${HOST_LINKER_FLAGS[@]}"} --show-bin-path)/$APP_NAME"
 if [[ ! -x "$BIN_PATH" ]]; then
   echo "Error: compiled binary not found at $BIN_PATH" >&2
   exit 1
