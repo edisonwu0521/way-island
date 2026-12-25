@@ -235,10 +235,10 @@ extension PixelOfficeSKScene {
         if let d = desktop {
             if d.online {
                 titleStr = d.gpuUtilPct >= 15
-                    ? "☕ 茶水间 · \(d.gpuName) \(Int(round(d.gpuUtilPct)))%"
-                    : "☕ 茶水间 · \(d.name)在线"
+                    ? L10n.t("☕ 茶水间 · \(d.gpuName) \(Int(round(d.gpuUtilPct)))%", "☕ Lounge · \(d.gpuName) \(Int(round(d.gpuUtilPct)))%")
+                    : L10n.t("☕ 茶水间 · \(d.name)在线", "☕ Lounge · \(d.name) Online")
             } else {
-                titleStr = "☕ 茶水间 · \(d.name)离线"
+                titleStr = L10n.t("☕ 茶水间 · \(d.name)离线", "☕ Lounge · \(d.name) Offline")
             }
         } else {
             titleStr = L10n.t("☕ 咖啡茶水间 · Lounge", "☕ Coffee Lounge")
@@ -391,7 +391,7 @@ extension PixelOfficeSKScene {
         container.addChild(title)
 
         let rightLbl = SKLabelNode(fontNamed: "Menlo-Bold")
-        rightLbl.text = isOnline ? String(format: "GPU %.0f%%", gpuPct) : "离线"
+        rightLbl.text = isOnline ? String(format: "GPU %.0f%%", gpuPct) : L10n.t("离线", "Offline")
         rightLbl.fontSize = 7.8
         rightLbl.fontColor = isOnline
             ? (gpuPct >= 60 ? NSColor(calibratedRed: 0.99, green: 0.55, blue: 0.40, alpha: 1.0) : NSColor(calibratedRed: 0.38, green: 0.94, blue: 0.68, alpha: 1.0))
@@ -403,7 +403,7 @@ extension PixelOfficeSKScene {
         container.addChild(rightLbl)
 
         let subLbl = SKLabelNode(fontNamed: "PingFangSC-Regular")
-        subLbl.text = isOnline ? String(format: "显存 %.1f/%.0fG", vramUsed, vramTot) : (desktop?.name ?? "远程主机")
+        subLbl.text = isOnline ? String(format: L10n.t("显存 %.1f/%.0fG", "VRAM %.1f/%.0fG"), vramUsed, vramTot) : (desktop?.name ?? L10n.t("远程主机", "Remote GPU"))
         subLbl.fontSize = 7.2
         subLbl.fontColor = NSColor(calibratedWhite: 0.85, alpha: 0.72)
         subLbl.horizontalAlignmentMode = .left

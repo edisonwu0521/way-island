@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
 # Scan repository files for personal identifiers, secrets, or hardcoded local paths.
-PATTERN='WAY大厦|WayHQ|secretary::way|Shangbin|C6YUZ9G9CW|com\.way\.|gen-lang-client|win-desktop|7900\s*XT|杭州|/Users/way|waystudio|xau_rl|AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}'
+PATTERN='WAY大厦|WayHQ|secretary::way|\bWAY\b|AntigravityIsland|Antigravity HQ|Shangbin|C6YUZ9G9CW|com\.way\.|gen-lang-client|win-desktop|7900\s*XT|杭州|/Users/way|waystudio|xau_rl|AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}'
 
 EXCLUDES=(
   "--exclude-dir=.git"

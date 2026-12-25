@@ -21,11 +21,15 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         let usedTokens: Int
         let limitTokens: Int
         let cacheHitPct: Double?
-        let isRunning: Bool
+        let hasPendingToolUse: Bool
         let needsInput: Bool
         let needsInputReason: String
         let lastRole: String
         let lastEpoch: Int
+    }
+
+    public static func computeIsRunning(needsInput: Bool, hasPendingToolUse: Bool, lastEpoch: Int, nowEpoch: Int) -> Bool {
+        !needsInput && (((nowEpoch - lastEpoch) < 15) || (hasPendingToolUse && (nowEpoch - lastEpoch) < 180))
     }
 
     private var sessionCache: [String: SessionTailInfo] = [:]
@@ -69,7 +73,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                 harness: .claudeCode,
                 remainingPct: nil,
                 resetEpoch: nil,
-                resetLabel: "需配置 statusLine",
+                resetLabel: L10n.t("需配置 statusLine", "Setup statusLine"),
                 plan: nil,
                 source: "statusline_not_configured",
                 available: false
@@ -89,7 +93,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                 harness: .claudeCode,
                 remainingPct: nil,
                 resetEpoch: nil,
-                resetLabel: "等待首次回复",
+                resetLabel: L10n.t("等待首次回复", "Awaiting reply"),
                 plan: nil,
                 source: "statusline_pending",
                 available: false
@@ -123,7 +127,8 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
 
         let nowEpoch = Int(Date().timeIntervalSince1970)
         let cutoff = nowEpoch - (14 * 86400)
-        let teamInfo = readTeamsAndTasks()
+        let teamInfo = readTeamsAndTasks(nowEpoch: nowEpoch)
+        var usedCacheKeys = Set<String>()
 
         var buckets: [String: (name: String, path: String, convs: [ConversationItem])] = [:]
 
@@ -140,7 +145,14 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
 
             for item in sessionFiles.prefix(max(4, maxPerProject)) {
                 let sid = item.url.deletingPathExtension().lastPathComponent
-                guard let info = inspectSession(url: item.url, nowEpoch: nowEpoch) else { continue }
+                usedCacheKeys.insert(item.url.path)
+                guard let info = inspectSession(url: item.url) else { continue }
+                let mainIsRunning = Self.computeIsRunning(
+                    needsInput: info.needsInput,
+                    hasPendingToolUse: info.hasPendingToolUse,
+                    lastEpoch: info.lastEpoch,
+                    nowEpoch: nowEpoch
+                )
 
                 let normPath = WorkspaceNormalizer.normalizePath(info.cwd)
                 let projName = WorkspaceNormalizer.displayName(for: normPath, fallback: pDir.lastPathComponent)
@@ -153,14 +165,22 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                    let subFiles = try? fm.contentsOfDirectory(at: subagentsDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
                     for sf in subFiles.filter({ $0.pathExtension == "jsonl" }).prefix(5) {
                         let aid = sf.deletingPathExtension().lastPathComponent
-                        let sInfo = inspectSession(url: sf, nowEpoch: nowEpoch)
-                        let sRun = sInfo?.isRunning ?? false
+                        usedCacheKeys.insert(sf.path)
+                        let sInfo = inspectSession(url: sf)
+                        let sRun = sInfo.map {
+                            Self.computeIsRunning(
+                                needsInput: $0.needsInput,
+                                hasPendingToolUse: $0.hasPendingToolUse,
+                                lastEpoch: $0.lastEpoch,
+                                nowEpoch: nowEpoch
+                            )
+                        } ?? false
                         subWorkers.append(WorkerItem(
                             id: "cc:\(sid):\(aid)",
                             conversationId: "cc:\(sid)",
                             source: .claudeCode,
                             name: aid.replacingOccurrences(of: "agent-", with: "sub-"),
-                            role: "分身",
+                            role: L10n.t("分身", "Subagent"),
                             avatarKey: "amber",
                             model: sInfo?.model ?? info.model,
                             workspaceMode: "inherit",
@@ -169,7 +189,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                             mentionTarget: "",
                             stepCount: 0,
                             assignedTask: HarnessTextHelpers.compactTitle(sInfo?.title ?? aid, fallback: aid),
-                            latestPost: HarnessTextHelpers.compactTitle(sInfo?.preview ?? "子分身任务", fallback: "子分身任务", maxLen: 120),
+                            latestPost: HarnessTextHelpers.compactTitle(sInfo?.preview ?? L10n.t("子分身任务", "Subagent task"), fallback: L10n.t("子分身任务", "Subagent task"), maxLen: 120),
                             latestPostEpoch: sInfo?.lastEpoch ?? item.mtime,
                             hasRecentBubble: sRun,
                             isMainConversation: false,
@@ -178,10 +198,16 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                     }
                 }
 
-                // Match optional team tasks by cwd/session
-                let bgTasks = teamInfo.tasksBySessionOrTeam[sid] ?? teamInfo.allOpenTasks
+                // Match team tasks strictly by session id (never broadcast unrelated tasks to all sessions)
+                var bgTasks = teamInfo.tasksBySessionOrTeam[sid] ?? []
+                for team in teamInfo.teams where team.leadSessionId == sid {
+                    if let tTasks = teamInfo.tasksBySessionOrTeam[team.teamName] {
+                        let existing = Set(bgTasks.map(\.id))
+                        bgTasks.append(contentsOf: tTasks.filter { !existing.contains($0.id) })
+                    }
+                }
                 let usedPct = info.limitTokens > 0 ? min(100.0, ((Double(info.usedTokens) / Double(info.limitTokens)) * 1000.0).rounded() / 10.0) : 0.0
-                let isUnread = !info.isRunning && !info.needsInput && info.lastRole == "assistant" && (nowEpoch - info.lastEpoch) < 86400
+                let isUnread = !mainIsRunning && !info.needsInput && info.lastRole == "assistant" && (nowEpoch - info.lastEpoch) < 86400
 
                 let tel = TelemetryInfo(
                     model: info.model,
@@ -205,15 +231,15 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                     codexTask: nil
                 )
 
-                let mStatus = info.needsInput ? "needs_reply" : (info.isRunning ? "working" : (isUnread ? "unread" : (!bgTasks.isEmpty ? "waiting" : "idle")))
-                let mPose = info.needsInput ? "needs_reply" : (info.isRunning ? "coding" : (isUnread ? "unread_sign" : (!bgTasks.isEmpty ? "waiting_bg" : "sleeping")))
+                let mStatus = info.needsInput ? "needs_reply" : (mainIsRunning ? "working" : (isUnread ? "unread" : (!bgTasks.isEmpty ? "waiting" : "idle")))
+                let mPose = info.needsInput ? "needs_reply" : (mainIsRunning ? "coding" : (isUnread ? "unread_sign" : (!bgTasks.isEmpty ? "waiting_bg" : "sleeping")))
                 var workers: [WorkerItem] = [
                     WorkerItem(
                         id: "cc:\(sid):main",
                         conversationId: "cc:\(sid)",
                         source: .claudeCode,
-                        name: "主对话",
-                        role: "主对话",
+                        name: L10n.t("主对话", "Main"),
+                        role: L10n.t("主对话", "Main"),
                         avatarKey: "amber",
                         model: info.model,
                         workspaceMode: "inherit",
@@ -238,7 +264,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                     source: .claudeCode,
                     title: info.title,
                     preview: info.preview,
-                    isRunning: info.isRunning || subWorkers.contains(where: { $0.status == "working" }),
+                    isRunning: mainIsRunning || subWorkers.contains(where: { $0.status == "working" }),
                     isUnread: isUnread,
                     isPinned: false,
                     isSwarm: workers.count > 1,
@@ -264,61 +290,48 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
 
-        // Attach active team members to the first bucket if any teams exist without session match
-        if !teamInfo.teammates.isEmpty, let firstKey = buckets.keys.sorted().first, var firstBucket = buckets[firstKey] {
-            if let idx = firstBucket.convs.indices.first {
-                let c = firstBucket.convs[idx]
-                var existingIds = Set(c.workers.map(\.id))
-                var extraWorkers: [WorkerItem] = []
-                for tm in teamInfo.teammates where !existingIds.contains("cc:team:\(tm.name)") {
-                    existingIds.insert("cc:team:\(tm.name)")
-                    extraWorkers.append(WorkerItem(
-                        id: "cc:team:\(tm.name)",
-                        conversationId: c.id,
-                        source: .claudeCode,
-                        name: tm.name,
-                        role: tm.role,
-                        avatarKey: "orange",
-                        model: c.telemetry?.model ?? "Claude",
-                        workspaceMode: "inherit",
-                        status: "working",
-                        actionPose: "coding",
-                        mentionTarget: "",
-                        stepCount: 0,
-                        assignedTask: tm.teamName,
-                        latestPost: "协作群成员 · \(tm.teamName)",
-                        latestPostEpoch: nowEpoch,
-                        hasRecentBubble: false,
-                        isMainConversation: false,
-                        telemetry: nil
-                    ))
+        // Attach recent team members ONLY when matched by leadSessionId or normalized workspace cwd
+        for team in teamInfo.teams where !team.members.isEmpty && (nowEpoch - team.mtimeEpoch) < 86_400 {
+            let memberStatus = (nowEpoch - team.mtimeEpoch) < 120 ? "working" : "idle"
+            let memberPose = memberStatus == "working" ? "coding" : "sleeping"
+            var attached = false
+
+            if let leadId = team.leadSessionId, !leadId.isEmpty {
+                for (bKey, var bucket) in buckets {
+                    if let idx = bucket.convs.firstIndex(where: { $0.nativeSessionId == leadId }) {
+                        bucket.convs[idx] = Self.appendTeamMembers(to: bucket.convs[idx], team: team, status: memberStatus, pose: memberPose)
+                        buckets[bKey] = bucket
+                        attached = true
+                        break
+                    }
                 }
-                if !extraWorkers.isEmpty {
-                    firstBucket.convs[idx] = ConversationItem(
-                        id: c.id,
-                        source: c.source,
-                        title: c.title,
-                        preview: c.preview,
-                        isRunning: c.isRunning,
-                        isUnread: c.isUnread,
-                        isPinned: c.isPinned,
-                        isSwarm: true,
-                        goalTitle: c.goalTitle.isEmpty ? c.title : c.goalTitle,
-                        goalLine: c.goalLine,
-                        stepCount: c.stepCount,
-                        updatedEpoch: c.updatedEpoch,
-                        needsInput: c.needsInput,
-                        needsInputReason: c.needsInputReason,
-                        workspacePath: c.workspacePath,
-                        nativeSessionId: c.nativeSessionId,
-                        resumeCommand: c.resumeCommand,
-                        telemetry: c.telemetry,
-                        workers: c.workers + extraWorkers
-                    )
-                    buckets[firstKey] = firstBucket
+            }
+
+            if !attached {
+                let candidateCwd = team.members.compactMap { $0.cwd.isEmpty ? nil : WorkspaceNormalizer.normalizePath($0.cwd) }.first ?? ""
+                if !candidateCwd.isEmpty {
+                    let targetKey = WorkspaceNormalizer.mergeKey(workspacePath: candidateCwd, fallbackName: "", fallbackId: "")
+                    if var bucket = buckets[targetKey], !bucket.convs.isEmpty {
+                        let sortedIndices = bucket.convs.indices.sorted { bucket.convs[$0].updatedEpoch > bucket.convs[$1].updatedEpoch }
+                        if let idx = sortedIndices.first {
+                            bucket.convs[idx] = Self.appendTeamMembers(to: bucket.convs[idx], team: team, status: memberStatus, pose: memberPose)
+                            buckets[targetKey] = bucket
+                        }
+                    }
                 }
             }
         }
+
+        // Prune session cache to active keys only (fallback cap 1,000 by lastEpoch)
+        lock.lock()
+        if !usedCacheKeys.isEmpty {
+            sessionCache = sessionCache.filter { usedCacheKeys.contains($0.key) }
+        }
+        if sessionCache.count > 1000 {
+            let keep = sessionCache.sorted { $0.value.lastEpoch > $1.value.lastEpoch }.prefix(1000)
+            sessionCache = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+        }
+        lock.unlock()
 
         let projects = buckets.map { key, b in
             RawHarnessProject(
@@ -332,6 +345,57 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         return HarnessCollectionResult(projects: projects, error: nil)
     }
 
+    private static func appendTeamMembers(to c: ConversationItem, team: TeamSummary, status: String, pose: String) -> ConversationItem {
+        var existingIds = Set(c.workers.map(\.id))
+        var extraWorkers: [WorkerItem] = []
+        for tm in team.members where !existingIds.contains("cc:team:\(team.teamName):\(tm.name)") {
+            existingIds.insert("cc:team:\(team.teamName):\(tm.name)")
+            extraWorkers.append(WorkerItem(
+                id: "cc:team:\(team.teamName):\(tm.name)",
+                conversationId: c.id,
+                source: .claudeCode,
+                name: tm.name,
+                role: tm.role,
+                avatarKey: "orange",
+                model: c.telemetry?.model ?? "Claude",
+                workspaceMode: "inherit",
+                status: status,
+                actionPose: pose,
+                mentionTarget: "",
+                stepCount: 0,
+                assignedTask: team.teamName,
+                latestPost: L10n.t("协作群成员 · \(team.teamName)", "Team · \(team.teamName)"),
+                latestPostEpoch: team.mtimeEpoch,
+                hasRecentBubble: false,
+                isMainConversation: false,
+                telemetry: nil
+            ))
+        }
+        guard !extraWorkers.isEmpty else { return c }
+        let anyRunning = c.isRunning || extraWorkers.contains(where: { $0.status == "working" })
+        return ConversationItem(
+            id: c.id,
+            source: c.source,
+            title: c.title,
+            preview: c.preview,
+            isRunning: anyRunning,
+            isUnread: c.isUnread,
+            isPinned: c.isPinned,
+            isSwarm: true,
+            goalTitle: c.goalTitle.isEmpty ? c.title : c.goalTitle,
+            goalLine: c.goalLine,
+            stepCount: c.stepCount,
+            updatedEpoch: c.updatedEpoch,
+            needsInput: c.needsInput,
+            needsInputReason: c.needsInputReason,
+            workspacePath: c.workspacePath,
+            nativeSessionId: c.nativeSessionId,
+            resumeCommand: c.resumeCommand,
+            telemetry: c.telemetry,
+            workers: c.workers + extraWorkers
+        )
+    }
+
     public func jumpAction(for conversation: ConversationItem, worker: WorkerItem?, project: ProjectItem) -> HarnessJumpAction {
         let sid = conversation.nativeSessionId ?? conversation.id.replacingOccurrences(of: "cc:", with: "")
         let cmd = conversation.resumeCommand ?? "claude --resume \(sid)"
@@ -340,11 +404,11 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
             appPaths: [],
             workspacePath: conversation.workspacePath ?? project.workspacePath,
             copyText: cmd,
-            toastMessage: "已复制 \(cmd)（在终端粘贴即可恢复对话）"
+            toastMessage: L10n.t("已复制 \(cmd)（在终端粘贴即可恢复对话）", "Copied \(cmd) (paste in terminal to resume)")
         )
     }
 
-    private func inspectSession(url: URL, nowEpoch: Int) -> SessionTailInfo? {
+    private func inspectSession(url: URL) -> SessionTailInfo? {
         guard let stamp = TailFileReader.fileStamp(at: url) else { return nil }
         let key = url.path
         lock.lock()
@@ -420,7 +484,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                             hasPendingToolUse = true
                             if (part["name"] as? String) == "AskUserQuestion" {
                                 needsInput = true
-                                needsInputReason = "等待你回答提问"
+                                needsInputReason = L10n.t("等待你回答提问", "Waiting for your answer")
                             }
                             break
                         }
@@ -433,10 +497,9 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
 
-        let limitTokens = model.lowercased().contains("1m") ? 1_000_000 : 200_000
-        let isRunning = !needsInput && (((nowEpoch - lastEpoch) < 15) || (hasPendingToolUse && (nowEpoch - lastEpoch) < 180))
+        let limitTokens = (model.lowercased().contains("1m") || usedTokens > 200_000) ? 1_000_000 : 200_000
         let finalTitle = title.isEmpty ? "Claude-\(String(url.deletingPathExtension().lastPathComponent.prefix(6)))" : title
-        let finalPreview = preview.isEmpty ? "Claude Code 会话" : preview
+        let finalPreview = preview.isEmpty ? L10n.t("Claude Code 会话", "Claude Code session") : preview
 
         let info = SessionTailInfo(
             mtimeNs: stamp.mtimeNs,
@@ -448,7 +511,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
             usedTokens: usedTokens,
             limitTokens: limitTokens,
             cacheHitPct: cacheHitPct,
-            isRunning: isRunning,
+            hasPendingToolUse: hasPendingToolUse,
             needsInput: needsInput,
             needsInputReason: needsInputReason,
             lastRole: lastRole,
@@ -456,7 +519,6 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         )
         lock.lock()
         sessionCache[key] = info
-        if sessionCache.count > 200 { sessionCache.removeAll() }
         lock.unlock()
         return info
     }
@@ -477,13 +539,20 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
     private struct TeamMemberSummary {
         let name: String
         let role: String
-        let teamName: String
+        let cwd: String
     }
 
-    private func readTeamsAndTasks() -> (teammates: [TeamMemberSummary], allOpenTasks: [BackgroundTaskItem], tasksBySessionOrTeam: [String: [BackgroundTaskItem]]) {
+    private struct TeamSummary {
+        let teamName: String
+        let leadSessionId: String?
+        let mtimeEpoch: Int
+        let members: [TeamMemberSummary]
+    }
+
+    private func readTeamsAndTasks(nowEpoch: Int) -> (teams: [TeamSummary], tasksBySessionOrTeam: [String: [BackgroundTaskItem]]) {
         let fm = FileManager.default
-        var teammates: [TeamMemberSummary] = []
-        var openTasks: [BackgroundTaskItem] = []
+        var teamsList: [TeamSummary] = []
+        var tasksMap: [String: [BackgroundTaskItem]] = [:]
 
         if let teams = try? fm.contentsOfDirectory(at: teamsDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) {
             for tDir in teams {
@@ -491,12 +560,25 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                 guard let data = try? Data(contentsOf: cfgURL),
                       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                 let teamName = (obj["name"] as? String) ?? tDir.lastPathComponent
-                if let members = obj["members"] as? [[String: Any]] {
-                    for m in members {
-                        let name = (m["name"] as? String) ?? "teammate"
-                        let role = (m["agentType"] as? String) ?? "成员"
-                        teammates.append(TeamMemberSummary(name: name, role: role, teamName: teamName))
+                let leadSessionId = (obj["leadSessionId"] as? String) ?? (obj["sessionId"] as? String)
+                var latestMtime = TailFileReader.mtimeEpoch(at: cfgURL)
+                let inboxDir = tDir.appendingPathComponent("inboxes")
+                if let inboxes = try? fm.contentsOfDirectory(at: inboxDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                    for ib in inboxes {
+                        latestMtime = max(latestMtime, TailFileReader.mtimeEpoch(at: ib))
                     }
+                }
+                var members: [TeamMemberSummary] = []
+                if let rawMembers = obj["members"] as? [[String: Any]] {
+                    for m in rawMembers {
+                        let name = (m["name"] as? String) ?? "teammate"
+                        let role = (m["agentType"] as? String) ?? L10n.t("成员", "Member")
+                        let cwd = (m["cwd"] as? String) ?? ""
+                        members.append(TeamMemberSummary(name: name, role: role, cwd: cwd))
+                    }
+                }
+                if !members.isEmpty {
+                    teamsList.append(TeamSummary(teamName: teamName, leadSessionId: leadSessionId, mtimeEpoch: latestMtime, members: members))
                 }
             }
         }
@@ -504,14 +586,21 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         if let taskTeams = try? fm.contentsOfDirectory(at: tasksDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) {
             for ttDir in taskTeams {
                 guard let files = try? fm.contentsOfDirectory(at: ttDir, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { continue }
-                for f in files where f.pathExtension == "json" {
+                var dirMtime = TailFileReader.mtimeEpoch(at: ttDir)
+                let jsonFiles = files.filter { $0.pathExtension == "json" }
+                for f in jsonFiles {
+                    dirMtime = max(dirMtime, TailFileReader.mtimeEpoch(at: f))
+                }
+                guard (nowEpoch - dirMtime) <= 86_400 else { continue }
+                var dirTasks: [BackgroundTaskItem] = []
+                for f in jsonFiles {
                     guard let data = try? Data(contentsOf: f),
                           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                     let st = (obj["status"] as? String ?? "").lowercased()
                     guard st != "completed" && st != "done" else { continue }
                     let id = (obj["id"] as? String) ?? f.deletingPathExtension().lastPathComponent
                     let subject = (obj["subject"] as? String) ?? (obj["title"] as? String) ?? id
-                    openTasks.append(BackgroundTaskItem(
+                    dirTasks.append(BackgroundTaskItem(
                         id: "cc-task-\(ttDir.lastPathComponent)-\(id)",
                         kind: "subagent",
                         title: HarnessTextHelpers.compactTitle(subject, fallback: id),
@@ -520,8 +609,11 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                         logTail: ""
                     ))
                 }
+                if !dirTasks.isEmpty {
+                    tasksMap[ttDir.lastPathComponent] = dirTasks
+                }
             }
         }
-        return (teammates, openTasks, [:])
+        return (teamsList, tasksMap)
     }
 }

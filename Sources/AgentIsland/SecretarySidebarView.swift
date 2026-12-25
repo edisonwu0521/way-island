@@ -114,7 +114,7 @@ struct SecretarySidebarView: View {
                                 .clipShape(Circle())
                             }
                             .buttonStyle(.plain)
-                            .help("一键生成全楼巡检简报")
+                            .help(L10n.t("一键生成全楼巡检简报", "Generate floor briefing"))
                         }
                     }
 
@@ -124,7 +124,7 @@ struct SecretarySidebarView: View {
                                 Image(systemName: "sparkles.rectangle.stack")
                                     .font(.system(size: 9.5, weight: .semibold))
                                     .foregroundStyle(Color(red: 0.56, green: 0.88, blue: 0.99))
-                                Text(welcome.awayMinutes > 0 ? "离席 \(welcome.awayMinutes)m 接风简报" : "全楼巡检简报")
+                                Text(welcome.awayMinutes > 0 ? L10n.t("离席 \(welcome.awayMinutes)m 接风简报", "Catch-up (\(welcome.awayMinutes)m away)") : L10n.t("全楼巡检简报", "Floor Briefing"))
                                     .font(.system(size: 9.5, weight: .bold))
                                     .foregroundStyle(Color(red: 0.56, green: 0.88, blue: 0.99))
                                 Spacer()
@@ -163,7 +163,7 @@ struct SecretarySidebarView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 5) {
                                 HStack(spacing: 3) {
-                                    if topItem.tag == "待回复" {
+                                    if topItem.isNeedsInput {
                                         Image(systemName: "hand.raised.fill")
                                             .font(.system(size: 8.5, weight: .bold))
                                     }
@@ -172,7 +172,7 @@ struct SecretarySidebarView: View {
                                 }
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(accent.opacity(topItem.tag == "待回复" ? 0.28 : 0.22))
+                                .background(accent.opacity(topItem.isNeedsInput ? 0.28 : 0.22))
                                 .foregroundStyle(accent)
                                 .clipShape(Capsule())
 
@@ -216,7 +216,7 @@ struct SecretarySidebarView: View {
                         if let pid = topItem.targetProjectId, selectedProjectId == pid || topItem.targetConversationId != nil {
                             HStack(spacing: 6) {
                                 if selectedProjectId == pid {
-                                    Text("当前部门")
+                                    Text(L10n.t("当前部门", "Current"))
                                         .font(.system(size: 10, weight: .semibold))
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3.5)
@@ -229,7 +229,7 @@ struct SecretarySidebarView: View {
                                     Button {
                                         flashLite.dismissAnomalyAlert(id: dismissKey)
                                     } label: {
-                                        Text("忽略")
+                                        Text(L10n.t("忽略", "Dismiss"))
                                             .font(.system(size: 10, weight: .medium))
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 4.5)
@@ -289,10 +289,10 @@ struct SecretarySidebarView: View {
                 VStack(spacing: 7) {
                     if queueItems.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("暂无其他待办事项")
+                            Text(L10n.t("暂无其他待办事项", "No other items"))
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.72))
-                            Text("有新回复、待输入、高水位或 Swarm 交接时会自动出现在这里。")
+                            Text(L10n.t("有新回复、待输入、高水位或协作交接时会自动出现在这里。", "Unread replies, approvals, high context, and handoffs will appear here."))
                                 .font(.system(size: 10))
                                 .foregroundStyle(.white.opacity(0.48))
                         }
@@ -409,7 +409,7 @@ struct SecretarySidebarView: View {
                             if flashLite.isChatLoading {
                                 HStack(spacing: 5) {
                                     ProgressView().scaleEffect(0.5)
-                                    Text("秘书正在翻看全楼账本…")
+                                    Text(L10n.t("秘书正在翻看全楼账本…", "Checking workspace status…"))
                                         .font(.system(size: 9.5))
                                         .foregroundStyle(.white.opacity(0.6))
                                 }
@@ -420,14 +420,14 @@ struct SecretarySidebarView: View {
                 } else if flashLite.isChatLoading {
                     HStack(spacing: 5) {
                         ProgressView().scaleEffect(0.5)
-                        Text("秘书思考中…")
+                        Text(L10n.t("秘书思考中…", "Thinking…"))
                             .font(.system(size: 9.5))
                             .foregroundStyle(.white.opacity(0.6))
                     }
                 }
 
                 HStack(spacing: 5) {
-                    TextField("问秘书全楼状态 / 显卡 / 哪条在卡…", text: $chatInput)
+                    TextField(L10n.t("问秘书全楼状态 / 显卡 / 哪条在卡…", "Ask about status, quota, or blocked tasks…"), text: $chatInput)
                         .textFieldStyle(.plain)
                         .font(.system(size: 10.5))
                         .foregroundStyle(.white)
@@ -455,7 +455,7 @@ struct SecretarySidebarView: View {
                                 .foregroundStyle(.white.opacity(0.45))
                         }
                         .buttonStyle(.plain)
-                        .help("清空对话")
+                        .help(L10n.t("清空对话", "Clear chat"))
                     }
 
                     Button {
@@ -541,7 +541,7 @@ private struct BriefingQueueCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
                         HStack(spacing: 3) {
-                            if item.tag == "待回复" {
+                            if item.isNeedsInput {
                                 Image(systemName: "hand.raised.fill")
                                     .font(.system(size: 8, weight: .bold))
                             }
@@ -550,7 +550,7 @@ private struct BriefingQueueCard: View {
                         }
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background(accent.opacity(item.tag == "待回复" ? 0.25 : 0.18))
+                        .background(accent.opacity(item.isNeedsInput ? 0.25 : 0.18))
                         .foregroundStyle(accent)
                         .clipShape(Capsule())
 
@@ -585,7 +585,7 @@ private struct BriefingQueueCard: View {
                 if isSelectedProject || item.targetConversationId != nil {
                     HStack(spacing: 6) {
                         if isSelectedProject {
-                            Text("当前部门")
+                            Text(L10n.t("当前部门", "Current"))
                                 .font(.system(size: 9, weight: .semibold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -598,7 +598,7 @@ private struct BriefingQueueCard: View {
                             Button {
                                 onDismissAlert()
                             } label: {
-                                Text("忽略")
+                                Text(L10n.t("忽略", "Dismiss"))
                                     .font(.system(size: 9))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2.5)

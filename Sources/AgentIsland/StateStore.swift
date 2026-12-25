@@ -56,6 +56,9 @@ final class StateStore: ObservableObject {
             collector.setOfficeModeEnabled(officeModeEnabled)
             flashLite.setOfficeModeEnabled(officeModeEnabled)
             if !officeModeEnabled {
+                hasInitializedStates = false
+                previousConvStates.removeAll()
+                previousNeedsInputIds.removeAll()
                 pendingImmediateLiveActivitySync = false
                 if let snap = snapshot {
                     LiveActivityBridge.shared.sync(
@@ -133,6 +136,15 @@ final class StateStore: ObservableObject {
                 guard let self else { return }
                 self.buildingName = AppConfig.shared.buildingName
                 self.refreshDetectionStatus()
+                if let snap = self.snapshot {
+                    LiveActivityBridge.shared.sync(
+                        snapshot: snap,
+                        alertNeedsInput: nil,
+                        officeModeEnabled: self.officeModeEnabled,
+                        forceImmediate: true
+                    )
+                    self.activeSceneController?.reconcile(projects: self.filteredProjects, desktop: snap.desktop)
+                }
             }
             .store(in: &cancellables)
     }
@@ -350,7 +362,7 @@ final class StateStore: ObservableObject {
 
     func forceRefresh() { collector.forceRefresh() }
 
-    func jumpToConversation(conversationTitle: String, projectName: String, swarmMemberRole: String? = nil, conversationId: String? = nil) {
+    func jumpToConversation(conversationTitle: String, projectName: String, swarmMemberRole: String? = nil, conversationId: String? = nil, preservePasteboard: Bool = false) {
         var foundConv: ConversationItem?
         var foundProj: ProjectItem?
         if let cid = conversationId {
@@ -365,12 +377,14 @@ final class StateStore: ObservableObject {
         if let conv = foundConv, let proj = foundProj,
            let adapter = collector.adapter(for: conv.source) {
             let action = adapter.jumpAction(for: conv, worker: nil, project: proj)
-            if let copy = action.copyText, !copy.isEmpty {
-                let pb = NSPasteboard.general
-                pb.clearContents()
-                pb.setString(copy, forType: .string)
+            if !preservePasteboard {
+                if let copy = action.copyText, !copy.isEmpty {
+                    let pb = NSPasteboard.general
+                    pb.clearContents()
+                    pb.setString(copy, forType: .string)
+                }
+                showToast(action.toastMessage)
             }
-            showToast(action.toastMessage)
             if action.useAntigravityAX {
                 performAntigravityAXJump(conversationTitle: conversationTitle, projectName: projectName, swarmMemberRole: swarmMemberRole)
                 return
@@ -405,7 +419,7 @@ final class StateStore: ObservableObject {
     private func performAntigravityAXJump(conversationTitle: String, projectName: String, swarmMemberRole: String?) {
         if !AntigravityAXNavigator.isTrusted(prompt: false) {
             _ = AntigravityAXNavigator.isTrusted(prompt: true)
-            showToast("请在「系统设置 → 隐私与安全性 → 辅助功能」勾选 AgentIsland，即可自动直达 Antigravity 对话")
+            showToast(L10n.t("请在「系统设置 → 隐私与安全性 → 辅助功能」勾选 AgentIsland，即可自动直达 Antigravity 对话", "Enable Accessibility for AgentIsland in System Settings to jump directly to Antigravity sessions"))
             return
         }
         if isExpanded { collapse() }
@@ -431,7 +445,7 @@ final class StateStore: ObservableObject {
         if isExpanded { collapse() }
         if let cid = conversationId, !cid.isEmpty {
             if let title, !title.isEmpty {
-                showToast("已切往 Antigravity · 「\(title)」")
+                showToast(L10n.t("已切往 Antigravity · 「\(title)」", "Switched to Antigravity · \"\(title)\""))
             } else if !preservePasteboard {
                 let pb = NSPasteboard.general
                 pb.clearContents()
@@ -454,16 +468,16 @@ final class StateStore: ObservableObject {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString("/compact", forType: .string)
-        showToast("已复制 /compact · 切往对话后粘贴执行即可")
-        jumpToConversation(conversationTitle: "", projectName: "", conversationId: conversationId)
+        showToast(L10n.t("已复制 /compact · 切往对话后粘贴执行即可", "Copied /compact — paste in session to compact"))
+        jumpToConversation(conversationTitle: "", projectName: "", conversationId: conversationId, preservePasteboard: true)
     }
 
     func copyReplyDraftAndOpen(conversationId: String, draft: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(draft, forType: .string)
-        showToast("已复制草稿「\(draft)」· 切往对话粘贴即可")
-        jumpToConversation(conversationTitle: "", projectName: "", conversationId: conversationId)
+        showToast(L10n.t("已复制草稿「\(draft)」· 切往对话粘贴即可", "Copied draft \"\(draft)\" — paste in session"))
+        jumpToConversation(conversationTitle: "", projectName: "", conversationId: conversationId, preservePasteboard: true)
     }
 
     func showToast(_ message: String) {

@@ -66,7 +66,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
             harness: .workbuddy,
             remainingPct: nil,
             resetEpoch: nil,
-            resetLabel: "暂无本地额度",
+            resetLabel: L10n.t("暂无本地额度", "No local quota"),
             plan: nil,
             source: "no_local_quota",
             available: false
@@ -76,11 +76,12 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
     public func collectConversations(maxPerProject: Int, isHUDExpanded: Bool) -> HarnessCollectionResult {
         var buckets: [String: (name: String, path: String, convs: [ConversationItem])] = [:]
         var seenSessionIds = Set<String>()
+        var usedJsonlPaths = Set<String>()
         var errMsg: String?
 
         // 1. WorkBuddy Desktop DB
         if FileManager.default.fileExists(atPath: wbDB.path) {
-            let res = collectFromWorkBuddyDB(maxPerProject: maxPerProject)
+            let res = collectFromWorkBuddyDB(maxPerProject: maxPerProject, usedPaths: &usedJsonlPaths)
             errMsg = res.error
             for conv in res.conversations {
                 let sid = conv.nativeSessionId ?? conv.id
@@ -99,7 +100,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
 
         // 2. CodeBuddy CLI (merged when enabled)
         if AppConfig.shared.scanCodeBuddyCLI && FileManager.default.fileExists(atPath: cbDir.appendingPathComponent("projects").path) {
-            let cliConvs = collectFromCodeBuddyCLI(excludingSessionIds: seenSessionIds, maxCount: max(8, maxPerProject * 2))
+            let cliConvs = collectFromCodeBuddyCLI(excludingSessionIds: seenSessionIds, maxCount: max(8, maxPerProject * 2), usedPaths: &usedJsonlPaths)
             for conv in cliConvs {
                 let path = WorkspaceNormalizer.normalizePath(conv.workspacePath ?? "")
                 let name = WorkspaceNormalizer.displayName(for: path, fallback: "CodeBuddy")
@@ -112,6 +113,16 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
                 }
             }
         }
+
+        lock.lock()
+        if !usedJsonlPaths.isEmpty {
+            jsonlCache = jsonlCache.filter { usedJsonlPaths.contains($0.key) }
+        }
+        if jsonlCache.count > 1000 {
+            let keep = jsonlCache.sorted { $0.value.lastEpoch > $1.value.lastEpoch }.prefix(1000)
+            jsonlCache = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+        }
+        lock.unlock()
 
         let projects = buckets.map { key, b in
             RawHarnessProject(
@@ -134,7 +145,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
                 appPaths: [],
                 workspacePath: conversation.workspacePath ?? project.workspacePath,
                 copyText: cmd,
-                toastMessage: "已复制 \(cmd)"
+                toastMessage: L10n.t("已复制 \(cmd)", "Copied \(cmd)")
             )
         }
         return HarnessJumpAction(
@@ -142,11 +153,11 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
             appPaths: ["/Applications/WorkBuddy.app"],
             workspacePath: conversation.workspacePath ?? project.workspacePath,
             copyText: nil,
-            toastMessage: "已切回 WorkBuddy"
+            toastMessage: L10n.t("已切回 WorkBuddy", "Switched to WorkBuddy")
         )
     }
 
-    private func collectFromWorkBuddyDB(maxPerProject: Int) -> (conversations: [ConversationItem], error: String?) {
+    private func collectFromWorkBuddyDB(maxPerProject: Int, usedPaths: inout Set<String>) -> (conversations: [ConversationItem], error: String?) {
         guard let db = SQLiteReadOnly.open(path: wbDB.path) else {
             return ([], "WorkBuddy workbuddy.db 暂时无法只读打开")
         }
@@ -167,16 +178,25 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
 
-        // Automations + runtime state
+        // Automations + runtime state (optionally read running_conversation_id for exact binding)
         var activeAutomations: [BackgroundTaskItem] = []
+        var automationsBySession: [String: [BackgroundTaskItem]] = [:]
+        var matchedAutomationIds = Set<String>()
         var aStmt: OpaquePointer?
-        let aSQL = """
+        let aSQLWithConv = """
+            SELECT a.id, a.name, a.status, COALESCE(r.running, 0), COALESCE(r.last_error, ''), COALESCE(r.running_conversation_id, '')
+            FROM automations a
+            LEFT JOIN automation_runtime_state r ON a.id = r.automation_id
+            WHERE a.deleted_at IS NULL
+            """
+        let aSQLBasic = """
             SELECT a.id, a.name, a.status, COALESCE(r.running, 0), COALESCE(r.last_error, '')
             FROM automations a
             LEFT JOIN automation_runtime_state r ON a.id = r.automation_id
             WHERE a.deleted_at IS NULL
             """
-        if sqlite3_prepare_v2(db, aSQL, -1, &aStmt, nil) == SQLITE_OK {
+        let hasConvCol = sqlite3_prepare_v2(db, aSQLWithConv, -1, &aStmt, nil) == SQLITE_OK
+        if hasConvCol || sqlite3_prepare_v2(db, aSQLBasic, -1, &aStmt, nil) == SQLITE_OK {
             defer { sqlite3_finalize(aStmt) }
             while sqlite3_step(aStmt) == SQLITE_ROW {
                 let aid = SQLiteReadOnly.columnText(aStmt, 0)
@@ -184,18 +204,26 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
                 let st = SQLiteReadOnly.columnText(aStmt, 2)
                 let running = SQLiteReadOnly.columnInt64(aStmt, 3) != 0
                 let err = SQLiteReadOnly.columnText(aStmt, 4)
+                let runningConvId = hasConvCol ? SQLiteReadOnly.columnText(aStmt, 5) : ""
                 if running || st.uppercased() == "ACTIVE" {
-                    activeAutomations.append(BackgroundTaskItem(
+                    let task = BackgroundTaskItem(
                         id: "wb-auto-\(aid)",
                         kind: "schedule",
-                        title: name.isEmpty ? "定时自动化" : name,
+                        title: name.isEmpty ? L10n.t("定时自动化", "Automation") : name,
                         status: running ? "running" : (!err.isEmpty ? "error" : "waiting"),
                         commandOrPrompt: "",
                         logTail: err
-                    ))
+                    )
+                    activeAutomations.append(task)
+                    if !runningConvId.isEmpty {
+                        automationsBySession[runningConvId, default: []].append(task)
+                        matchedAutomationIds.insert(task.id)
+                    }
                 }
             }
         }
+        let unmatchedAutomations = activeAutomations.filter { !matchedAutomationIds.contains($0.id) }
+        var attachedFallbackAutomations = false
 
         // Index project jsonl paths by sessionId
         let jsonlMap = indexProjectJsonls(root: wbDir.appendingPathComponent("projects"))
@@ -203,14 +231,22 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
         // Sessions
         var convs: [ConversationItem] = []
         var sStmt: OpaquePointer?
-        let sSQL = """
+        let sSQLWithRel = """
+            SELECT id, cwd, title, custom_title, status, updated_at, last_activity_at, model, context_window, unread, is_background_automation, COALESCE(released_from_automation_id, '')
+            FROM sessions
+            WHERE deleted_at IS NULL
+            ORDER BY COALESCE(last_activity_at, updated_at) DESC
+            LIMIT 80
+            """
+        let sSQLBasic = """
             SELECT id, cwd, title, custom_title, status, updated_at, last_activity_at, model, context_window, unread, is_background_automation
             FROM sessions
             WHERE deleted_at IS NULL
             ORDER BY COALESCE(last_activity_at, updated_at) DESC
             LIMIT 80
             """
-        if sqlite3_prepare_v2(db, sSQL, -1, &sStmt, nil) == SQLITE_OK {
+        let hasRelCol = sqlite3_prepare_v2(db, sSQLWithRel, -1, &sStmt, nil) == SQLITE_OK
+        if hasRelCol || sqlite3_prepare_v2(db, sSQLBasic, -1, &sStmt, nil) == SQLITE_OK {
             defer { sqlite3_finalize(sStmt) }
             while sqlite3_step(sStmt) == SQLITE_ROW {
                 let sid = SQLiteReadOnly.columnText(sStmt, 0)
@@ -224,10 +260,17 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
                 let ctxWin = Int(SQLiteReadOnly.columnInt64(sStmt, 8))
                 let unread = SQLiteReadOnly.columnInt64(sStmt, 9) != 0
                 let isAuto = SQLiteReadOnly.columnInt64(sStmt, 10) != 0
+                let relAutoId = hasRelCol ? SQLiteReadOnly.columnText(sStmt, 11) : ""
 
                 let tsRaw = max(updatedRaw, lastActRaw)
                 let updatedEpoch = tsRaw > 10_000_000_000 ? Int(tsRaw / 1000) : Int(tsRaw)
-                let jsonlStats = jsonlMap[sid].flatMap { inspectJsonlTail(url: $0) }
+                let jsonlStats: JsonlTailStats?
+                if let jUrl = jsonlMap[sid] {
+                    usedPaths.insert(jUrl.path)
+                    jsonlStats = inspectJsonlTail(url: jUrl)
+                } else {
+                    jsonlStats = nil
+                }
                 let effectiveUpdated = max(updatedEpoch, jsonlStats?.lastEpoch ?? 0)
 
                 let usage = usageBySession[sid]
@@ -236,7 +279,17 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
                 let usedPct = limitTokens > 0 ? min(100.0, ((Double(usedTokens) / Double(limitTokens)) * 1000.0).rounded() / 10.0) : 0.0
 
                 let isRunning = (statusStr == "running" || statusStr == "working") || (statusStr == "active" && (nowEpoch - effectiveUpdated) < 90 && jsonlStats?.terminalStopReason != "end_turn")
-                let bgList = isAuto ? activeAutomations : []
+                var bgList: [BackgroundTaskItem] = automationsBySession[sid] ?? []
+                if bgList.isEmpty && !relAutoId.isEmpty {
+                    let targetTaskId = "wb-auto-\(relAutoId)"
+                    if let exact = unmatchedAutomations.first(where: { $0.id == targetTaskId }) {
+                        bgList = [exact]
+                    }
+                }
+                if isAuto && bgList.isEmpty && !attachedFallbackAutomations && !unmatchedAutomations.isEmpty {
+                    bgList = unmatchedAutomations
+                    attachedFallbackAutomations = true
+                }
                 let hasBg = !bgList.isEmpty
 
                 let titleBase = !customTitle.isEmpty ? customTitle : (!rawTitle.isEmpty ? rawTitle : (jsonlStats?.title ?? ""))
@@ -315,7 +368,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
         return (convs, nil)
     }
 
-    private func collectFromCodeBuddyCLI(excludingSessionIds: Set<String>, maxCount: Int) -> [ConversationItem] {
+    private func collectFromCodeBuddyCLI(excludingSessionIds: Set<String>, maxCount: Int, usedPaths: inout Set<String>) -> [ConversationItem] {
         let fm = FileManager.default
         let nowEpoch = Int(Date().timeIntervalSince1970)
 
@@ -342,6 +395,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
 
         var convs: [ConversationItem] = []
         for entry in items.prefix(maxCount) {
+            usedPaths.insert(entry.url.path)
             let stats = inspectJsonlTail(url: entry.url)
             let isLive = liveSessionIds.contains(entry.sid) && (nowEpoch - entry.mtime) < 120 && stats?.terminalStopReason != "end_turn"
             let title = HarnessTextHelpers.compactTitle(stats?.title ?? "", fallback: "CodeBuddy-\(String(entry.sid.prefix(6)))")
@@ -511,18 +565,17 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
         )
         lock.lock()
         jsonlCache[key] = stats
-        if jsonlCache.count > 200 { jsonlCache.removeAll() }
         lock.unlock()
         return stats
     }
 
     public static func mapUsageSegments(_ usageByCategory: [String: Any], total: Int) -> [ContextSegment] {
         let defs: [(key: String, name: String, color: String)] = [
-            ("systemPrompt", "系统提示", "indigo"),
-            ("conversation", "对话内容", "emerald"),
-            ("tools", "工具定义", "sky"),
+            ("systemPrompt", L10n.t("系统提示", "System Prompt"), "indigo"),
+            ("conversation", L10n.t("对话内容", "Conversation"), "emerald"),
+            ("tools", L10n.t("工具定义", "Tools"), "sky"),
             ("mcp", "MCP", "amber"),
-            ("skills", "技能", "pink")
+            ("skills", L10n.t("技能", "Skills"), "pink")
         ]
         var sum = max(1, total)
         let rawSum = defs.reduce(0) { $0 + ((usageByCategory[$1.key] as? NSNumber)?.intValue ?? 0) }

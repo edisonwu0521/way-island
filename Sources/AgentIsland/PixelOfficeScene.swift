@@ -222,7 +222,7 @@ final class PixelOfficeSKScene: SKScene {
         floorSprite.zPosition = 1
         staticLayer.addChild(floorSprite)
 
-        // Slim 12pt architectural top wall cap (replaces tall skyline + WAY banner so bays expand symmetrically)
+        // Slim 12pt architectural top wall cap so bays expand symmetrically
         let wallCap = SKSpriteNode(
             color: NSColor(calibratedRed: 0.14, green: 0.17, blue: 0.23, alpha: 1.0),
             size: CGSize(width: worldSize.width, height: 12)

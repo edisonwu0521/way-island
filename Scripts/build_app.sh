@@ -62,13 +62,15 @@ PY
 }
 
 BUILD_WIDGET=false
+HOST_MIN_MACOS="${MIN_MACOS:-15.0}"
+WIDGET_MIN_MACOS="27.3"
+HOST_LINKER_FLAGS=()
 if [[ "${SKIP_WIDGET:-0}" != "1" ]] && version_ge "$SDK_VERSION" "27.3"; then
   BUILD_WIDGET=true
-  EFFECTIVE_MIN_MACOS="${MIN_MACOS:-27.3}"
-else
-  EFFECTIVE_MIN_MACOS="${MIN_MACOS:-15.0}"
+  HOST_LINKER_FLAGS=(-Xlinker -weak_framework -Xlinker ActivityKit)
 fi
-TARGET_TRIPLE="${ARCH}-apple-macos${EFFECTIVE_MIN_MACOS}"
+HOST_TARGET_TRIPLE="${ARCH}-apple-macos${HOST_MIN_MACOS}"
+WIDGET_TARGET_TRIPLE="${ARCH}-apple-macos${WIDGET_MIN_MACOS}"
 
 BUILD_DIR="$ROOT_DIR/build"
 APP_DIR="$BUILD_DIR/$APP_NAME.app"
@@ -82,13 +84,14 @@ APPEX_MACOS="$APPEX_CONTENTS/MacOS"
 
 cd "$ROOT_DIR"
 
-echo "Detected macOS SDK ${SDK_VERSION} (target=${TARGET_TRIPLE}, build_widget=${BUILD_WIDGET})"
+echo "Detected macOS SDK ${SDK_VERSION} (host_target=${HOST_TARGET_TRIPLE}, widget_target=${WIDGET_TARGET_TRIPLE}, build_widget=${BUILD_WIDGET})"
 echo "[1/5] Building Swift host binary (release)..."
 swift build -c release \
-  -Xswiftc -target -Xswiftc "$TARGET_TRIPLE" \
-  -Xswiftc -sdk -Xswiftc "$SDK_PATH"
+  -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" \
+  -Xswiftc -sdk -Xswiftc "$SDK_PATH" \
+  "${HOST_LINKER_FLAGS[@]}"
 
-BIN_PATH="$(swift build -c release -Xswiftc -target -Xswiftc "$TARGET_TRIPLE" -Xswiftc -sdk -Xswiftc "$SDK_PATH" --show-bin-path)/$APP_NAME"
+BIN_PATH="$(swift build -c release -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" -Xswiftc -sdk -Xswiftc "$SDK_PATH" "${HOST_LINKER_FLAGS[@]}" --show-bin-path)/$APP_NAME"
 if [[ ! -x "$BIN_PATH" ]]; then
   echo "Error: compiled binary not found at $BIN_PATH" >&2
   exit 1
@@ -103,7 +106,7 @@ if [[ "$BUILD_WIDGET" == "true" ]]; then
   echo "[3/5] Compiling native macOS 27.3+ WidgetKit Live Activity extension..."
   mkdir -p "$APPEX_MACOS"
   xcrun swiftc -O -parse-as-library \
-    -target "$TARGET_TRIPLE" \
+    -target "$WIDGET_TARGET_TRIPLE" \
     -sdk "$SDK_PATH" \
     -application-extension \
     -Xlinker -e -Xlinker _NSExtensionMain \
@@ -145,7 +148,7 @@ if [[ "$BUILD_WIDGET" == "true" ]]; then
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
-    <string>${EFFECTIVE_MIN_MACOS}</string>
+    <string>${WIDGET_MIN_MACOS}</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>NSExtension</key>
@@ -201,7 +204,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
         <string>MacOSX</string>
     </array>
     <key>LSMinimumSystemVersion</key>
-    <string>${EFFECTIVE_MIN_MACOS}</string>
+    <string>${HOST_MIN_MACOS}</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSSupportsLiveActivities</key>

@@ -171,9 +171,14 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
     }
 
     private func handleConfigChanged() {
-        guard !isDemoMode else { return }
         workQueue.async { [weak self] in
             guard let self, self.isStarted else { return }
+            if self.isDemoMode {
+                let snap = DemoFixtureProvider.buildSnapshot(officeModeEnabled: self.isOfficeModeEnabled)
+                self.lastSnapshot = snap
+                self.onSnapshot?(snap)
+                return
+            }
             if self.isOfficeModeEnabled {
                 self.refreshWatchDirectories()
                 if AppConfig.shared.remoteGPU?.isConfigured == true {

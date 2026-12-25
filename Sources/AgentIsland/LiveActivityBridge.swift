@@ -17,7 +17,7 @@ private final class SilentFocusHelperWindow: NSWindow {
 final class LiveActivityBridge: ObservableObject {
     static let shared = LiveActivityBridge()
 
-    @Published private(set) var statusText: String = "原生灵动岛：等待初始化"
+    @Published private(set) var statusText: String = L10n.t("原生灵动岛：等待初始化", "Dynamic Island: Initializing")
     @Published private(set) var isActive: Bool = false
     private(set) var isSilentFocusBoostInProgress: Bool = false
 
@@ -36,6 +36,7 @@ final class LiveActivityBridge: ObservableObject {
     private var lastActivityCreatedAt: Date?
     private var lastFailedRequestAt: Date?
     private var autoRecoverBlockedUntil: Date?
+    private var userDismissed: Bool = false
     private var lastFocusBoostAt: Date?
     private var consecutiveRapidDismissals: Int = 0
     private var isIntentionalReset: Bool = false
@@ -52,7 +53,7 @@ final class LiveActivityBridge: ObservableObject {
 
     private init() {
         if !isNativeDynamicIslandSupported {
-            statusText = "当前系统不支持 macOS 27.3+ 原生灵动岛"
+            statusText = L10n.t("当前系统不支持 macOS 27.3+ 原生灵动岛", "macOS 27.3+ required for native Dynamic Island")
             return
         }
         startLifecycleMonitors()
@@ -145,14 +146,14 @@ final class LiveActivityBridge: ObservableObject {
         if remaining >= 86400 {
             let d = remaining / 86400
             let h = (remaining % 86400) / 3600
-            return h > 0 ? "\(d)天\(h)小时后重置" : "\(d)天后重置"
+            return h > 0 ? L10n.t("\(d)天\(h)小时后重置", "\(d)d \(h)h") : L10n.t("\(d)天后重置", "\(d)d left")
         } else if remaining >= 3600 {
             let h = remaining / 3600
             let m = (remaining % 3600) / 60
-            return m > 0 ? "\(h)小时\(m)分后重置" : "\(h)小时后重置"
+            return m > 0 ? L10n.t("\(h)小时\(m)分后重置", "\(h)h \(m)m") : L10n.t("\(h)小时后重置", "\(h)h left")
         } else {
             let m = max(1, remaining / 60)
-            return "\(m)分钟后重置"
+            return L10n.t("\(m)分钟后重置", "\(m)m left")
         }
     }
 
@@ -170,7 +171,8 @@ final class LiveActivityBridge: ObservableObject {
             needsInputTitle: "",
             needsInputReason: "",
             needsInputSourceName: "Agent",
-            officeModeEnabled: officeModeEnabled
+            officeModeEnabled: officeModeEnabled,
+            isEnglish: L10n.isEnglish
         )
     }
 
@@ -204,19 +206,23 @@ final class LiveActivityBridge: ObservableObject {
                         self.autoRecoverBlockedUntil = Date().addingTimeInterval(backoff)
                         if self.consecutiveRapidDismissals >= 3 {
                             self.writeDiag("CIRCUIT_BREAKER_TRIPPED rapid=\(self.consecutiveRapidDismissals) lived=\(String(format: "%.1f", livedSec))s")
-                            self.statusText = "原生灵动岛：已暂停自动重连（点击菜单恢复）"
+                            self.statusText = L10n.t("原生灵动岛：已暂停自动重连（点击菜单恢复）", "Dynamic Island: Auto-reconnect paused (use menu)")
                             return
                         }
-                        self.statusText = "原生灵动岛：异常关闭，\(Int(backoff))秒后重试..."
+                        self.statusText = L10n.t("原生灵动岛：异常关闭，\(Int(backoff))秒后重试...", "Dynamic Island: Closed, retrying in \(Int(backoff))s...")
                         Task { @MainActor [weak self] in
                             try? await Task.sleep(nanoseconds: UInt64(backoff * 1_000_000_000))
                             guard !Task.isCancelled, let self else { return }
                             self.ensureActiveIfNeeded(keepForeground: false)
                         }
+                    } else if newState == .dismissed {
+                        self.consecutiveRapidDismissals = 0
+                        self.userDismissed = true
+                        self.statusText = L10n.t("原生灵动岛：已手动关闭（点击菜单恢复）", "Dynamic Island: Dismissed (reconnect in menu)")
                     } else {
                         self.consecutiveRapidDismissals = 0
                         self.autoRecoverBlockedUntil = Date().addingTimeInterval(2.0)
-                        self.statusText = "原生灵动岛：已到期，正在恢复..."
+                        self.statusText = L10n.t("原生灵动岛：已到期，正在恢复...", "Dynamic Island: Expired, renewing...")
                         Task { @MainActor [weak self] in
                             try? await Task.sleep(nanoseconds: 2_000_000_000)
                             guard !Task.isCancelled, let self else { return }
@@ -235,6 +241,7 @@ final class LiveActivityBridge: ObservableObject {
         if #available(macOS 27.3, *) {
             consecutiveRapidDismissals = 0
             autoRecoverBlockedUntil = nil
+            userDismissed = false
             lastDispatchedOfficeMode = officeModeEnabled
             let initial = defaultInitialState(officeModeEnabled: officeModeEnabled)
             lastState = initial
@@ -263,6 +270,11 @@ final class LiveActivityBridge: ObservableObject {
     func ensureActiveIfNeeded(keepForeground: Bool = false, renewIfOlderThan maxAge: TimeInterval? = nil) {
         #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
+            if keepForeground {
+                userDismissed = false
+            } else if userDismissed {
+                return
+            }
             if let blockedUntil = autoRecoverBlockedUntil, Date() < blockedUntil, !keepForeground {
                 return
             }
@@ -281,7 +293,7 @@ final class LiveActivityBridge: ObservableObject {
                     state: state,
                     alertTitle: nil,
                     alertBody: nil,
-                    allowFocusBoost: true,
+                    allowFocusBoost: keepForeground,
                     keepForeground: keepForeground,
                     forceRenew: ageExceeded
                 )
@@ -296,6 +308,7 @@ final class LiveActivityBridge: ObservableObject {
             lastFailedRequestAt = nil
             consecutiveRapidDismissals = 0
             autoRecoverBlockedUntil = nil
+            userDismissed = false
             lastFocusBoostAt = nil
             let state = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState()
             lastState = state
@@ -365,7 +378,7 @@ final class LiveActivityBridge: ObservableObject {
         let isEn = L10n.isEnglish
         let sig = "\(officeModeEnabled ? 1 : 0):\(isEn ? 1 : 0):\(running):\(unread):\(bgCount):\(highCtxCount):\(slotsSig):\(needsInputCount):\(firstNeedsProj):\(firstNeedsTitle):\(firstNeedsReason):\(firstNeedsSource)"
         let shouldRetryInactive: Bool = {
-            guard !isActive else { return false }
+            guard !isActive, !userDismissed else { return false }
             guard let lastFail = lastFailedRequestAt else { return true }
             return Date().timeIntervalSince(lastFail) >= 300
         }()
@@ -412,8 +425,8 @@ final class LiveActivityBridge: ObservableObject {
                 lastDispatchedNeedsInputCount = needsInputCount
                 lastDispatchedOfficeMode = officeModeEnabled
 
-                let alertTitle = effectiveAlert.map { "需要你输入 · \($0.project)" }
-                let alertBody = effectiveAlert.map { "「\($0.title)」\($0.reason)" }
+                let alertTitle = effectiveAlert.map { L10n.t("需要你输入 · \($0.project)", "Reply Needed · \($0.project)") }
+                let alertBody = effectiveAlert.map { L10n.t("「\($0.title)」\($0.reason)", "\"\($0.title)\" — \($0.reason)") }
                 Task { @MainActor in
                     await self.updateOrRequestActivity(
                         state: state,
@@ -477,7 +490,7 @@ final class LiveActivityBridge: ObservableObject {
                 }
             }
             isActive = false
-            statusText = "原生灵动岛：已结束"
+            statusText = L10n.t("原生灵动岛：已结束", "Dynamic Island: Stopped")
         }
         #endif
     }
@@ -547,7 +560,7 @@ final class LiveActivityBridge: ObservableObject {
             if activityStartedAt == nil {
                 activityStartedAt = Date()
             }
-            statusText = "原生灵动岛：已连接"
+            statusText = L10n.t("原生灵动岛：已连接", "Dynamic Island: Connected")
             observeActivityState(existing)
             writeDiag("UPDATED id=\(existing.id) state=\(existing.activityState) run=\(state.totalRunning) unread=\(state.totalUnread) slots=\(state.quotaSlots.count) office=\(state.officeModeEnabled ? 1 : 0)")
             logger.notice("Updated native Live Activity id=\(existing.id, privacy: .public) run=\(state.totalRunning, privacy: .public) unread=\(state.totalUnread, privacy: .public)")
@@ -567,10 +580,14 @@ final class LiveActivityBridge: ObservableObject {
         }
 
         let now = Date()
-        let cooldownExpired = lastFailedRequestAt.map { now.timeIntervalSince($0) >= 300 } ?? true
-        if !allowFocusBoost && !NSApp.isActive && !cooldownExpired {
+        if userDismissed && !allowFocusBoost && !keepForeground {
             isActive = false
-            statusText = "原生灵动岛：等待恢复（点此或展开看台）"
+            statusText = L10n.t("原生灵动岛：已手动关闭（点击菜单恢复）", "Dynamic Island: Dismissed (reconnect in menu)")
+            return
+        }
+        if !allowFocusBoost && !keepForeground && !NSApp.isActive {
+            isActive = false
+            statusText = L10n.t("原生灵动岛：等待恢复（点此或展开看台）", "Dynamic Island: Pending (open HQ or reconnect)")
             return
         }
 
@@ -580,7 +597,7 @@ final class LiveActivityBridge: ObservableObject {
         var helperWindow: SilentFocusHelperWindow?
         let needsBoost = (prevPolicy != .regular || !NSApp.isActive)
         let focusBoostCooldownOK = keepForeground || lastFocusBoostAt.map { now.timeIntervalSince($0) >= 30.0 } ?? true
-        if needsBoost && focusBoostCooldownOK && (allowFocusBoost || cooldownExpired || NSApp.isActive) {
+        if needsBoost && focusBoostCooldownOK && (allowFocusBoost || keepForeground) {
             lastFocusBoostAt = now
             didBoostFocus = true
             isSilentFocusBoostInProgress = true
@@ -673,7 +690,7 @@ final class LiveActivityBridge: ObservableObject {
             isActive = true
             activityStartedAt = nowCreated
             lastFailedRequestAt = nil
-            statusText = "原生灵动岛：已连接"
+            statusText = L10n.t("原生灵动岛：已连接", "Dynamic Island: Connected")
             observeActivityState(activity)
             writeDiag("SUCCESS id=\(activity.id) state=\(activity.activityState) run=\(state.totalRunning) unread=\(state.totalUnread) slots=\(state.quotaSlots.count) office=\(state.officeModeEnabled ? 1 : 0)")
             logger.notice("SUCCESS started native Live Activity id=\(activity.id, privacy: .public) state=\(String(describing: activity.activityState), privacy: .public)")
@@ -681,7 +698,7 @@ final class LiveActivityBridge: ObservableObject {
             isActive = false
             lastFailedRequestAt = Date()
             let desc = "\(error) (\(error.localizedDescription))"
-            statusText = "原生灵动岛失败：\(error.localizedDescription)"
+            statusText = L10n.t("原生灵动岛失败：\(error.localizedDescription)", "Dynamic Island error: \(error.localizedDescription)")
             writeDiag("ERROR \(desc)")
             logger.error("Activity.request failed: \(desc, privacy: .public)")
         }

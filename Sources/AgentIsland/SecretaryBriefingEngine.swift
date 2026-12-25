@@ -51,6 +51,7 @@ struct SecretaryBriefingItem: Identifiable, Equatable {
     var quickReplies: [String] = []
     var isAIEnhanced: Bool = false
     var dismissKey: String? = nil
+    var isNeedsInput: Bool = false
 }
 
 enum SecretaryBriefingEngine {
@@ -84,14 +85,14 @@ enum SecretaryBriefingEngine {
                 SecretaryBriefingItem(
                     id: "alert::\(alert.id)",
                     priority: .urgent,
-                    tag: "暗雷预警",
+                    tag: L10n.t("暗雷预警", "Anomaly Alert"),
                     projectName: alert.projectName,
                     headline: alert.diagnosis,
                     detail: alert.title,
                     timestampEpoch: alert.detectedEpoch,
                     targetProjectId: alert.projectId,
                     targetConversationId: alert.conversationId,
-                    actionLabel: alert.conversationId != nil ? "去叫停/查看" : "",
+                    actionLabel: alert.conversationId != nil ? L10n.t("去叫停/查看", "Inspect") : "",
                     isAIEnhanced: true,
                     dismissKey: alert.id
                 )
@@ -129,7 +130,8 @@ enum SecretaryBriefingEngine {
                         targetConversationId: c.id,
                         actionLabel: L10n.t("切往处理", "Jump"),
                         quickReplies: ins?.quickReplies ?? [],
-                        isAIEnhanced: ins != nil
+                        isAIEnhanced: ins != nil,
+                        isNeedsInput: true
                     )
                 )
             }
@@ -156,13 +158,13 @@ enum SecretaryBriefingEngine {
                 switch ins.category {
                 case "decision":
                     prio = .urgent
-                    tag = "待拍板"
+                    tag = L10n.t("待拍板", "Decision")
                 case "error":
                     prio = .urgent
-                    tag = "翻车预警"
+                    tag = L10n.t("翻车预警", "Alert")
                 default:
                     prio = .active
-                    tag = "已完工"
+                    tag = L10n.t("已完工", "Done")
                 }
                 headline = ins.summary
                 detail = "「\(hit.conv.title)」" + (rawDetail.isEmpty ? "" : " · \(rawDetail)")
@@ -183,7 +185,7 @@ enum SecretaryBriefingEngine {
                     timestampEpoch: hit.conv.updatedEpoch,
                     targetProjectId: hit.project.id,
                     targetConversationId: hit.conv.id,
-                    actionLabel: prio == .urgent ? "切往处理" : "",
+                    actionLabel: prio == .urgent ? L10n.t("切往处理", "Jump") : "",
                     quickReplies: ins?.quickReplies ?? [],
                     isAIEnhanced: ins != nil
                 )
@@ -260,7 +262,7 @@ enum SecretaryBriefingEngine {
         var seenSwarmWorkers = Set<String>()
         for post in recentPosts where seenSwarmWorkers.count < 3 {
             guard seenSwarmWorkers.insert(post.worker.id).inserted else { continue }
-            let verb = post.worker.actionPose == "walking" ? "走动沟通" : "团队同步"
+            let verb = post.worker.actionPose == "walking" ? L10n.t("走动沟通", "Syncing") : L10n.t("团队同步", "Team Update")
             items.append(
                 SecretaryBriefingItem(
                     id: "p2::\(post.worker.id)",
@@ -268,7 +270,7 @@ enum SecretaryBriefingEngine {
                     tag: verb,
                     projectName: post.project.name,
                     headline: "\(post.worker.name)：\(post.worker.latestPost)",
-                    detail: post.conv.goalTitle.isEmpty ? post.conv.title : "团队目标：\(post.conv.goalTitle)",
+                    detail: post.conv.goalTitle.isEmpty ? post.conv.title : L10n.t("团队目标：\(post.conv.goalTitle)", "Goal: \(post.conv.goalTitle)"),
                     timestampEpoch: post.worker.latestPostEpoch,
                     targetProjectId: post.project.id,
                     targetConversationId: post.conv.id,
@@ -304,7 +306,7 @@ enum SecretaryBriefingEngine {
         // 5. P4: Floor digest or calm standby
         if items.isEmpty || s.totalRunning > 0 {
             let topRunProj = snap.projects.first(where: { $0.runningCount > 0 })
-            let cacheNote = s.avgCacheHitPct.map { String(format: " · 缓存命中 %.0f%%", $0) } ?? ""
+            let cacheNote = s.avgCacheHitPct.map { L10n.t(String(format: " · 缓存命中 %.0f%%", $0), String(format: " · Cache %.0f%%", $0)) } ?? ""
             if s.totalRunning > 0 {
                 items.append(
                     SecretaryBriefingItem(
@@ -325,10 +327,10 @@ enum SecretaryBriefingEngine {
                     SecretaryBriefingItem(
                         id: "p4::calm",
                         priority: .calm,
-                        tag: "全楼待命",
+                        tag: L10n.t("全楼待命", "Standby"),
                         projectName: AppConfig.shared.buildingName,
-                        headline: "老板，全楼 \(s.totalProjects) 个部门均处于空闲值守状态，无待办积压。",
-                        detail: "全楼 \(s.totalOnlineWorkers) 名员工待命中\(cacheNote) · 随时下达新任务。",
+                        headline: L10n.t("老板，全楼 \(s.totalProjects) 个部门均处于空闲值守状态，无待办积压。", "All \(s.totalProjects) rooms are idle with no pending queue."),
+                        detail: L10n.t("全楼 \(s.totalOnlineWorkers) 名员工待命中\(cacheNote) · 随时下达新任务。", "\(s.totalOnlineWorkers) workers standing by\(cacheNote)."),
                         timestampEpoch: snap.generatedAtEpoch,
                         targetProjectId: nil,
                         targetConversationId: nil,

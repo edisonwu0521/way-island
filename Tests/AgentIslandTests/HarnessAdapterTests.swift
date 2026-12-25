@@ -242,4 +242,141 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertEqual(L10n.t("运行", "Run"), "运行")
         L10n.cliOverride = nil
     }
+
+    func testClaudeCodeIsRunningDoesNotStickInCache() throws {
+        let now = 1_800_000_000
+        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 10, nowEpoch: now))
+        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: false, lastEpoch: now - 20, nowEpoch: now))
+        XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: true, lastEpoch: now - 100, nowEpoch: now))
+        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: false, hasPendingToolUse: true, lastEpoch: now - 200, nowEpoch: now))
+        XCTAssertFalse(ClaudeCodeAdapter.computeIsRunning(needsInput: true, hasPendingToolUse: true, lastEpoch: now - 5, nowEpoch: now))
+
+        // Verify 1M context window auto-detection when usedTokens > 200_000
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let projDir = dir.appendingPathComponent("projects/-tmp-bigctx")
+        try FileManager.default.createDirectory(at: projDir, withIntermediateDirectories: true)
+        let sessionFile = projDir.appendingPathComponent("cc-big.jsonl")
+        let line = #"{"type":"assistant","cwd":"/tmp/bigctx","message":{"role":"assistant","model":"claude-sonnet-4","usage":{"input_tokens":250000,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"output_tokens":1000},"content":[{"type":"text","text":"Done"}]}}"#
+        try line.write(to: sessionFile, atomically: true, encoding: .utf8)
+
+        let adapter = ClaudeCodeAdapter(claudeDir: dir, quotaCacheURL: dir.appendingPathComponent("missing.json"))
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let conv = try XCTUnwrap(res.projects.first?.conversations.first)
+        XCTAssertEqual(conv.telemetry?.limitTokens, 1_000_000)
+        XCTAssertLessThan(conv.telemetry?.usedPct ?? 100, 30.0)
+    }
+
+    func testClaudeCodeTasksAndTeamsMatchOnlyTargetSession() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let projDir = dir.appendingPathComponent("projects/-tmp-team-demo")
+        let taskDirA = dir.appendingPathComponent("tasks/cc-a")
+        let staleTeamDir = dir.appendingPathComponent("teams/orphan-team")
+        try FileManager.default.createDirectory(at: projDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: taskDirA, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: staleTeamDir, withIntermediateDirectories: true)
+
+        let sA = projDir.appendingPathComponent("cc-a.jsonl")
+        let sB = projDir.appendingPathComponent("cc-b.jsonl")
+        try #"{"type":"user","cwd":"/tmp/team-demo","message":{"role":"user","content":"Task A"}}"#.write(to: sA, atomically: true, encoding: .utf8)
+        try #"{"type":"user","cwd":"/tmp/team-demo","message":{"role":"user","content":"Task B"}}"#.write(to: sB, atomically: true, encoding: .utf8)
+
+        try #"{"id":"1","subject":"Run migration","status":"in_progress"}"#.write(to: taskDirA.appendingPathComponent("1.json"), atomically: true, encoding: .utf8)
+        // Team whose leadSessionId does not match any session must NOT attach to random rooms
+        try #"{"name":"orphan-team","leadSessionId":"cc-nonexistent","members":[{"name":"ghost","agentType":"reviewer"}]}"#.write(to: staleTeamDir.appendingPathComponent("config.json"), atomically: true, encoding: .utf8)
+
+        let adapter = ClaudeCodeAdapter(claudeDir: dir, quotaCacheURL: dir.appendingPathComponent("missing.json"))
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let convs = try XCTUnwrap(res.projects.first?.conversations)
+        let convA = try XCTUnwrap(convs.first { $0.nativeSessionId == "cc-a" })
+        let convB = try XCTUnwrap(convs.first { $0.nativeSessionId == "cc-b" })
+        XCTAssertEqual(convA.telemetry?.activeBgCount, 1)
+        XCTAssertEqual(convB.telemetry?.activeBgCount, 0)
+        XCTAssertFalse(convs.flatMap(\.workers).contains { $0.name == "ghost" })
+    }
+
+    func testCodexExcludesGuardianEdgesAndKeepsNewestFiveChildren() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let dbURL = dir.appendingPathComponent("state_5.sqlite")
+        var sql = """
+        CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+        INSERT INTO projects VALUES ('p1', 'codex-children');
+        CREATE TABLE threads (
+            id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, updated_at INTEGER NOT NULL,
+            source TEXT NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL, preview TEXT NOT NULL,
+            model TEXT, agent_nickname TEXT, is_pinned INTEGER DEFAULT 0, project_id TEXT,
+            tokens_used INTEGER DEFAULT 0, archived INTEGER DEFAULT 0
+        );
+        CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT PRIMARY KEY, status TEXT);
+        INSERT INTO threads VALUES ('t-main', '', \(now), 'vscode', '/tmp/codex-children', 'Main', '', 'codex', '', 0, 'p1', 0, 0);
+        INSERT INTO threads VALUES ('t-guard', '', \(now), '{"subagent":{"other":"guardian"}}', '/tmp/codex-children', 'Guard', '', 'codex', 'Guard', 0, 'p1', 0, 0);
+        INSERT INTO thread_spawn_edges VALUES ('t-main', 't-guard', 'open');
+        INSERT INTO thread_spawn_edges VALUES ('t-main', 't-missing', 'open');
+        """
+        for i in 1...7 {
+            sql += "\nINSERT INTO threads VALUES ('c\(i)', '', \(now - (100 - i * 10)), '{\"subagent\":{\"thread_spawn\":{\"parent_thread_id\":\"t-main\"}}}', '/tmp/codex-children', 'Child \(i)', '', 'codex', 'n\(i)', 0, 'p1', 0, 0);"
+            sql += "\nINSERT INTO thread_spawn_edges VALUES ('t-main', 'c\(i)', 'open');"
+        }
+        try execSQL(dbURL.path, sql)
+
+        let adapter = CodexAdapter(codexDir: dir)
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let conv = try XCTUnwrap(res.projects.first?.conversations.first)
+        let subNames = Set(conv.workers.filter { !$0.isMain }.map(\.name))
+        XCTAssertEqual(subNames.count, 5)
+        XCTAssertFalse(subNames.contains("Guard"))
+        XCTAssertFalse(subNames.contains("n1"))
+        XCTAssertFalse(subNames.contains("n2"))
+        XCTAssertTrue(subNames.contains("n7"))
+        XCTAssertTrue(subNames.contains("n3"))
+    }
+
+    func testWorkBuddyDoesNotDuplicateAutomationsAcrossSessions() throws {
+        let wbDir = try makeTempDir()
+        let cbDir = try makeTempDir()
+        defer {
+            try? FileManager.default.removeItem(at: wbDir)
+            try? FileManager.default.removeItem(at: cbDir)
+        }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let dbURL = wbDir.appendingPathComponent("workbuddy.db")
+        let sql = """
+        CREATE TABLE sessions (
+            id TEXT PRIMARY KEY, cwd TEXT, title TEXT, custom_title TEXT, status TEXT,
+            updated_at INTEGER, last_activity_at INTEGER, model TEXT, context_window INTEGER,
+            unread INTEGER, is_background_automation INTEGER, deleted_at INTEGER
+        );
+        CREATE TABLE session_usage (session_id TEXT PRIMARY KEY, used INTEGER, size INTEGER);
+        CREATE TABLE automations (id TEXT PRIMARY KEY, name TEXT, status TEXT, deleted_at INTEGER);
+        CREATE TABLE automation_runtime_state (automation_id TEXT PRIMARY KEY, running INTEGER, last_error TEXT);
+        INSERT INTO sessions VALUES ('s1', '/tmp/wb-dup', 'Auto 1', '', 'idle', \(now - 10), \(now - 10), 'wb', 200000, 0, 1, NULL);
+        INSERT INTO sessions VALUES ('s2', '/tmp/wb-dup', 'Auto 2', '', 'idle', \(now - 20), \(now - 20), 'wb', 200000, 0, 1, NULL);
+        INSERT INTO sessions VALUES ('s3', '/tmp/wb-dup', 'Auto 3', '', 'idle', \(now - 30), \(now - 30), 'wb', 200000, 0, 1, NULL);
+        INSERT INTO automations VALUES ('a1', 'Job 1', 'ACTIVE', NULL);
+        INSERT INTO automations VALUES ('a2', 'Job 2', 'ACTIVE', NULL);
+        INSERT INTO automation_runtime_state VALUES ('a1', 0, '');
+        INSERT INTO automation_runtime_state VALUES ('a2', 0, '');
+        """
+        try execSQL(dbURL.path, sql)
+
+        let adapter = WorkBuddyAdapter(workbuddyDir: wbDir, codebuddyDir: cbDir)
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let totalBg = res.projects.flatMap(\.conversations).reduce(0) { $0 + ($1.telemetry?.activeBgCount ?? 0) }
+        XCTAssertEqual(totalBg, 2)
+    }
+
+    func testSSHHostValidationRejectsLeadingDash() {
+        XCTAssertFalse(NativeDesktopProbe.isValidSSHHost("-oProxyCommand=id"))
+        XCTAssertFalse(NativeDesktopProbe.isValidSSHHost(" -v"))
+        XCTAssertFalse(NativeDesktopProbe.isValidSSHHost("host with space"))
+        XCTAssertFalse(NativeDesktopProbe.isValidSSHHost(""))
+        XCTAssertTrue(NativeDesktopProbe.isValidSSHHost("gpu-box"))
+        XCTAssertTrue(NativeDesktopProbe.isValidSSHHost("user@gpu.example.com"))
+    }
 }

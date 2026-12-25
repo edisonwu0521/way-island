@@ -92,7 +92,7 @@ struct SidebarInspectorView: View {
                     .frame(width: 20, height: 20)
                     .background(Color.orange.opacity(0.18))
                     .clipShape(Circle())
-                    .help("已固定")
+                    .help(L10n.t("已固定", "Pinned"))
             }
 
             if case .projectOverflow(let proj) = target {
@@ -113,7 +113,7 @@ struct SidebarInspectorView: View {
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help("关闭详情")
+                .help(L10n.t("关闭详情", "Close"))
             }
         }
     }
@@ -220,8 +220,8 @@ struct SidebarInspectorView: View {
                 }
 
                 if w.callingCodex {
-                    detailBlock(title: "✦ Codex 外部协同运行中", tint: Color(red: 0.45, green: 0.98, blue: 0.78)) {
-                        Text(w.codexTask.isEmpty ? "正在调用外部 Codex CLI 协同执行任务" : w.codexTask)
+                    detailBlock(title: L10n.t("✦ Codex 外部协同运行中", "✦ Codex Collaboration Active"), tint: Color(red: 0.45, green: 0.98, blue: 0.78)) {
+                        Text(w.codexTask.isEmpty ? L10n.t("正在调用外部 Codex CLI 协同执行任务", "Running external Codex CLI task") : w.codexTask)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.92))
                             .fixedSize(horizontal: false, vertical: true)
@@ -240,7 +240,7 @@ struct SidebarInspectorView: View {
                 let rawPost = (w.latestPost.isEmpty || w.latestPost == conv.title)
                     ? ((tel?.lastActivity?.isEmpty == false ? tel?.lastActivity : nil)
                         ?? (conv.preview.isEmpty || conv.preview == conv.title ? nil : conv.preview)
-                        ?? "当前工位待命中")
+                        ?? L10n.t("当前工位待命中", "Standing by"))
                     : w.latestPost
 
                 detailBlock(
@@ -296,7 +296,7 @@ struct SidebarInspectorView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if conv.isSwarm && !conv.goalTitle.isEmpty {
-                Text("团队目标：\(conv.goalTitle)")
+                Text(L10n.t("团队目标：\(conv.goalTitle)", "Goal: \(conv.goalTitle)"))
                     .font(.system(size: 10.5))
                     .foregroundStyle(.white.opacity(0.66))
                     .lineLimit(2)
@@ -337,7 +337,7 @@ struct SidebarInspectorView: View {
                 }
 
                 if !conv.workers.isEmpty {
-                    detailBlock(title: "在座成员 · \(conv.workers.count)人", tint: Color(red: 0.50, green: 0.86, blue: 0.99)) {
+                    detailBlock(title: L10n.t("在座成员 · \(conv.workers.count)人", "Members · \(conv.workers.count)"), tint: Color(red: 0.50, green: 0.86, blue: 0.99)) {
                         VStack(spacing: 6) {
                             ForEach(conv.workers.prefix(8)) { member in
                                 HStack(spacing: 7) {
@@ -372,7 +372,7 @@ struct SidebarInspectorView: View {
                     ? (conv.telemetry?.lastActivity ?? "")
                     : conv.preview
                 if !snippet.isEmpty {
-                    detailBlock(title: "最近动态摘要", tint: .white.opacity(0.68)) {
+                    detailBlock(title: L10n.t("最近动态摘要", "Recent Activity"), tint: .white.opacity(0.68)) {
                         Text(snippet)
                             .font(.system(size: 10.5))
                             .lineSpacing(2)
@@ -437,25 +437,25 @@ struct SidebarInspectorView: View {
 
         VStack(spacing: 9) {
             hwMeterRow(
-                title: "显卡算力占用",
-                value: d.online ? String(format: "%.1f%%", d.gpuUtilPct) : "离线",
+                title: L10n.t("显卡算力占用", "GPU Utilization"),
+                value: d.online ? String(format: "%.1f%%", d.gpuUtilPct) : L10n.t("离线", "Offline"),
                 pct: d.online ? d.gpuUtilPct / 100.0 : 0,
                 color: statusCol
             )
             hwMeterRow(
-                title: "独立显存 (VRAM)",
+                title: L10n.t("独立显存 (VRAM)", "VRAM"),
                 value: d.online ? String(format: "%.1f / %.0f GB", d.vramUsedGb, d.vramTotalGb) : String(format: "— / %.0f GB", d.vramTotalGb),
                 pct: d.online && d.vramTotalGb > 0 ? d.vramUsedGb / d.vramTotalGb : 0,
                 color: Color(red: 0.36, green: 0.84, blue: 0.99)
             )
             hwMeterRow(
-                title: "处理器 (CPU)",
-                value: d.online ? String(format: "%.1f%%", d.cpuUtilPct) : "离线",
+                title: L10n.t("处理器 (CPU)", "CPU"),
+                value: d.online ? String(format: "%.1f%%", d.cpuUtilPct) : L10n.t("离线", "Offline"),
                 pct: d.online ? d.cpuUtilPct / 100.0 : 0,
                 color: Color(red: 0.72, green: 0.74, blue: 0.99)
             )
             hwMeterRow(
-                title: "系统内存 (RAM)",
+                title: L10n.t("系统内存 (RAM)", "RAM"),
                 value: d.online ? String(format: "%.1f / %.1f GB", d.ramUsedGb, d.ramTotalGb) : String(format: "— / %.0f GB", d.ramTotalGb),
                 pct: d.online && d.ramTotalGb > 0 ? d.ramUsedGb / d.ramTotalGb : 0,
                 color: Color(red: 0.30, green: 0.90, blue: 0.62)
@@ -474,17 +474,17 @@ struct SidebarInspectorView: View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 8) {
                 detailBlock(
-                    title: "运行环境与负载",
+                    title: L10n.t("运行环境与负载", "Runtime & Load"),
                     trailing: d.updatedEpoch > 0 ? Formatters.relativeTime(from: d.updatedEpoch) : nil,
                     tint: .cyan
                 ) {
                     if !d.online {
-                        Text("目前无法连上「\(d.name)」，主机可能处于关机或休眠状态。")
+                        Text(L10n.t("目前无法连上「\(d.name)」，主机可能处于关机或休眠状态。", "Cannot reach \"\(d.name)\". Host may be offline or sleeping."))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.white.opacity(0.70))
                             .fixedSize(horizontal: false, vertical: true)
                     } else if d.activeProcesses.isEmpty {
-                        Text("当前无高负载训练或推理进程，显卡空闲待命中（通过 SSH 定时只读采集）。")
+                        Text(L10n.t("当前无高负载训练或推理进程，显卡空闲待命中（通过 SSH 定时只读采集）。", "No heavy compute processes detected. Read-only SSH polling."))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.white.opacity(0.75))
                             .fixedSize(horizontal: false, vertical: true)
@@ -509,7 +509,7 @@ struct SidebarInspectorView: View {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 10.5))
-                Text("立即探测台式机状态")
+                Text(L10n.t("立即探测台式机状态", "Probe Remote GPU Now"))
                     .font(.system(size: 11, weight: .semibold))
             }
             .frame(maxWidth: .infinity)
@@ -763,7 +763,7 @@ struct SidebarInspectorView: View {
             .shadow(color: .black.opacity(0.50), radius: 10, y: 4)
         }
         .buttonStyle(.plain)
-        .help("静默跳转到 Antigravity 桌面端对应对话")
+        .help(L10n.t("切换到对应工具并恢复该对话", "Jump to this session"))
     }
 
     private func floatingCheckInButton(target: (WorkerItem, ConversationItem, String)) -> some View {

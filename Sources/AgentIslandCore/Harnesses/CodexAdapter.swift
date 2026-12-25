@@ -192,6 +192,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         }
 
         var rawProjects: [RawHarnessProject] = []
+        var usedRolloutPaths = Set<String>()
         let limitPerProj = max(4, min(maxPerProject, 8))
 
         for (key, bucket) in buckets {
@@ -202,6 +203,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             var convs: [ConversationItem] = []
 
             for r in sorted.prefix(limitPerProj) {
+                if !r.rolloutPath.isEmpty { usedRolloutPaths.insert(r.rolloutPath) }
                 let tail = inspectRolloutTail(path: r.rolloutPath)
                 let effectiveUpdated = max(r.updatedAt, tail?.lastUpdatedEpoch ?? 0)
                 let mtimeFresh = (nowEpoch - effectiveUpdated) < 120
@@ -277,16 +279,23 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
                     )
                 ]
 
-                let childEdges = (childrenByParent[r.id] ?? []).prefix(5)
+                let childEdges = (childrenByParent[r.id] ?? [])
+                    .compactMap { edge -> (edge: (childId: String, status: String), row: ThreadRow)? in
+                        guard let cr = rowsById[edge.childId], !cr.source.contains("guardian") else { return nil }
+                        return (edge, cr)
+                    }
+                    .sorted { $0.row.updatedAt > $1.row.updatedAt }
+                    .prefix(5)
                 var hasActiveChild = false
-                for edge in childEdges {
-                    let childRow = rowsById[edge.childId]
-                    if let cr = childRow, cr.source.contains("guardian") { continue }
-                    let cTail = childRow.flatMap { inspectRolloutTail(path: $0.rolloutPath) }
-                    let cUpdated = max(childRow?.updatedAt ?? 0, cTail?.lastUpdatedEpoch ?? 0)
+                for item in childEdges {
+                    let edge = item.edge
+                    let childRow = item.row
+                    if !childRow.rolloutPath.isEmpty { usedRolloutPaths.insert(childRow.rolloutPath) }
+                    let cTail = inspectRolloutTail(path: childRow.rolloutPath)
+                    let cUpdated = max(childRow.updatedAt, cTail?.lastUpdatedEpoch ?? 0)
                     let cRunning = edge.status == "open" && (nowEpoch - cUpdated) < 180 && cTail?.lastEventType != "task_complete"
                     if cRunning { hasActiveChild = true }
-                    let cName = (childRow?.agentNickname.isEmpty == false ? childRow!.agentNickname : "sub-\(String(edge.childId.prefix(4)))")
+                    let cName = (!childRow.agentNickname.isEmpty ? childRow.agentNickname : "sub-\(String(edge.childId.prefix(4)))")
                     workers.append(WorkerItem(
                         id: "codex:\(r.id):\(edge.childId)",
                         conversationId: "codex:\(edge.childId)",
@@ -300,8 +309,8 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
                         actionPose: cRunning ? "coding" : (edge.status == "open" ? "waiting_bg" : "sleeping"),
                         mentionTarget: "",
                         stepCount: 0,
-                        assignedTask: HarnessTextHelpers.compactTitle(childRow?.title ?? cName, fallback: cName),
-                        latestPost: HarnessTextHelpers.compactTitle(cTail?.lastActivity ?? childRow?.preview ?? "分身线程", fallback: "分身线程", maxLen: 120),
+                        assignedTask: HarnessTextHelpers.compactTitle(childRow.title, fallback: cName),
+                        latestPost: HarnessTextHelpers.compactTitle(cTail?.lastActivity ?? childRow.preview, fallback: L10n.t("分身线程", "Subthread"), maxLen: 120),
                         latestPostEpoch: cUpdated,
                         hasRecentBubble: cRunning,
                         isMainConversation: false,
@@ -344,6 +353,16 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
 
+        lock.lock()
+        if !usedRolloutPaths.isEmpty {
+            rolloutCache = rolloutCache.filter { usedRolloutPaths.contains($0.key) }
+        }
+        if rolloutCache.count > 1000 {
+            let keep = rolloutCache.sorted { $0.value.lastUpdatedEpoch > $1.value.lastUpdatedEpoch }.prefix(1000)
+            rolloutCache = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+        }
+        lock.unlock()
+
         return HarnessCollectionResult(projects: rawProjects, error: nil)
     }
 
@@ -355,7 +374,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             appPaths: ["/Applications/Codex.app"],
             workspacePath: conversation.workspacePath ?? project.workspacePath,
             copyText: cmd,
-            toastMessage: "已复制 \(cmd)（可切到 Codex 终端继续）"
+            toastMessage: L10n.t("已复制 \(cmd)（可切到 Codex 终端继续）", "Copied \(cmd) (paste in Codex terminal to resume)")
         )
     }
 
@@ -465,9 +484,6 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         )
         lock.lock()
         rolloutCache[path] = info
-        if rolloutCache.count > 256 {
-            rolloutCache.removeAll()
-        }
         lock.unlock()
         return info
     }

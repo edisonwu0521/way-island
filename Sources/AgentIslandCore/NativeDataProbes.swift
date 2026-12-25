@@ -455,7 +455,7 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
             cpuUtilPct: 0.0,
             ramUsedGb: 0.0,
             ramTotalGb: cfg.ramTotalGb,
-            workloadLabel: "离线或休眠",
+            workloadLabel: L10n.t("离线或休眠", "Offline"),
             activeProcesses: [],
             updatedEpoch: epoch
         )
@@ -510,14 +510,24 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
         cb?(finalStatus)
     }
 
+    public static func isValidSSHHost(_ raw: String) -> Bool {
+        let host = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty, !host.hasPrefix("-") else { return false }
+        return !host.contains(where: { $0.isWhitespace })
+    }
+
     private func probeHost(cfg: RemoteGPUConfig) -> DesktopStatus {
         let nowEpoch = Int(Date().timeIntervalSince1970)
         let host = cfg.sshHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.isValidSSHHost(host) else {
+            return offlineStatus(cfg: cfg, epoch: nowEpoch)
+        }
         let (code, stdout) = NativeProbeHelpers.runProcessSync(
             executable: "/usr/bin/ssh",
             arguments: [
                 "-o", "BatchMode=yes",
                 "-o", "ConnectTimeout=8",
+                "--",
                 host,
                 "powershell -NoProfile -EncodedCommand \(encodedCommand)"
             ],
@@ -557,11 +567,11 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
 
         let label: String
         if gpuPct >= 60.0 {
-            label = "高负载运算中"
+            label = L10n.t("高负载运算中", "Heavy Load")
         } else if gpuPct >= 8.0 || vramGb >= 2.0 || procs.contains(where: { $0 != "WSL2 Container" }) {
-            label = "算力运行中"
+            label = L10n.t("算力运行中", "Active Compute")
         } else {
-            label = "在线待机中"
+            label = L10n.t("在线待机中", "Online Idle")
         }
 
         return DesktopStatus(

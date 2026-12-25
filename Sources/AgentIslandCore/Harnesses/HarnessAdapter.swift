@@ -227,13 +227,13 @@ public enum HarnessTextHelpers {
     public static func formatResetCountdown(epoch: Int?) -> String {
         guard let epoch, epoch > 0 else { return "" }
         let diff = epoch - Int(Date().timeIntervalSince1970)
-        if diff <= 0 { return "即将重置" }
+        if diff <= 0 { return L10n.t("即将重置", "Resets soon") }
         let days = diff / 86400
         let hours = (diff % 86400) / 3600
         let mins = (diff % 3600) / 60
-        if days > 0 { return "\(days)d\(hours)h 后重置" }
-        if hours > 0 { return "\(hours)h\(mins)m 后重置" }
-        return "\(max(1, mins))m 后重置"
+        if days > 0 { return L10n.t("\(days)d\(hours)h 后重置", "\(days)d \(hours)h") }
+        if hours > 0 { return L10n.t("\(hours)h\(mins)m 后重置", "\(hours)h \(mins)m") }
+        return L10n.t("\(max(1, mins))m 后重置", "\(max(1, mins))m")
     }
 
     public static func alertLevel(usedPct: Double) -> String {
