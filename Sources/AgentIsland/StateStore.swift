@@ -154,7 +154,7 @@ final class StateStore: ObservableObject {
     }
 
     var activeHarnessKinds: [HarnessKind] {
-        if isDemoMode { return HarnessKind.allCases }
+        if isDemoMode { return [.antigravity, .codex, .claudeCode, .workbuddy] }
         let active = harnessDetectionStatus.filter(\.active).map(\.kind)
         return active.isEmpty ? HarnessKind.allCases : active
     }

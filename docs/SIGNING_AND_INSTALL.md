@@ -42,6 +42,31 @@
    codesign --verify --strict /Applications/AgentIsland.app
    ```
 
+See above for Option 2 code signing.
+
+---
+
+## Option 3: Notarized `.dmg` Distribution (Hardened Runtime + Apple Notary)
+
+For distributing a zero-Gatekeeper-warning double-click installer (e.g., via Lemon Squeezy / Gumroad / direct download):
+
+1. In Xcode → `Settings → Accounts → Manage Certificates`, create a **Developer ID Application** certificate (do not commit it or your Team ID).
+2. Store an app-specific password in your local Keychain once:
+   ```bash
+   xcrun notarytool store-credentials agent-island-notary \
+     --apple-id "<your-apple-id>" \
+     --team-id "<TEAMID>" \
+     --password "<app-specific-password>"
+   ```
+3. Build, sign with hardened runtime, package as drag-to-Applications `.dmg`, notarize, and staple:
+   ```bash
+   export SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+   export NOTARY_PROFILE="agent-island-notary"
+   export VERSION="1.0.0"
+   ./Scripts/build_notarized_dmg.sh
+   ```
+   Output: `./build/AgentIsland-1.0.0-macos-arm64.dmg` (with SHA256 checksum printed at the end).
+
 ---
 
 ## Permissions

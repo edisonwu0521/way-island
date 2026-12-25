@@ -22,6 +22,7 @@ extension HarnessKind {
         case .codex:       return Color(red: 0.24, green: 0.90, blue: 0.60)
         case .claudeCode:  return Color(red: 0.96, green: 0.62, blue: 0.34)
         case .workbuddy:   return Color(red: 0.61, green: 0.55, blue: 1.0)
+        case .cursor:      return Color(red: 0.16, green: 0.84, blue: 0.94)
         }
     }
 
@@ -31,6 +32,7 @@ extension HarnessKind {
         case .codex:       return NSColor(calibratedRed: 0.24, green: 0.90, blue: 0.60, alpha: 1.0)
         case .claudeCode:  return NSColor(calibratedRed: 0.96, green: 0.62, blue: 0.34, alpha: 1.0)
         case .workbuddy:   return NSColor(calibratedRed: 0.61, green: 0.55, blue: 1.0, alpha: 1.0)
+        case .cursor:      return NSColor(calibratedRed: 0.16, green: 0.84, blue: 0.94, alpha: 1.0)
         }
     }
 }

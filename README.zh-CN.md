@@ -4,7 +4,7 @@
 
 **把你的 Mac 灵动岛，变成多 Agent 编码助手的实时像素指挥楼。**
 
-纯原生 Swift 打造，支持 **Antigravity (`agy`)**、**Codex**、**Claude Code (`cc`)**、**WorkBuddy / CodeBuddy** 单用或任意组合。
+纯原生 Swift 打造，支持 **Claude Code (`cc`)**、**Cursor (`cur`)**、**Codex**、**Antigravity (`agy`)**、**WorkBuddy / CodeBuddy** 单用或任意组合。
 
 [![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -46,18 +46,37 @@
 
 ---
 
-## 支持的四个工具（单用或任意组合）
+## 获取 Agent Island
+
+参考 Maccy 模式：**源码 100% 开源（MIT），免费自己编译**；如果你不想折腾 Xcode，也可以一键买断苹果公证版 `.dmg`（双击即开，零拦截）。
+
+| 对比 | **公证版 `.dmg`（\$9.9 买断）** | **源码自行编译（免费）** |
+| --- | :---: | :---: |
+| **安装体验** | 双击拖入应用程序（2 秒） | 需装 Xcode 命令行工具（约 1 分钟） |
+| **签名与公证** | Developer ID + 苹果公证 | 本机自动编译 |
+| **功能完整度** | 100% 一致 | 100% 一致（MIT） |
+
+- **[购买公证版 `.dmg`（\$9.9 一次性买断）](https://edisonwu0521.github.io/agent-island/#download)**
+- **免费一行源码安装：**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
+  ```
+
+---
+
+## 支持的五个工具（单用或任意组合）
 
 启动自动探测本机装了哪些工具，设置面板支持逐项切换 **「自动 / 开启 / 关闭」**。
 
 | 工具 | 角标 | 只读数据源 | 剩余额度 | 点击返回 |
 | --- | :---: | --- | --- | --- |
-| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` 与 `antigravity-cli/` | 自动执行 `agy usage --json` | 唤醒应用 + 可选侧边栏直达 |
-| **Codex** | `CDX` | `~/.codex/state_5.sqlite`（已过滤内部 `guardian` 记录）与 `sessions/` | 自动读取日志 `rate_limits` | 复制 `codex resume <id>` 并打开目录 |
 | **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`、`subagents/`、`teams/`、`tasks/` | 可选 `statusLine` 桥接（`5h`/`7d`） | 复制 `claude --resume <id>` 并打开目录 |
+| **Cursor (`cur`)** | `CUR` | `~/Library/Application Support/Cursor/User/`（仅主键只读查询） | 显示 `--`（本机暂无额度文件） | 唤醒 `Cursor.app` 并打开项目目录 |
+| **Codex** | `CDX` | `~/.codex/sqlite/state_5.sqlite` 或 `state_5.sqlite`（已过滤内部 `guardian` 记录）与 `sessions/` | 自动读取日志 `rate_limits` | 复制 `codex resume <id>` 并打开目录 |
+| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` 与 `antigravity-cli/` | 自动执行 `agy usage --json` | 唤醒应用 + 可选侧边栏直达 |
 | **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/`（兼容 `~/.codebuddy/`） | 显示 `--`（本机暂无额度文件） | 唤醒 `WorkBuddy.app` 或复制恢复命令 |
 
-> 同一个代码项目里的多工具会话会**自动合并到同一间办公室**，用 `AGY / CDX / CC / WB` 来源角标清晰区分；房间全员空闲时**自动关灯**。
+> 同一个代码项目里的多工具会话会**自动合并到同一间办公室**，用 `CC / CUR / CDX / AGY / WB` 来源角标清晰区分；房间全员空闲时**自动关灯**。
 
 ---
 

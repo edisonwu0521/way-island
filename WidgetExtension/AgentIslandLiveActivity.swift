@@ -356,6 +356,7 @@ struct AgentIslandLiveActivity: Widget {
         case "emerald": return Color(red: 0.24, green: 0.90, blue: 0.60)
         case "amber":   return Color(red: 0.96, green: 0.62, blue: 0.34)
         case "violet":  return Color(red: 0.61, green: 0.55, blue: 1.0)
+        case "cyan":    return Color(red: 0.16, green: 0.84, blue: 0.94)
         default:        return Color(red: 0.32, green: 0.72, blue: 1.0)
         }
     }

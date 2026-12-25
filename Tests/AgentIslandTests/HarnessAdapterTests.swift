@@ -446,4 +446,52 @@ final class HarnessAdapterTests: XCTestCase {
         try Data().write(to: envDB)
         XCTAssertEqual(CodexAdapter.resolveStateDB(codexDir: dir, env: ["CODEX_SQLITE_HOME": envDir.path]).path, envDB.path)
     }
+
+    func testCursorAdapterReadsWorkspaceAndGlobalComposerData() throws {
+        let userDir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: userDir) }
+
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let wsDir = userDir.appendingPathComponent("workspaceStorage/h1")
+        let globalDir = userDir.appendingPathComponent("globalStorage")
+        try FileManager.default.createDirectory(at: wsDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: globalDir, withIntermediateDirectories: true)
+
+        try #"{"folder":"file:///tmp/cursor-demo"}"#.write(to: wsDir.appendingPathComponent("workspace.json"), atomically: true, encoding: .utf8)
+
+        let composerPayload = """
+        {"allComposers":[
+          {"composerId":"cmp-active","name":"Refactor API","subtitle":"Editing handler","lastUpdatedAt":\(nowMs),"unifiedMode":"agent","isArchived":false},
+          {"composerId":"cmp-old","name":"Archived chat","subtitle":"","lastUpdatedAt":\(nowMs),"unifiedMode":"chat","isArchived":true}
+        ]}
+        """
+        let wsDB = wsDir.appendingPathComponent("state.vscdb")
+        try execSQL(wsDB.path, """
+            CREATE TABLE ItemTable (key TEXT PRIMARY KEY, value TEXT);
+            INSERT INTO ItemTable VALUES ('composer.composerData', '\(composerPayload)');
+            """)
+
+        let globalPayload = #"{"status":"running","modelConfig":{"modelName":"claude-sonnet-4.5"},"contextUsagePercent":42.5}"#
+        let globalDB = globalDir.appendingPathComponent("state.vscdb")
+        try execSQL(globalDB.path, """
+            CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value TEXT);
+            INSERT INTO cursorDiskKV VALUES ('composerData:cmp-active', '\(globalPayload)');
+            """)
+
+        let adapter = CursorAdapter(cursorUserDir: userDir)
+        XCTAssertTrue(adapter.isInstalled())
+        XCTAssertFalse(adapter.probeQuota(force: false).available)
+
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        XCTAssertNil(res.error)
+        XCTAssertEqual(res.projects.count, 1)
+        XCTAssertEqual(res.projects[0].name, "cursor-demo")
+        XCTAssertEqual(res.projects[0].conversations.count, 1)
+        let conv = res.projects[0].conversations[0]
+        XCTAssertEqual(conv.source, .cursor)
+        XCTAssertEqual(conv.title, "Refactor API")
+        XCTAssertTrue(conv.isRunning)
+        XCTAssertEqual(conv.telemetry?.model, "claude-sonnet-4.5")
+        XCTAssertEqual(conv.telemetry?.usedPct ?? 0, 42.5, accuracy: 0.1)
+    }
 }

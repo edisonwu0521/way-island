@@ -100,7 +100,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
             HarnessKind.antigravity.rawValue: .auto,
             HarnessKind.codex.rawValue: .auto,
             HarnessKind.claudeCode.rawValue: .auto,
-            HarnessKind.workbuddy.rawValue: .auto
+            HarnessKind.workbuddy.rawValue: .auto,
+            HarnessKind.cursor.rawValue: .auto
         ],
         scanCodeBuddyCLI: Bool = true,
         aiSecretaryEnabled: Bool = false,
@@ -130,7 +131,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
             HarnessKind.antigravity.rawValue: .auto,
             HarnessKind.codex.rawValue: .auto,
             HarnessKind.claudeCode.rawValue: .auto,
-            HarnessKind.workbuddy.rawValue: .auto
+            HarnessKind.workbuddy.rawValue: .auto,
+            HarnessKind.cursor.rawValue: .auto
         ]
         self.scanCodeBuddyCLI = try c.decodeIfPresent(Bool.self, forKey: .scanCodeBuddyCLI) ?? true
         self.aiSecretaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiSecretaryEnabled) ?? false

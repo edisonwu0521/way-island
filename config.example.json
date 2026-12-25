@@ -5,7 +5,8 @@
     "antigravity": "auto",
     "codex": "auto",
     "claude_code": "auto",
-    "workbuddy": "auto"
+    "workbuddy": "auto",
+    "cursor": "auto"
   },
   "scanCodeBuddyCLI": true,
   "aiSecretaryEnabled": false,

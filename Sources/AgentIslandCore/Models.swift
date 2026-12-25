@@ -5,6 +5,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
     case codex
     case claudeCode = "claude_code"
     case workbuddy
+    case cursor
 
     public var id: String { rawValue }
 
@@ -14,6 +15,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
         case .codex: return "CDX"
         case .claudeCode: return "CC"
         case .workbuddy: return "WB"
+        case .cursor: return "CUR"
         }
     }
 
@@ -23,6 +25,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
         case .codex: return "Codex"
         case .claudeCode: return "Claude Code"
         case .workbuddy: return "WorkBuddy"
+        case .cursor: return "Cursor"
         }
     }
 
@@ -32,6 +35,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
         case .codex: return "emerald"
         case .claudeCode: return "amber"
         case .workbuddy: return "violet"
+        case .cursor: return "cyan"
         }
     }
 
@@ -41,6 +45,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
         case .codex: return "C"
         case .claudeCode: return "L"
         case .workbuddy: return "W"
+        case .cursor: return "U"
         }
     }
 
@@ -50,6 +55,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
         case .codex: return "green"
         case .claudeCode: return "amber"
         case .workbuddy: return "purple"
+        case .cursor: return "cyan"
         }
     }
 
@@ -61,6 +67,7 @@ public enum HarnessKind: String, Codable, CaseIterable, Identifiable, Hashable, 
         case "cdx", "codex": return .codex
         case "cc", "claude", "claudecode", "claude-code": return .claudeCode
         case "wb", "workbuddy", "codebuddy": return .workbuddy
+        case "cur", "cursor": return .cursor
         default: return .antigravity
         }
     }

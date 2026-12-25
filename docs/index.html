@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Island — Native macOS Dynamic Island & Pixel HQ for AI Agents</title>
+  <meta name="description" content="Turn your Mac's notch into a ~6 MB native Swift Dynamic Island & Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity & WorkBuddy. 0% idle CPU, 100% read-only." />
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #121726;
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f3f6fc;
+      --muted: #98a4be;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: radial-gradient(1200px 600px at 50% -10%, rgba(56, 189, 248, 0.14), transparent), var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 72px; }
+    nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 52px; }
+    .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 12px var(--emerald); }
+    .lang-btn {
+      background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .hero { text-align: center; margin-bottom: 36px; }
+    .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted);
+    }
+    h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 16px; }
+    .sub { font-size: 17px; color: var(--muted); max-width: 680px; margin: 0 auto 28px; }
+    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 12px;
+      font-size: 15px; font-weight: 650; text-decoration: none; transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-primary { background: linear-gradient(135deg, #38bdf8, #34d399); color: #071019; }
+    .btn-secondary { background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--border); }
+    .fine { font-size: 12.5px; color: var(--muted); }
+    .visuals { display: grid; gap: 18px; margin: 36px 0 56px; }
+    .visuals img { width: 100%; border-radius: 18px; border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0,0,0,0.45); display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 56px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    .card h3 { font-size: 15px; margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: var(--muted); }
+    .pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 18px; }
+    .tier {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 26px;
+    }
+    .tier.featured { border-color: rgba(56, 189, 248, 0.5); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25); }
+    .price { font-size: 32px; font-weight: 800; margin: 8px 0 12px; letter-spacing: -0.02em; }
+    .tier ul { list-style: none; margin: 14px 0 22px; display: grid; gap: 8px; font-size: 14px; color: #d5dceb; }
+    .tier li::before { content: "✓ "; color: var(--emerald); font-weight: 700; }
+    pre {
+      background: #07090f; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 12px; overflow-x: auto; color: #a5e3ff; margin-top: 10px;
+    }
+    h2 { text-align: center; font-size: 28px; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .section-sub { text-align: center; color: var(--muted); font-size: 14.5px; margin-bottom: 24px; }
+    footer { text-align: center; margin-top: 64px; font-size: 13px; color: var(--muted); }
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="brand"><span class="dot"></span> Agent Island</div>
+      <button class="lang-btn" id="langBtn" type="button">中文</button>
+    </nav>
+
+    <section class="hero">
+      <div class="badges">
+        <span class="badge" data-en="~6 MB Native Swift" data-zh="约 6 MB 纯原生 Swift">~6 MB Native Swift</span>
+        <span class="badge" data-en="0% Idle CPU" data-zh="静默近 0% CPU">0% Idle CPU</span>
+        <span class="badge" data-en="100% Read-Only" data-zh="100% 只读访问">100% Read-Only</span>
+        <span class="badge" data-en="macOS 15–26 & 27.3+" data-zh="兼容 macOS 15–26 及 27.3+">macOS 15–26 &amp; 27.3+</span>
+      </div>
+      <h1 data-en="Turn your Mac's notch into a live mission control for AI agents."
+          data-zh="把 Mac 刘海变成 AI 编码助手的实时像素指挥楼。">
+        Turn your Mac's notch into a live mission control for AI agents.
+      </h1>
+      <p class="sub"
+         data-en="Monitor parallel Claude Code, Cursor, Codex, Antigravity & WorkBuddy sessions in one lightweight Pixel HQ. See who's running, who needs your reply, and how much quota is left."
+         data-zh="在一个轻量像素办公室里同时盯住 Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy。谁还在跑、谁在等你拍板、额度还剩多少，一眼看清。">
+        Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions in one lightweight Pixel HQ. See who's running, who needs your reply, and how much quota is left.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" id="buyBtnTop" href="#download"
+           data-en="Download Notarized .dmg — $9.9"
+           data-zh="购买苹果公证版 .dmg — $9.9">Download Notarized .dmg — $9.9</a>
+        <a class="btn btn-secondary" href="https://github.com/edisonwu0521/agent-island" target="_blank" rel="noopener"
+           data-en="Free Open Source on GitHub"
+           data-zh="GitHub 开源免费编译">Free Open Source on GitHub</a>
+      </div>
+      <p class="fine"
+         data-en="One-time purchase · No subscription · Developer ID signed & Apple notarized · MIT source always free"
+         data-zh="一次买断 · 无订阅费 · Developer ID 签名与苹果公证 · MIT 源码永久免费">
+        One-time purchase · No subscription · Developer ID signed &amp; Apple notarized · MIT source always free
+      </p>
+    </section>
+
+    <section class="visuals">
+      <img src="./assets/island-showcase.png" alt="Agent Island macOS Dynamic Island 4 States" />
+      <img id="demoGif" src="./assets/demo-en.gif" alt="Agent Island Pixel HQ Demo" />
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3 data-en="5 Tools, 1 Building" data-zh="五工具合一栋楼">5 Tools, 1 Building</h3>
+        <p data-en="Claude Code, Cursor, Codex, Antigravity & WorkBuddy sessions sharing the same repo automatically merge into one room."
+           data-zh="Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy 同项目会话自动合并进同一间办公室。">
+          Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions sharing the same repo automatically merge into one room.
+        </p>
+      </div>
+      <div class="card">
+        <h3 data-en="Zero Bloat" data-zh="零臃肿依赖">Zero Bloat</h3>
+        <p data-en="100% native SwiftUI + SpriteKit (~6 MB). No Electron, no Python runtime, no background server."
+           data-zh="纯原生 SwiftUI + SpriteKit（约 6 MB），无 Electron、无 Python、无后台常驻服务。">
+          100% native SwiftUI + SpriteKit (~6 MB). No Electron, no Python runtime, no background server.
+        </p>
+      </div>
+      <div class="card">
+        <h3 data-en="Local & Read-Only" data-zh="纯本地只读">Local &amp; Read-Only</h3>
+        <p data-en="Reads local SQLite & JSONL strictly read-only. Never modifies your tools or phones home. Optional AI & SSH GPU off by default."
+           data-zh="严格只读本地数据库与日志，绝不修改任何文件。可选 AI 秘书与远程 GPU 默认关闭。">
+          Reads local SQLite &amp; JSONL strictly read-only. Never modifies your tools or phones home. Optional AI &amp; SSH GPU off by default.
+        </p>
+      </div>
+      <div class="card">
+        <h3 data-en="Lights Off When Idle" data-zh="全员空闲自动关灯">Lights Off When Idle</h3>
+        <p data-en="Flip one switch to drop into pure quota-ring mode and release the Pixel HQ window completely."
+           data-zh="一键关闭看台切入纯额度环模式，彻底释放二级窗口与后台采集。">
+          Flip one switch to drop into pure quota-ring mode and release the Pixel HQ window completely.
+        </p>
+      </div>
+    </section>
+
+    <section id="download">
+      <h2 data-en="Choose how to install" data-zh="选择你的安装方式">Choose how to install</h2>
+      <p class="section-sub"
+         data-en="Both versions share 100% identical features and MIT-licensed source code."
+         data-zh="两个版本功能 100% 完全一致，代码全部 MIT 开源。">
+        Both versions share 100% identical features and MIT-licensed source code.
+      </p>
+      <div class="pricing">
+        <div class="tier featured">
+          <strong data-en="Notarized Convenience Build" data-zh="苹果公证一键安装包">Notarized Convenience Build</strong>
+          <div class="price">$9.9 <span style="font-size:14px;font-weight:500;color:var(--muted)" data-en="one-time" data-zh="一次买断">one-time</span></div>
+          <ul>
+            <li data-en="Double-click .dmg — zero Xcode required" data-zh="双击 .dmg 拖入即用，免装 Xcode">Double-click .dmg — zero Xcode required</li>
+            <li data-en="Developer ID signed & Apple notarized" data-zh="Developer ID 硬化签名 + 苹果公证零拦截">Developer ID signed &amp; Apple notarized</li>
+            <li data-en="Works on macOS 15–26 (notch pill) & 27.3+ (island)" data-zh="兼容 macOS 15–26 胶囊与 27.3+ 灵动岛">Works on macOS 15–26 (notch pill) &amp; 27.3+ (island)</li>
+            <li data-en="Directly supports new harness adapters" data-zh="直接支持作者持续更新与新工具适配">Directly supports new harness adapters</li>
+          </ul>
+          <a class="btn btn-primary" id="buyBtnCard" style="width:100%;justify-content:center" href="https://github.com/edisonwu0521/agent-island/releases"
+             data-en="Get Notarized .dmg — $9.9"
+             data-zh="立即获取公证版 — $9.9">Get Notarized .dmg — $9.9</a>
+        </div>
+
+        <div class="tier">
+          <strong data-en="Build From Source" data-zh="开源源码免费编译">Build From Source</strong>
+          <div class="price">$0 <span style="font-size:14px;font-weight:500;color:var(--muted)">MIT</span></div>
+          <ul>
+            <li data-en="Full source code on GitHub" data-zh="GitHub 公开全部源码，透明可审计">Full source code on GitHub</li>
+            <li data-en="Identical features, zero telemetry" data-zh="功能完全相同，零遥测零限制">Identical features, zero telemetry</li>
+            <li data-en="Includes 100% synthetic 6-room demo" data-zh="内置纯假数据 6 房间演示样板楼">Includes 100% synthetic 6-room demo</li>
+            <li data-en="Requires Xcode Command Line Tools" data-zh="需要本机安装 Xcode 命令行工具">Requires Xcode Command Line Tools</li>
+          </ul>
+          <pre>curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span data-en="MIT Licensed · Made natively in Swift · " data-zh="MIT 开源协议 · 纯原生 Swift 构建 · ">MIT Licensed · Made natively in Swift · </span>
+      <a href="https://github.com/edisonwu0521/agent-island">GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    // Replace with your live Lemon Squeezy / Gumroad / Creem checkout URL before launch.
+    const CHECKOUT_URL = "";
+
+    const langBtn = document.getElementById("langBtn");
+    const demoGif = document.getElementById("demoGif");
+    let lang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+
+    if (CHECKOUT_URL) {
+      document.getElementById("buyBtnTop").href = CHECKOUT_URL;
+      document.getElementById("buyBtnCard").href = CHECKOUT_URL;
+    }
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      langBtn.textContent = lang === "en" ? "中文" : "EN";
+      demoGif.src = lang === "en" ? "./assets/demo-en.gif" : "./assets/demo-zh.gif";
+      document.querySelectorAll("[data-en]").forEach((el) => {
+        el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+      });
+    }
+    langBtn.addEventListener("click", () => {
+      lang = lang === "en" ? "zh" : "en";
+      applyLang();
+    });
+    applyLang();
+  </script>
+</body>
+</html>

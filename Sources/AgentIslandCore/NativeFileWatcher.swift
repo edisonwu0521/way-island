@@ -143,6 +143,7 @@ public final class NativeFileWatcher {
                 || path.contains("state_5.sqlite")
                 || path.contains("goals_1.sqlite")
                 || path.contains("workbuddy.db")
+                || path.contains("state.vscdb")
                 || path.contains("/.codex/sessions/")
                 || path.contains("/.claude/projects/")
                 || path.contains("/.claude/teams/")

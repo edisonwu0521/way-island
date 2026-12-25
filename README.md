@@ -4,7 +4,7 @@
 
 **Turn your Mac's notch into a live mission control for AI coding agents.**
 
-Native Swift macOS Dynamic Island & Pixel Office HQ for **Claude Code (`cc`)**, **Codex**, **Antigravity (`agy`)**, and **WorkBuddy / CodeBuddy**.
+Native Swift macOS Dynamic Island & Pixel Office HQ for **Claude Code (`cc`)**, **Cursor (`cur`)**, **Codex**, **Antigravity (`agy`)**, and **WorkBuddy / CodeBuddy**.
 
 [![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -53,18 +53,38 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 
 ---
 
-## Supported Harnesses (Pick Any 1 to 4)
+## Get Agent Island
 
-Use one tool or all four together. Agent Island auto-detects what's installed on launch, and every harness can be toggled `Auto / On / Off` in Settings.
+Like [Maccy](https://maccy.app/), **Agent Island is 100% open source (MIT) and free to build yourself**. If you prefer a ready-to-run, Apple-notarized download with zero Xcode setup, grab the one-time convenience build.
+
+| | **Notarized `.dmg` — \$9.9** | **Build From Source — Free** |
+| --- | :---: | :---: |
+| **Setup** | Double-click install (2 seconds) | Requires Xcode CLT (~1 min build) |
+| **Code Signing** | Developer ID + Apple Notarized | Local build on your Mac |
+| **Features** | 100% identical | 100% identical (MIT) |
+| **Supports development** | Yes — funds new adapters | Star & PRs welcome |
+
+- **[Download Notarized `.dmg` (\$9.9 one-time)](https://edisonwu0521.github.io/agent-island/#download)**
+- **Free 1-line source install:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
+  ```
+
+---
+
+## Supported Harnesses (Pick Any 1 to 5)
+
+Use one tool or all five together. Agent Island auto-detects what's installed on launch, and every harness can be toggled `Auto / On / Off` in Settings.
 
 | Harness | Badge | Read-Only Data Sources | Quota Monitoring | Return Action |
 | --- | :---: | --- | --- | --- |
 | **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`, `subagents/`, `teams/`, `tasks/` | Optional `statusLine` bridge (`5h`/`7d`) | Copies `claude --resume <id>` + opens dir |
+| **Cursor (`cur`)** | `CUR` | `~/Library/Application Support/Cursor/User/` (indexed PK reads only) | `--` (no local quota file yet) | Activates `Cursor.app` + opens workspace |
 | **Codex** | `CDX` | `~/.codex/sqlite/state_5.sqlite` or `state_5.sqlite` (internal `guardian` filtered) + `sessions/` | Auto from rollout `rate_limits` | Copies `codex resume <id>` + opens dir |
 | **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` & `antigravity-cli/` | Auto via `agy usage --json` | Activates app + optional AX jump |
 | **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/` (+ `~/.codebuddy/` CLI) | `--` (no local quota file yet) | Activates `WorkBuddy.app` or CLI resume |
 
-> **Note:** Same-workspace sessions across different harnesses automatically merge into **one shared room**, color-coded by `AGY / CDX / CC / WB` badges. Rooms where every worker is idle **turn their lights off automatically**.
+> **Note:** Same-workspace sessions across different harnesses automatically merge into **one shared room**, color-coded by `CC / CUR / CDX / AGY / WB` badges. Rooms where every worker is idle **turn their lights off automatically**.
 
 ---
 
@@ -72,11 +92,12 @@ Use one tool or all four together. Agent Island auto-detects what's installed on
 
 ```mermaid
 flowchart LR
-    A["AntigravityAdapter\n(SQLite + CLI)"] --> C["MultiHarnessStateCollector\n(Read-only · Workspace Merger)"]
+    D["ClaudeCodeAdapter\n(projects + subagents + teams)"] --> C["MultiHarnessStateCollector\n(Read-only · Workspace Merger)"]
+    F1["CursorAdapter\n(workspace + indexed PK lookups)"] --> C
     B["CodexAdapter\n(state_5.sqlite + JSONL)"] --> C
-    D["ClaudeCodeAdapter\n(projects + subagents + teams)"] --> C
+    A["AntigravityAdapter\n(SQLite + CLI)"] --> C
     E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
-    C --> F["Level-1 Dynamic Island\n(1–4 Dynamic Quota Rings + Office Toggle)"]
+    C --> F["Level-1 Dynamic Island\n(Dynamic Quota Rings + Office Toggle)"]
     C --> G["Level-2 Pixel HQ\n(SpriteKit + Bilingual Inspector + Local Secretary)"]
 ```
 
@@ -142,7 +163,7 @@ The script stores **only** `{five_hour, seven_day, model}` in `~/Library/Caches/
 
 - **Claude Code real-world feedback wanted:** Our adapter is covered by synthetic unit tests and the bridge CI check; real-world edge-case PRs and reports from daily Claude Code users are very welcome.
 - **WorkBuddy quota:** WorkBuddy currently does not persist remaining quota percentages on disk, so its ring honestly displays `--`.
-- **Planned community adapters:** Cursor, OpenCode, Gemini CLI, Cline, Windsurf, and Aider — each takes a single focused Swift adapter! See **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**.
+- **Planned community adapters:** OpenCode, Gemini CLI, Cline, Windsurf, and Aider — each takes a single focused Swift adapter! See **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**.
 
 ## Contributing & License
 

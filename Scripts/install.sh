@@ -10,7 +10,7 @@ set -euo pipefail
 #   curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash -s -- --no-launch
 
 REPO_URL="${AGENT_ISLAND_REPO_URL:-https://github.com/edisonwu0521/agent-island.git}"
-REF="${AGENT_ISLAND_REF:-main}"
+REF="${AGENT_ISLAND_REF:-v1.0.0}"
 LAUNCH_APP=true
 
 for arg in "$@"; do
@@ -44,7 +44,10 @@ TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/agent-island-install.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "[1/3] Cloning Agent Island (${REF})..."
-git clone --depth 1 --branch "$REF" "$REPO_URL" "$TMP_DIR/repo"
+if ! git clone --depth 1 --branch "$REF" "$REPO_URL" "$TMP_DIR/repo" 2>/dev/null; then
+  echo "Tag ${REF} not found, falling back to main..."
+  git clone --depth 1 --branch main "$REPO_URL" "$TMP_DIR/repo"
+fi
 
 echo "[2/3] Building & installing /Applications/AgentIsland.app..."
 cd "$TMP_DIR/repo"

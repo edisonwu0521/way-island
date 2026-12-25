@@ -32,7 +32,8 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             AntigravityAdapter(),
             CodexAdapter(),
             ClaudeCodeAdapter(),
-            WorkBuddyAdapter()
+            WorkBuddyAdapter(),
+            CursorAdapter()
         ]
         if let disk = loadQuotaCache(maxAgeSec: 12 * 3600) {
             self.lastQuotaSummary = disk
