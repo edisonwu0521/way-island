@@ -1,0 +1,1120 @@
+import AgentIslandCore
+import AppKit
+import CoreGraphics
+import CryptoKit
+import Foundation
+import SwiftUI
+
+struct DecisionInsight: Codable, Equatable {
+    let convId: String
+    let inputHash: String
+    let category: String   // "decision" | "error" | "done"
+    let summary: String
+    let quickReplies: [String]
+    let updatedEpoch: Int
+}
+
+struct WelcomeBriefing: Codable, Equatable {
+    let awayMinutes: Int
+    let headline: String
+    let bullets: [String]
+    let generatedEpoch: Int
+}
+
+struct AnomalyAlert: Identifiable, Codable, Equatable {
+    let id: String
+    let projectId: String?
+    let projectName: String
+    let conversationId: String?
+    let title: String
+    let diagnosis: String
+    let detectedEpoch: Int
+}
+
+struct SecretaryChatTurn: Identifiable, Equatable {
+    let id: UUID
+    let isUser: Bool
+    let text: String
+    let timestamp: Date
+}
+
+struct WorkerCheckInReport: Codable, Equatable {
+    let workerId: String
+    let bubbleReply: String
+    let roleSummary: String
+    let progressDetail: String
+    let updatedEpoch: Int
+}
+
+struct CheckInReplyEvent: Equatable {
+    let nonce: Int
+    let workerId: String
+    let bubbleText: String
+}
+
+@MainActor
+final class FlashLiteSecretaryService: ObservableObject {
+    @Published var isEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(isEnabled, forKey: Self.enabledDefaultsKey)
+            if !isEnabled {
+                theaterBubbles = [:]
+            }
+        }
+    }
+    @Published var privacyExcludePersonal: Bool {
+        didSet {
+            UserDefaults.standard.set(privacyExcludePersonal, forKey: Self.privacyDefaultsKey)
+        }
+    }
+
+    @Published var decisionInsights: [String: DecisionInsight] = [:]
+    @Published var welcomeBriefing: WelcomeBriefing? = nil
+    @Published var anomalyAlerts: [String: AnomalyAlert] = [:]
+    @Published var theaterBubbles: [String: String] = [:]
+    @Published var chatTurns: [SecretaryChatTurn] = []
+    @Published var isChatLoading: Bool = false
+    @Published var isTourLoading: Bool = false
+    @Published var usageSummary: FlashLiteUsageSummary
+    @Published var workerCheckIns: [String: WorkerCheckInReport] = [:]
+    @Published var activeCheckInWorkerId: String? = nil
+    @Published var latestCheckInReplyEvent: CheckInReplyEvent? = nil
+
+    private static let enabledDefaultsKey = "flashLite.enabled"
+    private static let privacyDefaultsKey = "flashLite.privacyExcludePersonal"
+
+    private let client = GeminiFlashLiteClient()
+    private let cacheURL: URL
+
+    private var sleepObserver: NSObjectProtocol?
+    private var lockObserver: NSObjectProtocol?
+    private var wakeObserver: NSObjectProtocol?
+    private var unlockObserver: NSObjectProtocol?
+
+    private var awayStartedAt: Date?
+    private var awayBaselineCounts: [String: (running: Int, unread: Int, steps: Int)] = [:]
+    private var lastSnapshot: IslandSnapshot?
+    private var isOfficeModeEnabled: Bool = true
+
+    // In-flight & throttling guards
+    private var isDecisionInFlight = false
+    private var inFlightDecisionHashes: [String: String] = [:]
+    private var isTheaterInFlight = false
+    private var lastTheaterAt: Date = .distantPast
+    private var lastTheaterWorkerSignature: String = ""
+    private var isWelcomeInFlight = false
+    private var lastWelcomeAt: Date = .distantPast
+
+    // Sentinel tracking
+    private var runningSince: [String: Date] = [:]
+    private var stepBaseline: [String: (steps: Int, updatedAt: Date)] = [:]
+    private var desktopIdleVramSince: Date? = nil
+    private var lastSentinelCheckedAt: [String: Date] = [:]
+    private var isSentinelInFlight = false
+    private var dismissedAlertKeys: [String: Date] = [:]
+    private var checkInNonce: Int = 0
+
+    init() {
+        let defs = UserDefaults.standard
+        if defs.object(forKey: Self.enabledDefaultsKey) == nil {
+            defs.set(AppConfig.shared.aiSecretaryEnabled, forKey: Self.enabledDefaultsKey)
+        }
+        if defs.object(forKey: Self.privacyDefaultsKey) == nil {
+            defs.set(true, forKey: Self.privacyDefaultsKey)
+        }
+        self.isEnabled = defs.bool(forKey: Self.enabledDefaultsKey)
+        self.privacyExcludePersonal = defs.bool(forKey: Self.privacyDefaultsKey)
+
+        let dir = AppConstants.cacheDir
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        self.cacheURL = dir.appendingPathComponent("flash_lite_cache.json")
+        self.usageSummary = client.currentSummary()
+
+        loadDiskCache()
+        registerAwayObservers()
+    }
+
+    deinit {
+        if let sleepObserver { NSWorkspace.shared.notificationCenter.removeObserver(sleepObserver) }
+        if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        if let lockObserver { DistributedNotificationCenter.default().removeObserver(lockObserver) }
+        if let unlockObserver { DistributedNotificationCenter.default().removeObserver(unlockObserver) }
+    }
+
+    var isReadyAndActive: Bool {
+        isOfficeModeEnabled && isEnabled && usageSummary.hasKey && !usageSummary.fuseTripped
+    }
+
+    func setOfficeModeEnabled(_ enabled: Bool) {
+        isOfficeModeEnabled = enabled
+        if !enabled {
+            awayStartedAt = nil
+            awayBaselineCounts.removeAll()
+            lastSnapshot = nil
+            isTourLoading = false
+        }
+    }
+
+    func refreshUsageSummary() {
+        usageSummary = client.currentSummary()
+    }
+
+    func saveCustomApiKey(_ key: String) {
+        client.saveApiKey(key)
+        refreshUsageSummary()
+    }
+
+    // MARK: - Main Event Entrypoints
+
+    func ingest(snapshot: IslandSnapshot, isHUDExpanded: Bool) {
+        self.lastSnapshot = snapshot
+        refreshUsageSummary()
+
+        guard isReadyAndActive else { return }
+
+        processDecisionInsightsIfNeeded(snapshot: snapshot)
+        processAnomalySentinelIfNeeded(snapshot: snapshot)
+        if isHUDExpanded {
+            processTheaterBubblesIfNeeded(snapshot: snapshot)
+        }
+    }
+
+    func setHUDExpanded(_ expanded: Bool, snapshot: IslandSnapshot?) {
+        guard expanded, let snapshot else { return }
+        self.lastSnapshot = snapshot
+        refreshUsageSummary()
+        guard isReadyAndActive else { return }
+
+        // Auto check idle >= 30 min on HID event idle or pending away state
+        let hidIdleSec = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
+        let keyIdleSec = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+        let minIdle = min(hidIdleSec, keyIdleSec)
+        if let started = awayStartedAt {
+            let awayMin = Int(Date().timeIntervalSince(started) / 60.0)
+            awayStartedAt = nil
+            if awayMin >= 20 {
+                triggerWelcomeBackBriefing(awayMinutes: awayMin, snapshot: snapshot)
+            }
+        } else if minIdle >= 1800 && Date().timeIntervalSince(lastWelcomeAt) >= 1800 {
+            triggerWelcomeBackBriefing(awayMinutes: Int(minIdle / 60), snapshot: snapshot)
+        }
+
+        processTheaterBubblesIfNeeded(snapshot: snapshot)
+    }
+
+    func dismissWelcomeBriefing() {
+        welcomeBriefing = nil
+    }
+
+    func dismissAnomalyAlert(id: String) {
+        anomalyAlerts.removeValue(forKey: id)
+        dismissedAlertKeys[id] = Date()
+    }
+
+    func clearChat() {
+        chatTurns.removeAll()
+    }
+
+    // MARK: - 1. 拍板翻译官 (Decision & Unread Translator)
+
+    private func processDecisionInsightsIfNeeded(snapshot: IslandSnapshot) {
+        guard !isDecisionInFlight else { return }
+
+        struct Candidate {
+            let convId: String
+            let projectName: String
+            let title: String
+            let rawText: String
+            let isWaitingInput: Bool
+            let waitingReason: String
+            let hash: String
+        }
+
+        var candidates: [Candidate] = []
+        for p in snapshot.projects {
+            if PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: privacyExcludePersonal) {
+                continue
+            }
+            for c in p.conversations where (c.isUnread || c.isWaitingInput) {
+                let latestPost = c.workers.first(where: { $0.isMain })?.latestPost ?? c.workers.first?.latestPost ?? ""
+                let telAct = c.telemetry?.lastActivity ?? ""
+                let rawBody = [c.waitingInputReason, telAct, latestPost, c.preview]
+                    .first(where: { !$0.isEmpty && $0 != c.title }) ?? c.preview
+                let sigSource = "\(c.title)|\(c.isWaitingInput)|\(c.waitingInputReason)|\(rawBody)"
+                let hash = shortHash(sigSource)
+
+                if decisionInsights[c.id]?.inputHash == hash { continue }
+                if inFlightDecisionHashes[c.id] == hash { continue }
+
+                candidates.append(Candidate(
+                    convId: c.id,
+                    projectName: PrivacyRedactor.sanitize(p.name, maxChars: 40),
+                    title: PrivacyRedactor.sanitize(c.title, maxChars: 60),
+                    rawText: PrivacyRedactor.sanitize(rawBody, maxChars: 280),
+                    isWaitingInput: c.isWaitingInput,
+                    waitingReason: PrivacyRedactor.sanitize(c.waitingInputReason, maxChars: 80),
+                    hash: hash
+                ))
+                if candidates.count >= 4 { break }
+            }
+            if candidates.count >= 4 { break }
+        }
+
+        guard !candidates.isEmpty else { return }
+
+        isDecisionInFlight = true
+        for cand in candidates {
+            inFlightDecisionHashes[cand.convId] = cand.hash
+        }
+
+        let payloadRows: [[String: Any]] = candidates.map { c in
+            [
+                "convId": c.convId,
+                "project": c.projectName,
+                "title": c.title,
+                "waitingInput": c.isWaitingInput,
+                "waitingReason": c.waitingReason,
+                "latestText": c.rawText
+            ]
+        }
+        guard let payloadData = try? JSONSerialization.data(withJSONObject: payloadRows),
+              let payloadJson = String(data: payloadData, encoding: .utf8) else {
+            isDecisionInFlight = false
+            inFlightDecisionHashes.removeAll()
+            return
+        }
+
+        let sysPrompt = """
+        你是 Agent HQ 巡楼秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
+        必须严格输出 JSON 对象：{"items":[{"convId":"...","category":"decision|error|done","summary":"不超过28字简体中文大白话，说清是卡住等你定什么、报什么错、还是完成了什么","quickReplies":["不超过12字的简短批复草稿，仅当category为decision或error且确实需要回复时提供1-2个，否则空数组"]}]}。
+        严禁编造事实、严禁出现$费用、保留关键技术名词。
+        """
+
+        Task {
+            defer {
+                self.isDecisionInFlight = false
+                for cand in candidates {
+                    self.inFlightDecisionHashes.removeValue(forKey: cand.convId)
+                }
+                self.refreshUsageSummary()
+            }
+            guard let res = await client.generateText(
+                feature: "decision",
+                systemInstruction: sysPrompt,
+                prompt: "请解析以下对话动态：\n\(payloadJson)",
+                jsonMode: true,
+                maxOutputTokens: 512,
+                temperature: 0.2
+            ),
+            let root = parseJsonObject(res.text),
+            let items = root["items"] as? [[String: Any]] else {
+                return
+            }
+
+            let nowEpoch = Int(Date().timeIntervalSince1970)
+            let hashMap = Dictionary(uniqueKeysWithValues: candidates.map { ($0.convId, $0.hash) })
+            var updated = false
+            for item in items {
+                guard let cid = item["convId"] as? String,
+                      let hash = hashMap[cid],
+                      let summary = (item["summary"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                      !summary.isEmpty else {
+                    continue
+                }
+                let catRaw = ((item["category"] as? String) ?? "done").lowercased()
+                let cat = ["decision", "error", "done"].contains(catRaw) ? catRaw : "done"
+                let replies = ((item["quickReplies"] as? [String]) ?? [])
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .prefix(2)
+                self.decisionInsights[cid] = DecisionInsight(
+                    convId: cid,
+                    inputHash: hash,
+                    category: cat,
+                    summary: String(summary.prefix(40)),
+                    quickReplies: Array(replies),
+                    updatedEpoch: nowEpoch
+                )
+                updated = true
+            }
+            if updated {
+                self.saveDiskCache()
+            }
+        }
+    }
+
+    // MARK: - 2. 离席归来接风简报 & 一键巡楼简报
+
+    private func registerAwayObservers() {
+        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.markUserAwayStarted()
+            }
+        }
+
+        lockObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.markUserAwayStarted()
+            }
+        }
+
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                self?.handleUserReturnedIfAway()
+            }
+        }
+
+        unlockObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screenIsUnlocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                self?.handleUserReturnedIfAway()
+            }
+        }
+    }
+
+    private func markUserAwayStarted() {
+        guard isOfficeModeEnabled, awayStartedAt == nil else { return }
+        awayStartedAt = Date()
+        var baseline: [String: (running: Int, unread: Int, steps: Int)] = [:]
+        for p in lastSnapshot?.projects ?? [] {
+            let stepsSum = p.conversations.reduce(0) { $0 + $1.stepCount }
+            baseline[p.id] = (p.runningCount, p.unreadCount, stepsSum)
+        }
+        awayBaselineCounts = baseline
+    }
+
+    private func handleUserReturnedIfAway() {
+        guard isOfficeModeEnabled else {
+            awayStartedAt = nil
+            awayBaselineCounts.removeAll()
+            return
+        }
+        guard let started = awayStartedAt else { return }
+        let awayMinutes = Int(Date().timeIntervalSince(started) / 60.0)
+        awayStartedAt = nil
+        guard awayMinutes >= 25, isReadyAndActive, let snap = lastSnapshot else { return }
+        triggerWelcomeBackBriefing(awayMinutes: awayMinutes, snapshot: snap)
+    }
+
+    func triggerManualTourBriefing(snapshot: IslandSnapshot?) {
+        guard let snapshot else { return }
+        guard isReadyAndActive else { return }
+        isTourLoading = true
+        triggerWelcomeBackBriefing(awayMinutes: 0, snapshot: snapshot, isManualTour: true)
+    }
+
+    private func triggerWelcomeBackBriefing(awayMinutes: Int, snapshot: IslandSnapshot, isManualTour: Bool = false) {
+        guard !isWelcomeInFlight else {
+            isTourLoading = false
+            return
+        }
+        if !isManualTour && Date().timeIntervalSince(lastWelcomeAt) < 1200 {
+            return
+        }
+        isWelcomeInFlight = true
+        lastWelcomeAt = Date()
+
+        let digest = buildSanitizedFloorDigest(snapshot: snapshot, includeDiff: !awayBaselineCounts.isEmpty)
+        awayBaselineCounts.removeAll()
+
+        let sysPrompt = """
+        你是 Agent HQ 巡楼秘书。
+        请根据提供的全楼快照，给老板做一次简短精干的口播汇总。
+        严格输出 JSON：{"headline":"一句总览(<=26字)","bullets":["最多3条要点，每条<=28字，提到具体部门/未读/远程GPU主机/高水位等真实情况"]}。
+        严禁编造事实、严禁出现$费用、语气干练自然。
+        """
+        let prefix = isManualTour ? "老板点名要看【即时全楼巡检简报】" : "老板刚离开电脑约 \(awayMinutes) 分钟回来，请做【离席接风简报】"
+
+        Task {
+            defer {
+                self.isWelcomeInFlight = false
+                self.isTourLoading = false
+                self.refreshUsageSummary()
+            }
+            guard let res = await client.generateText(
+                feature: "welcome_back",
+                systemInstruction: sysPrompt,
+                prompt: "\(prefix)。当前各部门状态：\n\(digest)",
+                jsonMode: true,
+                maxOutputTokens: 320,
+                temperature: 0.3
+            ),
+            let root = parseJsonObject(res.text),
+            let headline = (root["headline"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !headline.isEmpty else {
+                return
+            }
+            let bullets = ((root["bullets"] as? [String]) ?? [])
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+                .prefix(3)
+            self.welcomeBriefing = WelcomeBriefing(
+                awayMinutes: awayMinutes,
+                headline: headline,
+                bullets: Array(bullets),
+                generatedEpoch: Int(Date().timeIntervalSince1970)
+            )
+        }
+    }
+
+    // MARK: - 3. 暗雷雷达 / 烧钱防呆哨兵
+
+    private func processAnomalySentinelIfNeeded(snapshot: IslandSnapshot) {
+        let now = Date()
+
+        // Track running conversations + desktop idle high-VRAM state locally (0 tokens)
+        var activeConvIds = Set<String>()
+        for p in snapshot.projects {
+            if PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: privacyExcludePersonal) {
+                continue
+            }
+            for c in p.conversations {
+                if c.isRunning {
+                    activeConvIds.insert(c.id)
+                    if runningSince[c.id] == nil {
+                        runningSince[c.id] = now
+                        stepBaseline[c.id] = (c.stepCount, now)
+                    }
+                } else {
+                    runningSince.removeValue(forKey: c.id)
+                    stepBaseline.removeValue(forKey: c.id)
+                }
+            }
+        }
+        for key in runningSince.keys where !activeConvIds.contains(key) {
+            runningSince.removeValue(forKey: key)
+            stepBaseline.removeValue(forKey: key)
+        }
+
+        if let desk = snapshot.desktop, desk.online, desk.vramUsedGb >= 4.0, desk.gpuUtilPct < 2.0 {
+            if desktopIdleVramSince == nil {
+                desktopIdleVramSince = now
+            }
+        } else {
+            desktopIdleVramSince = nil
+            anomalyAlerts.removeValue(forKey: "sentinel::desktop")
+        }
+
+        if desktopIdleVramSince == nil && lastSentinelCheckedAt.count > 40 {
+            lastSentinelCheckedAt = lastSentinelCheckedAt.filter { now.timeIntervalSince($0.value) < 7200 }
+        }
+        if dismissedAlertKeys.count > 40 {
+            dismissedAlertKeys = dismissedAlertKeys.filter { now.timeIntervalSince($0.value) < 7200 }
+        }
+        guard !isSentinelInFlight else { return }
+
+        // Look for first suspicious conversation or desktop idle-VRAM anomaly
+        let errorCues = ["traceback", "error:", "exception", "connection refused", "timed out", "retry", "fatal"]
+        for p in snapshot.projects {
+            if PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: privacyExcludePersonal) {
+                continue
+            }
+            for c in p.conversations where c.isRunning {
+                let alertKey = "sentinel::\(c.id)"
+                if let dismissed = dismissedAlertKeys[alertKey], now.timeIntervalSince(dismissed) < 1800 { continue }
+                if let lastChk = lastSentinelCheckedAt[alertKey], now.timeIntervalSince(lastChk) < 1200 { continue }
+                guard let started = runningSince[c.id], now.timeIntervalSince(started) >= 900 else { continue }
+
+                let baseSteps = stepBaseline[c.id]?.steps ?? c.stepCount
+                let stepJump = c.stepCount - baseSteps
+                let bgLogs = (c.telemetry?.backgroundTasks ?? [])
+                    .filter { $0.status == "running" || $0.status == "active" }
+                    .map { "\($0.title): \($0.logTail)" }
+                    .joined(separator: "\n")
+                let lowLogs = bgLogs.lowercased()
+                let hasErrorCue = errorCues.contains(where: { lowLogs.contains($0) })
+
+                if stepJump >= 25 || hasErrorCue {
+                    lastSentinelCheckedAt[alertKey] = now
+                    stepBaseline[c.id] = (c.stepCount, now)
+                    runSentinelCheck(
+                        alertKey: alertKey,
+                        projectId: p.id,
+                        projectName: p.name,
+                        convId: c.id,
+                        title: c.title,
+                        evidence: "已持续运行 \(Int(now.timeIntervalSince(started)/60)) 分钟，新增步数 +\(stepJump)。最近活动：\(PrivacyRedactor.sanitize(c.telemetry?.lastActivity ?? c.preview, maxChars: 180))。后台日志尾：\n\(PrivacyRedactor.sanitize(bgLogs, maxChars: 500))"
+                    )
+                    return
+                }
+            }
+        }
+
+        if let idleSince = desktopIdleVramSince, now.timeIntervalSince(idleSince) >= 600, let desk = snapshot.desktop {
+            let alertKey = "sentinel::desktop"
+            let canCheck = (lastSentinelCheckedAt[alertKey].map { now.timeIntervalSince($0) >= 1200 } ?? true)
+                && (dismissedAlertKeys[alertKey].map { now.timeIntervalSince($0) >= 1800 } ?? true)
+            if canCheck {
+                lastSentinelCheckedAt[alertKey] = now
+                runSentinelCheck(
+                    alertKey: alertKey,
+                    projectId: nil,
+                    projectName: "远程 GPU 主机",
+                    convId: nil,
+                    title: "远程 GPU 疑似显存占位空转",
+                    evidence: String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟，活跃进程：%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), desk.activeProcesses.joined(separator: ", "))
+                )
+            }
+        }
+    }
+
+    private func runSentinelCheck(
+        alertKey: String,
+        projectId: String?,
+        projectName: String,
+        convId: String?,
+        title: String,
+        evidence: String
+    ) {
+        isSentinelInFlight = true
+        let sysPrompt = """
+        你是 Agent HQ 防呆哨兵。判断给定的长时间运行/显存占位迹象是否属于真实卡死、反复报错或空转浪费资源。
+        严格输出 JSON：{"isAnomaly":true或false,"diagnosis":"若为true给一句<=26字提醒原因和建议动作；否则留空"}。
+        正常长编译、长训练推进不应误报。
+        """
+
+        Task {
+            defer {
+                self.isSentinelInFlight = false
+                self.refreshUsageSummary()
+            }
+            guard let res = await client.generateText(
+                feature: "sentinel",
+                systemInstruction: sysPrompt,
+                prompt: "项目：\(PrivacyRedactor.sanitize(projectName, maxChars: 40))\n对象：\(PrivacyRedactor.sanitize(title, maxChars: 60))\n现场证据：\n\(evidence)",
+                jsonMode: true,
+                maxOutputTokens: 160,
+                temperature: 0.1
+            ),
+            let root = parseJsonObject(res.text),
+            let isAnomaly = root["isAnomaly"] as? Bool,
+            isAnomaly,
+            let diag = (root["diagnosis"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !diag.isEmpty else {
+                return
+            }
+
+            self.anomalyAlerts[alertKey] = AnomalyAlert(
+                id: alertKey,
+                projectId: projectId,
+                projectName: projectName,
+                conversationId: convId,
+                title: title,
+                diagnosis: String(diag.prefix(40)),
+                detectedEpoch: Int(Date().timeIntervalSince1970)
+            )
+        }
+    }
+
+    // MARK: - 4. Agent HQ 像素剧场
+
+    private func processTheaterBubblesIfNeeded(snapshot: IslandSnapshot) {
+        guard !isTheaterInFlight else { return }
+
+        struct Target {
+            let id: String
+            let label: String
+            let stateDesc: String
+        }
+
+        var targets: [Target] = []
+        for p in snapshot.projects {
+            if PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: privacyExcludePersonal) {
+                continue
+            }
+            for c in p.conversations {
+                for w in c.workers where (
+                    w.status == "working" || w.status == "unread" || w.status == "waiting" || w.isWaitingInput || w.callingCodex ||
+                    (!(w.telemetry?.compacted ?? false) && (w.telemetry?.alertLevel == "warn" || w.telemetry?.alertLevel == "danger"))
+                ) {
+                    let post = PrivacyRedactor.sanitize(w.latestPost, maxChars: 80)
+                    let desc = "\(p.name) · \(c.title) | 角色:\(w.role) | 动作:\(Formatters.poseLabel(w.actionPose)) | Codex:\(w.callingCodex) | 近况:\(post)"
+                    targets.append(Target(id: w.id, label: "\(p.name)-\(w.role)", stateDesc: desc))
+                    if targets.count >= 8 { break }
+                }
+                if targets.count >= 8 { break }
+            }
+            if targets.count >= 8 { break }
+        }
+
+        if let desk = snapshot.desktop, desk.online {
+            let dDesc = String(format: "远程 GPU 主机 | %@ | GPU %.0f%% VRAM %.1f/%.0fG", desk.workloadLabel, desk.gpuUtilPct, desk.vramUsedGb, desk.vramTotalGb)
+            targets.append(Target(id: "desktop", label: "远程 GPU 主机", stateDesc: dDesc))
+        }
+
+        guard !targets.isEmpty else {
+            if !theaterBubbles.isEmpty { theaterBubbles = [:] }
+            return
+        }
+
+        let sig = targets.map { "\($0.id):\($0.stateDesc)" }.joined(separator: "|")
+        let elapsed = Date().timeIntervalSince(lastTheaterAt)
+        let shouldRun = (theaterBubbles.isEmpty && elapsed >= 15)
+            || elapsed >= 720
+            || (sig != lastTheaterWorkerSignature && elapsed >= 90)
+        guard shouldRun else { return }
+
+        isTheaterInFlight = true
+        lastTheaterAt = Date()
+        lastTheaterWorkerSignature = sig
+
+        let rows: [[String: String]] = targets.map { ["id": $0.id, "desc": $0.stateDesc] }
+        guard let data = try? JSONSerialization.data(withJSONObject: rows),
+              let jsonStr = String(data: data, encoding: .utf8) else {
+            isTheaterInFlight = false
+            return
+        }
+
+        let sysPrompt = """
+        你正在给像素办公大楼里的员工头顶生成超短实时吐槽/工作气泡。
+        严格输出 JSON：{"bubbles":{"传入的id":"不超过12字(含中文)的可爱/接地气真实工作气泡"}}。
+        必须紧扣传入的真实数字或动作（如高水位提示/compact、报错求助、GPU算力运行、Codex协同），禁止瞎编不存在的数据，禁止出现$金额。
+        """
+
+        Task {
+            defer {
+                self.isTheaterInFlight = false
+                self.refreshUsageSummary()
+            }
+            guard let res = await client.generateText(
+                feature: "theater",
+                systemInstruction: sysPrompt,
+                prompt: "请为以下在线工位和设备各写一条像素气泡：\n\(jsonStr)",
+                jsonMode: true,
+                maxOutputTokens: 320,
+                temperature: 0.65
+            ),
+            let root = parseJsonObject(res.text),
+            let rawBubbles = root["bubbles"] as? [String: String] else {
+                return
+            }
+
+            var cleaned: [String: String] = [:]
+            for (k, v) in rawBubbles {
+                let s = v.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !s.isEmpty {
+                    cleaned[k] = String(s.prefix(16))
+                }
+            }
+            self.theaterBubbles = cleaned
+        }
+    }
+
+    // MARK: - 5. 秘书直聊一行输入框
+
+    func askSecretary(question: String, snapshot: IslandSnapshot?) {
+        let q = PrivacyRedactor.sanitize(question, maxChars: 240)
+        guard !q.isEmpty else { return }
+
+        chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: true, text: q, timestamp: Date()))
+        if chatTurns.count > 16 {
+            chatTurns.removeFirst(chatTurns.count - 16)
+        }
+
+        guard isEnabled else {
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: "Flash-Lite 参谋层当前已关闭，可在右上角菜单开启后向我提问。", timestamp: Date()))
+            return
+        }
+        guard usageSummary.hasKey else {
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: "未检测到 Gemini API Key，请先配置后再试。", timestamp: Date()))
+            return
+        }
+        guard !usageSummary.fuseTripped else {
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: "今天/本月 Flash-Lite 安全熔断已触发，当前仅提供纯本地监测。", timestamp: Date()))
+            return
+        }
+
+        isChatLoading = true
+        let digest = snapshot.map { buildSanitizedFloorDigest(snapshot: $0, includeDiff: false) } ?? "暂无全楼快照。"
+        let sysPrompt = """
+        你是 Agent HQ 看台秘书。老板在桌面悬浮岛直接向你打字问询当前全楼状态。
+        请严格依据下面提供的【实时全楼快照】回答，用 2-4 句自然简明中文作答，指出具体部门、对话、显存或额度数字；快照里没有的明确说明不知道，严禁编造，严禁输出 $ 美元开销数字。
+        """
+
+        Task {
+            defer {
+                self.isChatLoading = false
+                self.refreshUsageSummary()
+            }
+            if let res = await client.generateText(
+                feature: "chat",
+                systemInstruction: sysPrompt,
+                prompt: "【实时全楼快照】\n\(digest)\n\n【老板提问】\n\(q)",
+                jsonMode: false,
+                maxOutputTokens: 320,
+                temperature: 0.3
+            ) {
+                self.chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: res.text, timestamp: Date()))
+            } else {
+                let err = self.usageSummary.lastError
+                let msg = err.isEmpty ? "刚才网络开小差了，请稍后再问。" : "请求未能完成（\(err)）。"
+                self.chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: msg, timestamp: Date()))
+            }
+            if self.chatTurns.count > 16 {
+                self.chatTurns.removeFirst(self.chatTurns.count - 16)
+            }
+        }
+    }
+
+    // MARK: - 6. 点击小人 -> 秘书跑去询问 (On-Demand Worker Check-In)
+
+    func cancelActiveCheckIn() {
+        checkInNonce += 1
+        activeCheckInWorkerId = nil
+    }
+
+    func inquireWorker(worker: WorkerItem, conversation: ConversationItem, projectName: String) {
+        refreshUsageSummary()
+
+        func emitBubble(_ text: String) {
+            checkInNonce += 1
+            latestCheckInReplyEvent = CheckInReplyEvent(nonce: checkInNonce, workerId: worker.id, bubbleText: text)
+        }
+
+        guard isEnabled else {
+            emitBubble("秘书参谋暂未开启")
+            return
+        }
+        guard usageSummary.hasKey else {
+            emitBubble("暂未检测到 Lite 密钥")
+            return
+        }
+        guard !usageSummary.fuseTripped else {
+            emitBubble("今日额度已达熔断上限")
+            return
+        }
+
+        checkInNonce += 1
+        let myNonce = checkInNonce
+        let workerId = worker.id
+        let convId = conversation.id
+        let workerRole = worker.isMain ? "主对话" : worker.role
+        let workerName = worker.name
+        let isSwarm = conversation.isSwarm
+        activeCheckInWorkerId = workerId
+
+        let safeProject = PrivacyRedactor.sanitize(projectName, maxChars: 40)
+        let safeConvTitle = PrivacyRedactor.sanitize(conversation.title, maxChars: 60)
+        let safeGoal = PrivacyRedactor.sanitize(conversation.goalTitle, maxChars: 70)
+        let safeRole = PrivacyRedactor.sanitize(workerRole, maxChars: 40)
+        let safeTask = PrivacyRedactor.sanitize(worker.assignedTask, maxChars: 140)
+        let safePost = PrivacyRedactor.sanitize(worker.latestPost, maxChars: 160)
+        let safeTelActivity = PrivacyRedactor.sanitize(conversation.telemetry?.lastActivity ?? "", maxChars: 140)
+        let safePreview = PrivacyRedactor.sanitize(conversation.preview, maxChars: 140)
+        let safeCodexTask = PrivacyRedactor.sanitize(worker.codexTask, maxChars: 90)
+        let safeWaitReason = PrivacyRedactor.sanitize(worker.waitingInputReason, maxChars: 80)
+
+        let bgDesc = (conversation.telemetry?.backgroundTasks ?? []).prefix(2).map { t in
+            let log = PrivacyRedactor.sanitize(t.logTail, maxChars: 70)
+            return "\(PrivacyRedactor.sanitize(t.title, maxChars: 45))(\(t.status)) \(log)"
+        }.joined(separator: "；")
+
+        let stateDesc = [
+            "部门:\(safeProject)",
+            "小组对话:\(safeConvTitle)",
+            safeGoal.isEmpty ? "" : "团队目标:\(safeGoal)",
+            "员工角色:\(safeRole)",
+            "模型:\(worker.model)",
+            "状态:\(worker.status) · 动作:\(Formatters.poseLabel(worker.actionPose))",
+            "步数:\(worker.stepCount)",
+            worker.isWaitingInput ? "需要老板回复:\(safeWaitReason)" : "",
+            worker.callingCodex ? "正在调用Codex:\(safeCodexTask)" : "",
+            safeTask.isEmpty ? "" : "当前分工:\(safeTask)",
+            safePost.isEmpty ? "" : "最近工位动态:\(safePost)",
+            safeTelActivity.isEmpty ? "" : "上下文活动:\(safeTelActivity)",
+            safePreview.isEmpty ? "" : "对话摘要:\(safePreview)",
+            bgDesc.isEmpty ? "" : "后台任务:\(bgDesc)"
+        ].filter { !$0.isEmpty }.joined(separator: "\n")
+
+        Task {
+            defer {
+                if self.checkInNonce == myNonce {
+                    self.activeCheckInWorkerId = nil
+                }
+                self.refreshUsageSummary()
+            }
+
+            let tailSnippet = await Task.detached(priority: .userInitiated) {
+                Self.loadRecentContextSnippet(
+                    conversationId: convId,
+                    workerRole: workerRole,
+                    workerName: workerName,
+                    isSwarm: isSwarm
+                )
+            }.value
+
+            let sysPrompt = """
+            你是 Agent HQ 像素办公室里的这位员工「\(safeRole)」，看台秘书刚刚走到你工位旁问你「老板问你在忙啥呢？」。
+            请严格依据提供的工位状态与最近日志摘要回答，严禁编造不存在的操作或出现 $ 金额。
+            严格输出 JSON：
+            {"bubble":"10到22字的第一人称接地气口语汇报，适合头顶像素气泡，不带引号","role":"1句话大白话概括自己当前分工","progress":"1到2句话大白话汇报最新进展与卡点（若已空闲或完工，如实说明上次完成了什么）"}
+            """
+
+            var prompt = "【工位档案】\n\(stateDesc)"
+            if !tailSnippet.isEmpty {
+                prompt += "\n\n【最近现场日志】\n\(tailSnippet)"
+            }
+
+            guard let res = await client.generateText(
+                feature: "checkin",
+                systemInstruction: sysPrompt,
+                prompt: prompt,
+                jsonMode: true,
+                maxOutputTokens: 260,
+                temperature: 0.55
+            ),
+            let obj = parseJsonObject(res.text) else {
+                guard self.checkInNonce == myNonce else { return }
+                self.latestCheckInReplyEvent = CheckInReplyEvent(
+                    nonce: myNonce,
+                    workerId: workerId,
+                    bubbleText: "刚走神了，麻烦再问我一次"
+                )
+                return
+            }
+
+            var bubble = (obj["bubble"] as? String ?? "")
+                .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"“”'「」")))
+            if bubble.isEmpty {
+                bubble = "正在手头工位处理这条线～"
+            }
+            if bubble.count > 24 {
+                bubble = String(bubble.prefix(23)) + "…"
+            }
+
+            var roleSummary = (obj["role"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if roleSummary.count > 70 { roleSummary = String(roleSummary.prefix(69)) + "…" }
+
+            var progressDetail = (obj["progress"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if progressDetail.count > 140 { progressDetail = String(progressDetail.prefix(139)) + "…" }
+
+            let report = WorkerCheckInReport(
+                workerId: workerId,
+                bubbleReply: bubble,
+                roleSummary: roleSummary,
+                progressDetail: progressDetail,
+                updatedEpoch: Int(Date().timeIntervalSince1970)
+            )
+            self.workerCheckIns[workerId] = report
+            if self.workerCheckIns.count > 40 {
+                let kept = self.workerCheckIns.sorted { $0.value.updatedEpoch > $1.value.updatedEpoch }.prefix(40)
+                self.workerCheckIns = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
+            }
+            guard self.checkInNonce == myNonce else { return }
+            self.latestCheckInReplyEvent = CheckInReplyEvent(
+                nonce: myNonce,
+                workerId: workerId,
+                bubbleText: bubble
+            )
+        }
+    }
+
+    nonisolated private static func readTailText(url: URL, maxBytes: UInt64 = 28_672) -> String? {
+        guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? fh.close() }
+        guard let size = try? fh.seekToEnd() else { return nil }
+        let start = size > maxBytes ? size - maxBytes : 0
+        try? fh.seek(toOffset: start)
+        let data = (try? fh.readToEnd()) ?? Data()
+        guard var text = String(data: data, encoding: .utf8) else { return nil }
+        if start > 0, let nl = text.firstIndex(of: "\n") {
+            text = String(text[text.index(after: nl)...])
+        }
+        return text
+    }
+
+    nonisolated private static func loadRecentContextSnippet(
+        conversationId: String,
+        workerRole: String,
+        workerName: String,
+        isSwarm: Bool
+    ) -> String {
+        let brainConvDir = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".gemini/antigravity/brain")
+            .appendingPathComponent(conversationId)
+            .appendingPathComponent(".system_generated")
+
+        var parts: [String] = []
+
+        if isSwarm {
+            let boardURL = brainConvDir.appendingPathComponent("swarm/board.jsonl")
+            if let text = readTailText(url: boardURL) {
+                var matched: [String] = []
+                var fallback: [String] = []
+                let roleLower = workerRole.lowercased()
+                let nameLower = workerName.lowercased()
+                for line in text.split(separator: "\n", omittingEmptySubsequences: true) {
+                    guard let d = line.data(using: .utf8),
+                          let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { continue }
+                    let sender = (obj["agent"] as? String)
+                        ?? (obj["from"] as? String)
+                        ?? (obj["sender"] as? String)
+                        ?? ""
+                    let msg = (obj["message"] as? String)
+                        ?? (obj["text"] as? String)
+                        ?? (obj["body"] as? String)
+                        ?? (obj["content"] as? String)
+                        ?? ""
+                    let cleanMsg = msg.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !cleanMsg.isEmpty else { continue }
+                    let entry = "[\(sender.isEmpty ? "看板" : sender)] \(String(cleanMsg.prefix(130)))"
+                    fallback.append(entry)
+                    let hay = (sender + " " + cleanMsg).lowercased()
+                    if (!roleLower.isEmpty && hay.contains(roleLower)) || (!nameLower.isEmpty && hay.contains(nameLower)) {
+                        matched.append(entry)
+                    }
+                }
+                let picked = matched.isEmpty ? Array(fallback.suffix(3)) : Array(matched.suffix(4))
+                if !picked.isEmpty {
+                    parts.append("Swarm看板：" + picked.joined(separator: " | "))
+                }
+            }
+        }
+
+        let transcriptURL = brainConvDir.appendingPathComponent("logs/transcript.jsonl")
+        if let text = readTailText(url: transcriptURL) {
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
+            var turns: [String] = []
+            for raw in lines.reversed() {
+                if turns.count >= 4 { break }
+                guard let d = raw.data(using: .utf8),
+                      let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                      let kind = obj["type"] as? String else { continue }
+                if kind == "USER_INPUT" {
+                    let c = (obj["content"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !c.isEmpty {
+                        turns.append("老板:\(String(c.prefix(110)))")
+                    }
+                } else if kind == "PLANNER_RESPONSE" {
+                    let c = (obj["content"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !c.isEmpty {
+                        turns.append("回复:\(String(c.prefix(130)))")
+                    } else if let calls = obj["tool_calls"] as? [[String: Any]], !calls.isEmpty {
+                        let names = calls.compactMap { $0["name"] as? String }.prefix(3).joined(separator: ",")
+                        let think = (obj["thinking"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                        let thinkShort = think.isEmpty ? "" : "(\(String(think.prefix(65))))"
+                        turns.append("工具:\(names)\(thinkShort)")
+                    }
+                }
+            }
+            if !turns.isEmpty {
+                parts.append("最近对话：" + turns.reversed().joined(separator: " | "))
+            }
+        }
+
+        return PrivacyRedactor.sanitize(parts.joined(separator: "\n"), maxChars: 900)
+    }
+
+    // MARK: - Snapshot Digest & Cache Helpers
+
+    private func buildSanitizedFloorDigest(snapshot: IslandSnapshot, includeDiff: Bool) -> String {
+        var lines: [String] = []
+        let s = snapshot.summary
+        lines.append("总览：\(s.totalProjects)个部门，\(s.totalRunning)个运行中，\(s.totalUnread)个未读，\(s.needsInputCount)个待回复，\(s.codexActiveCount)个Codex协同，\(s.totalActiveBgTasks)个后台任务。")
+
+        if let q = snapshot.quota {
+            let agy = q.agyWeeklyRemainingPct.map { String(format: "%.1f%%", $0) } ?? "未知"
+            let cdx = q.codexWeeklyRemainingPct.map { String(format: "%.1f%%", $0) } ?? "未知"
+            lines.append("周额度：Antigravity剩余\(agy)，Codex剩余\(cdx)。")
+        }
+
+        if let d = snapshot.desktop {
+            if d.online {
+                lines.append(String(format: "远程 GPU 主机：在线·%@，GPU %.1f%%，显存 %.1f/%.0fGB，CPU %.1f%%，进程：%@", d.workloadLabel, d.gpuUtilPct, d.vramUsedGb, d.vramTotalGb, d.cpuUtilPct, d.activeProcesses.joined(separator: ",")))
+            } else {
+                lines.append("远程 GPU 主机：离线或休眠。")
+            }
+        }
+
+        for p in snapshot.projects.prefix(8) {
+            if PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: privacyExcludePersonal) {
+                continue
+            }
+            var diffNote = ""
+            if includeDiff, let base = awayBaselineCounts[p.id] {
+                let curSteps = p.conversations.reduce(0) { $0 + $1.stepCount }
+                let dStep = curSteps - base.steps
+                if dStep > 0 || p.unreadCount != base.unread || p.runningCount != base.running {
+                    diffNote = "（离席期间步数+\(max(0, dStep))，未读\(base.unread)->\(p.unreadCount)）"
+                }
+            }
+            let topConvs = p.conversations.prefix(3).map { c -> String in
+                var tags: [String] = []
+                if c.isWaitingInput { tags.append("待回复") }
+                if c.isRunning { tags.append("运行中") }
+                if c.isUnread { tags.append("未读") }
+                if let t = c.telemetry, !t.compacted, t.alertLevel != "ok" {
+                    tags.append("上下文\(Int(t.usedTokens/1000))K")
+                }
+                let stStr = tags.isEmpty ? "空闲" : tags.joined(separator: "/")
+                let sum = PrivacyRedactor.sanitize(c.telemetry?.lastActivity ?? c.preview, maxChars: 65)
+                return "「\(PrivacyRedactor.sanitize(c.title, maxChars: 30))」[\(stStr)] \(sum)"
+            }.joined(separator: "；")
+            lines.append("部门[\(PrivacyRedactor.sanitize(p.name, maxChars: 30))] 运行\(p.runningCount) 未读\(p.unreadCount)\(diffNote)：\(topConvs)")
+        }
+
+        if lines.count <= 3 {
+            lines.append("（隐私屏蔽开启中，当前无非屏蔽活跃项目。）")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func parseJsonObject(_ text: String) -> [String: Any]? {
+        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.hasPrefix("```") {
+            if let firstNl = cleaned.firstIndex(of: "\n") {
+                cleaned = String(cleaned[cleaned.index(after: firstNl)...])
+            }
+            if cleaned.hasSuffix("```") {
+                cleaned = String(cleaned.dropLast(3))
+            }
+            cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard let data = cleaned.data(using: .utf8) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    private func shortHash(_ input: String) -> String {
+        let digest = SHA256.hash(data: Data(input.utf8))
+        return digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func loadDiskCache() {
+        guard let data = try? Data(contentsOf: cacheURL),
+              let decoded = try? JSONDecoder().decode([String: DecisionInsight].self, from: data) else {
+            return
+        }
+        decisionInsights = decoded
+    }
+
+    private func saveDiskCache() {
+        let trimmed: [String: DecisionInsight]
+        if decisionInsights.count > 60 {
+            let top = decisionInsights.sorted { $0.value.updatedEpoch > $1.value.updatedEpoch }.prefix(60)
+            trimmed = Dictionary(uniqueKeysWithValues: top.map { ($0.key, $0.value) })
+            decisionInsights = trimmed
+        } else {
+            trimmed = decisionInsights
+        }
+        if let data = try? JSONEncoder().encode(trimmed) {
+            try? data.write(to: cacheURL, options: .atomic)
+        }
+    }
+}

@@ -1,0 +1,321 @@
+import Foundation
+import SQLite3
+
+public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
+    public let kind: HarnessKind = .antigravity
+
+    private let agyDesktopDir: URL
+    private let agyCliDir: URL
+    private let legacyCollector: NativeStateCollector
+    private let lock = NSLock()
+    private var agyCachedAt: TimeInterval = 0
+    private var agyLastFailedAt: TimeInterval = 0
+    private var agyCachedSlot: HarnessQuotaSlot?
+
+    public init(agyDesktopDir: URL? = nil, agyCliDir: URL? = nil) {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        self.agyDesktopDir = agyDesktopDir ?? home.appendingPathComponent(".gemini/antigravity")
+        self.agyCliDir = agyCliDir ?? home.appendingPathComponent(".gemini/antigravity-cli")
+        self.legacyCollector = NativeStateCollector()
+        self.legacyCollector.ensureOfficeCachesLoaded()
+    }
+
+    public func isInstalled() -> Bool {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: agyDesktopDir.appendingPathComponent("conversation_summaries.db").path) {
+            return true
+        }
+        if fm.fileExists(atPath: agyCliDir.appendingPathComponent("conversation_summaries.db").path) {
+            return true
+        }
+        return findAgyBinary() != nil
+    }
+
+    public func watchDirectories() -> [URL] {
+        let fm = FileManager.default
+        return [agyDesktopDir, agyCliDir].filter { fm.fileExists(atPath: $0.path) }
+    }
+
+    public func clearCaches() {
+        legacyCollector.clearOfficeCaches()
+    }
+
+    public func collectConversations(maxPerProject: Int, isHUDExpanded: Bool) -> HarnessCollectionResult {
+        legacyCollector.isHUDExpanded = isHUDExpanded
+        let (snap, batchTargets) = legacyCollector.buildFastSnapshot(maxPerProject: maxPerProject)
+        if !batchTargets.isEmpty {
+            legacyCollector.enqueueBatchInspection(batchTargets)
+        }
+
+        var rawProjects: [RawHarnessProject] = snap.projects.map { proj in
+            let enrichedConvs = proj.conversations.map { c in
+                let wsPath = WorkspaceNormalizer.normalizePath(proj.workspacePath)
+                let workers = c.workers.map { w in
+                    WorkerItem(
+                        id: w.id,
+                        conversationId: w.conversationId,
+                        source: .antigravity,
+                        name: w.name,
+                        role: w.role,
+                        avatarKey: w.avatarKey,
+                        model: w.model,
+                        workspaceMode: w.workspaceMode,
+                        status: w.status,
+                        actionPose: w.actionPose,
+                        mentionTarget: w.mentionTarget,
+                        stepCount: w.stepCount,
+                        assignedTask: w.assignedTask,
+                        latestPost: w.latestPost,
+                        latestPostEpoch: w.latestPostEpoch,
+                        hasRecentBubble: w.hasRecentBubble,
+                        isCallingCodex: w.isCallingCodex,
+                        codexTaskTitle: w.codexTaskTitle,
+                        needsInput: w.needsInput,
+                        needsInputReason: w.needsInputReason,
+                        isMainConversation: w.isMainConversation,
+                        telemetry: w.telemetry
+                    )
+                }
+                return ConversationItem(
+                    id: c.id,
+                    source: .antigravity,
+                    title: c.title,
+                    preview: c.preview,
+                    isRunning: c.isRunning,
+                    isUnread: c.isUnread,
+                    isPinned: c.isPinned,
+                    isSwarm: c.isSwarm,
+                    goalTitle: c.goalTitle,
+                    goalLine: c.goalLine,
+                    stepCount: c.stepCount,
+                    updatedEpoch: c.updatedEpoch,
+                    needsInput: c.needsInput,
+                    needsInputReason: c.needsInputReason,
+                    workspacePath: wsPath,
+                    nativeSessionId: c.id,
+                    resumeCommand: nil,
+                    telemetry: c.telemetry,
+                    workers: workers
+                )
+            }
+            return RawHarnessProject(
+                source: .antigravity,
+                rawProjectId: proj.id,
+                name: proj.name,
+                workspacePath: proj.workspacePath,
+                conversations: enrichedConvs
+            )
+        }
+
+        // Also scan ~/.gemini/antigravity-cli summaries (deduplicated by conversation ID)
+        let existingIds = Set(rawProjects.flatMap { $0.conversations.map(\.id) })
+        let cliProjects = collectCliOnlyProjects(excludingIds: existingIds)
+        rawProjects.append(contentsOf: cliProjects)
+
+        return HarnessCollectionResult(projects: rawProjects, error: snap.engineError)
+    }
+
+    public func probeQuota(force: Bool) -> HarnessQuotaSlot {
+        let nowMono = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        let cached = agyCachedSlot
+        let lastAt = agyCachedAt
+        let lastFail = agyLastFailedAt
+        lock.unlock()
+
+        if !force && lastAt > 0 && (nowMono - lastAt) < 300.0, let cached {
+            return cached
+        }
+        if !force && lastFail > 0 && (nowMono - lastFail) < 20.0 {
+            return cached ?? HarnessQuotaSlot(
+                harness: .antigravity,
+                remainingPct: nil,
+                resetEpoch: nil,
+                resetLabel: "暂不可用",
+                plan: nil,
+                source: "unavailable",
+                available: false
+            )
+        }
+
+        guard let agyBin = findAgyBinary() else {
+            let fallback = cached ?? HarnessQuotaSlot(
+                harness: .antigravity,
+                remainingPct: nil,
+                resetEpoch: nil,
+                resetLabel: "未检测到 agy",
+                plan: nil,
+                source: "unavailable",
+                available: false
+            )
+            lock.lock()
+            agyLastFailedAt = nowMono
+            lock.unlock()
+            return fallback
+        }
+
+        let (code, stdout) = NativeProbeHelpers.runProcessSync(
+            executable: agyBin,
+            arguments: ["usage", "--json"],
+            environment: NativeProbeHelpers.guiSafeEnvironment(),
+            timeout: 30.0
+        )
+
+        if code == 0,
+           !stdout.isEmpty,
+           let json = try? JSONSerialization.jsonObject(with: stdout) {
+            let (rem, rst) = AgyQuotaParser.extractWeekly(from: json)
+            if let rem {
+                let slot = HarnessQuotaSlot(
+                    harness: .antigravity,
+                    remainingPct: rem,
+                    resetEpoch: rst,
+                    resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: rst),
+                    plan: nil,
+                    source: "agy_cli",
+                    available: true
+                )
+                lock.lock()
+                agyCachedAt = nowMono
+                agyLastFailedAt = 0
+                agyCachedSlot = slot
+                lock.unlock()
+                return slot
+            }
+        }
+
+        lock.lock()
+        agyLastFailedAt = nowMono
+        lock.unlock()
+        return cached ?? HarnessQuotaSlot(
+            harness: .antigravity,
+            remainingPct: nil,
+            resetEpoch: nil,
+            resetLabel: "暂不可用",
+            plan: nil,
+            source: "unavailable",
+            available: false
+        )
+    }
+
+    public func jumpAction(for conversation: ConversationItem, worker: WorkerItem?, project: ProjectItem) -> HarnessJumpAction {
+        HarnessJumpAction(
+            bundleIdentifiers: ["com.google.antigravity"],
+            appPaths: ["/Applications/Antigravity.app"],
+            workspacePath: conversation.workspacePath ?? project.workspacePath,
+            copyText: nil,
+            toastMessage: "正在切往 Antigravity · 「\(conversation.title)」",
+            useAntigravityAX: true
+        )
+    }
+
+    private func findAgyBinary() -> String? {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser.path
+        let candidates = [
+            "\(home)/.local/bin/agy",
+            "/opt/homebrew/bin/agy",
+            "/usr/local/bin/agy",
+            "\(home)/.antigravity/bin/agy"
+        ]
+        for path in candidates where fm.isExecutableFile(atPath: path) {
+            return path
+        }
+        if let pathEnv = ProcessInfo.processInfo.environment["PATH"] {
+            for dir in pathEnv.split(separator: ":") {
+                let full = "\(dir)/agy"
+                if fm.isExecutableFile(atPath: full) {
+                    return full
+                }
+            }
+        }
+        return nil
+    }
+
+    private func collectCliOnlyProjects(excludingIds: Set<String>) -> [RawHarnessProject] {
+        let cliDB = agyCliDir.appendingPathComponent("conversation_summaries.db")
+        guard FileManager.default.fileExists(atPath: cliDB.path),
+              let db = SQLiteReadOnly.open(path: cliDB.path) else {
+            return []
+        }
+        defer { sqlite3_close(db) }
+
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+        let cutoff = nowEpoch - (14 * 86400)
+        var convs: [ConversationItem] = []
+
+        var stmt: OpaquePointer?
+        let sql = "SELECT conversation_id, title, preview, step_count, last_modified_time FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 30"
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            defer { sqlite3_finalize(stmt) }
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                let cid = SQLiteReadOnly.columnText(stmt, 0)
+                guard !cid.isEmpty, !excludingIds.contains(cid) else { continue }
+                let rawTitle = SQLiteReadOnly.columnText(stmt, 1)
+                let preview = SQLiteReadOnly.columnText(stmt, 2)
+                let steps = Int(SQLiteReadOnly.columnInt64(stmt, 3))
+                let modRaw = SQLiteReadOnly.columnText(stmt, 4)
+                let modEpoch = NativeProbeHelpers.parseIsoEpoch(modRaw)
+                guard modEpoch == 0 || modEpoch >= cutoff else { continue }
+
+                let isLocked = FileManager.default.fileExists(
+                    atPath: agyCliDir.appendingPathComponent("presence/\(cid).lock").path
+                )
+                let title = HarnessTextHelpers.compactTitle(rawTitle, fallback: "agy-cli-\(String(cid.prefix(6)))")
+                let cleanPrev = HarnessTextHelpers.compactTitle(preview, fallback: "Antigravity CLI 会话", maxLen: 140)
+                let status = isLocked ? "working" : "idle"
+                let pose = isLocked ? "coding" : "sleeping"
+
+                let worker = WorkerItem(
+                    id: "\(cid):cli",
+                    conversationId: cid,
+                    source: .antigravity,
+                    name: "CLI",
+                    role: "主对话",
+                    avatarKey: "blue",
+                    model: "AGY CLI",
+                    workspaceMode: "inherit",
+                    status: status,
+                    actionPose: pose,
+                    mentionTarget: "",
+                    stepCount: steps,
+                    assignedTask: title,
+                    latestPost: cleanPrev,
+                    latestPostEpoch: modEpoch > 0 ? modEpoch : nowEpoch,
+                    hasRecentBubble: false,
+                    isMainConversation: true,
+                    telemetry: nil
+                )
+                convs.append(ConversationItem(
+                    id: cid,
+                    source: .antigravity,
+                    title: title,
+                    preview: cleanPrev,
+                    isRunning: isLocked,
+                    isUnread: false,
+                    isPinned: false,
+                    isSwarm: false,
+                    goalTitle: "",
+                    goalLine: "",
+                    stepCount: steps,
+                    updatedEpoch: modEpoch > 0 ? modEpoch : nowEpoch,
+                    workspacePath: "",
+                    nativeSessionId: cid,
+                    resumeCommand: "agy --resume \(cid)",
+                    telemetry: nil,
+                    workers: [worker]
+                ))
+            }
+        }
+        guard !convs.isEmpty else { return [] }
+        return [
+            RawHarnessProject(
+                source: .antigravity,
+                rawProjectId: "agy-cli",
+                name: "Antigravity CLI",
+                workspacePath: "",
+                conversations: convs
+            )
+        ]
+    }
+}

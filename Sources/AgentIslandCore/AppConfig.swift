@@ -1,0 +1,233 @@
+import Foundation
+
+public enum AppConstants {
+    public static let appName = "AgentIsland"
+    public static let displayName = "Agent Island"
+    public static let defaultBuildingName = "Agent HQ"
+    public static let defaultBundleId = "io.github.agent-island.AgentIsland"
+    public static let urlScheme = "agentisland"
+    public static let keychainService = "io.github.agent-island.AgentIsland.llm"
+    public static let keychainAccount = "llm_api_key"
+    public static let cacheFolderName = "AgentIsland"
+    public static let configDirName = "agent-island"
+
+    public static var cacheDir: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Caches/\(cacheFolderName)", isDirectory: true)
+    }
+
+    public static var configFileURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".config/\(configDirName)/config.json")
+    }
+
+    public static var claudeQuotaCacheURL: URL {
+        cacheDir.appendingPathComponent("claude_quota_cache.json")
+    }
+
+    public static var needsInputSignalsURL: URL {
+        cacheDir.appendingPathComponent("needs_input_signals.json")
+    }
+
+    public static var subsystem: String {
+        Bundle.main.bundleIdentifier ?? defaultBundleId
+    }
+}
+
+public enum HarnessActivationMode: String, Codable, CaseIterable, Sendable {
+    case auto
+    case enabled
+    case disabled
+
+    public var labelZh: String {
+        switch self {
+        case .auto: return "自动"
+        case .enabled: return "开启"
+        case .disabled: return "关闭"
+        }
+    }
+}
+
+public struct RemoteGPUConfig: Codable, Equatable, Sendable {
+    public var enabled: Bool
+    public var name: String
+    public var gpuName: String
+    public var cpuName: String
+    public var sshHost: String
+    public var vramTotalGb: Double
+    public var ramTotalGb: Double
+    public var pollIntervalSec: Double
+
+    public init(
+        enabled: Bool = false,
+        name: String = "Remote GPU",
+        gpuName: String = "GPU Rig",
+        cpuName: String = "CPU",
+        sshHost: String = "",
+        vramTotalGb: Double = 24.0,
+        ramTotalGb: Double = 64.0,
+        pollIntervalSec: Double = 15.0
+    ) {
+        self.enabled = enabled
+        self.name = name
+        self.gpuName = gpuName
+        self.cpuName = cpuName
+        self.sshHost = sshHost
+        self.vramTotalGb = vramTotalGb
+        self.ramTotalGb = ramTotalGb
+        self.pollIntervalSec = pollIntervalSec
+    }
+
+    public var isConfigured: Bool {
+        enabled && !sshHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+public struct PersistedAppConfig: Codable, Equatable, Sendable {
+    public var buildingName: String
+    public var harnessModes: [String: HarnessActivationMode]
+    public var scanCodeBuddyCLI: Bool
+    public var aiSecretaryEnabled: Bool
+    public var aiModelId: String
+    public var privacyBlockedKeywords: [String]
+    public var remoteGPU: RemoteGPUConfig?
+
+    public init(
+        buildingName: String = AppConstants.defaultBuildingName,
+        harnessModes: [String: HarnessActivationMode] = [
+            HarnessKind.antigravity.rawValue: .auto,
+            HarnessKind.codex.rawValue: .auto,
+            HarnessKind.claudeCode.rawValue: .auto,
+            HarnessKind.workbuddy.rawValue: .auto
+        ],
+        scanCodeBuddyCLI: Bool = true,
+        aiSecretaryEnabled: Bool = false,
+        aiModelId: String = "gemini-2.5-flash-lite",
+        privacyBlockedKeywords: [String] = ["private", "personal", "secret", "私人", "个人", "健康"],
+        remoteGPU: RemoteGPUConfig? = nil
+    ) {
+        self.buildingName = buildingName
+        self.harnessModes = harnessModes
+        self.scanCodeBuddyCLI = scanCodeBuddyCLI
+        self.aiSecretaryEnabled = aiSecretaryEnabled
+        self.aiModelId = aiModelId
+        self.privacyBlockedKeywords = privacyBlockedKeywords
+        self.remoteGPU = remoteGPU
+    }
+}
+
+public final class AppConfig: @unchecked Sendable {
+    public static let shared = AppConfig()
+    public static let didChangeNotification = Notification.Name("agentisland.configDidChange")
+
+    private static let defaultsKey = "agentisland.appConfig.v1"
+    private let lock = NSLock()
+    private var state: PersistedAppConfig
+
+    public init() {
+        self.state = Self.loadInitialState()
+    }
+
+    public var snapshot: PersistedAppConfig {
+        lock.lock()
+        defer { lock.unlock() }
+        return state
+    }
+
+    public var buildingName: String {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            let trimmed = state.buildingName.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? AppConstants.defaultBuildingName : trimmed
+        }
+        set {
+            update { $0.buildingName = newValue.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+    }
+
+    public var scanCodeBuddyCLI: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return state.scanCodeBuddyCLI }
+        set { update { $0.scanCodeBuddyCLI = newValue } }
+    }
+
+    public var aiSecretaryEnabled: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return state.aiSecretaryEnabled }
+        set { update { $0.aiSecretaryEnabled = newValue } }
+    }
+
+    public var aiModelId: String {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            let trimmed = state.aiModelId.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? "gemini-2.5-flash-lite" : trimmed
+        }
+        set { update { $0.aiModelId = newValue } }
+    }
+
+    public var privacyBlockedKeywords: [String] {
+        get { lock.lock(); defer { lock.unlock() }; return state.privacyBlockedKeywords }
+        set { update { $0.privacyBlockedKeywords = newValue } }
+    }
+
+    public var remoteGPU: RemoteGPUConfig? {
+        get { lock.lock(); defer { lock.unlock() }; return state.remoteGPU }
+        set { update { $0.remoteGPU = newValue } }
+    }
+
+    public func mode(for harness: HarnessKind) -> HarnessActivationMode {
+        lock.lock()
+        defer { lock.unlock() }
+        return state.harnessModes[harness.rawValue] ?? .auto
+    }
+
+    public func setMode(_ mode: HarnessActivationMode, for harness: HarnessKind) {
+        update { $0.harnessModes[harness.rawValue] = mode }
+    }
+
+    public func shouldActivate(_ harness: HarnessKind, isInstalled: Bool) -> Bool {
+        switch mode(for: harness) {
+        case .enabled: return true
+        case .disabled: return false
+        case .auto: return isInstalled
+        }
+    }
+
+    public func update(_ mutate: (inout PersistedAppConfig) -> Void) {
+        lock.lock()
+        mutate(&state)
+        let copy = state
+        lock.unlock()
+        Self.saveToDefaults(copy)
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
+    }
+
+    public func reloadFromDisk() {
+        let loaded = Self.loadInitialState()
+        lock.lock()
+        state = loaded
+        lock.unlock()
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
+    }
+
+    private static func loadInitialState() -> PersistedAppConfig {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: defaultsKey),
+           let decoded = try? JSONDecoder().decode(PersistedAppConfig.self, from: data) {
+            return decoded
+        }
+        let cfgURL = AppConstants.configFileURL
+        if let data = try? Data(contentsOf: cfgURL),
+           let decoded = try? JSONDecoder().decode(PersistedAppConfig.self, from: data) {
+            return decoded
+        }
+        return PersistedAppConfig()
+    }
+
+    private static func saveToDefaults(_ cfg: PersistedAppConfig) {
+        if let data = try? JSONEncoder().encode(cfg) {
+            UserDefaults.standard.set(data, forKey: defaultsKey)
+        }
+    }
+}

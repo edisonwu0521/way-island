@@ -1,0 +1,583 @@
+import Foundation
+
+public enum NativeProbeHelpers {
+    public static func guiSafeEnvironment() -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        let extra = "\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        if let cur = env["PATH"], !cur.isEmpty {
+            env["PATH"] = "\(extra):\(cur)"
+        } else {
+            env["PATH"] = extra
+        }
+        if (env["HOME"] ?? "").isEmpty {
+            env["HOME"] = home
+        }
+        return env
+    }
+
+    private static let isoLock = NSLock()
+    private static let isoFormatter: ISO8601DateFormatter = {
+        let fmt = ISO8601DateFormatter()
+        fmt.formatOptions = [.withInternetDateTime]
+        return fmt
+    }()
+
+    public static func parseIsoEpoch(_ raw: String?) -> Int {
+        guard let raw else { return 0 }
+        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty else { return 0 }
+        if let num = Double(s), num > 1_000_000_000 {
+            return Int(num > 10_000_000_000 ? num / 1000.0 : num)
+        }
+
+        var normalized = s.replacingOccurrences(of: " ", with: "T")
+        if normalized.hasSuffix("Z") {
+            normalized = String(normalized.dropLast()) + "+00:00"
+        }
+
+        if let tIdx = normalized.firstIndex(of: "T"),
+           let dotIdx = normalized[tIdx...].firstIndex(of: ".") {
+            let afterDot = normalized.index(after: dotIdx)
+            var endFrac = afterDot
+            while endFrac < normalized.endIndex, normalized[endFrac].isNumber {
+                endFrac = normalized.index(after: endFrac)
+            }
+            normalized.removeSubrange(dotIdx..<endFrac)
+        }
+
+        if let tIdx = normalized.firstIndex(of: "T") {
+            let timePart = normalized[tIdx...]
+            if !timePart.contains("+") && !timePart.contains("-") {
+                normalized += "+00:00"
+            }
+        }
+
+        isoLock.lock()
+        let date = isoFormatter.date(from: normalized)
+        isoLock.unlock()
+        return date.map { Int($0.timeIntervalSince1970) } ?? 0
+    }
+
+    public static func runProcessSync(
+        executable: String,
+        arguments: [String],
+        environment: [String: String]? = nil,
+        timeout: TimeInterval
+    ) -> (exitCode: Int32, stdout: Data) {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: executable)
+        proc.arguments = arguments
+        if let environment {
+            proc.environment = environment
+        }
+
+        let outPipe = Pipe()
+        proc.standardOutput = outPipe
+        proc.standardError = FileHandle.nullDevice
+
+        final class DataBox: @unchecked Sendable {
+            var data = Data()
+        }
+        let box = DataBox()
+        let readGroup = DispatchGroup()
+        let exitSem = DispatchSemaphore(value: 0)
+
+        proc.terminationHandler = { _ in
+            exitSem.signal()
+        }
+
+        do {
+            try proc.run()
+        } catch {
+            return (-1, Data())
+        }
+
+        readGroup.enter()
+        DispatchQueue.global(qos: .utility).async {
+            box.data = outPipe.fileHandleForReading.readDataToEndOfFile()
+            readGroup.leave()
+        }
+
+        let waitResult = exitSem.wait(timeout: .now() + timeout)
+        if waitResult == .timedOut {
+            proc.terminate()
+            _ = exitSem.wait(timeout: .now() + 1.0)
+            try? outPipe.fileHandleForReading.close()
+            _ = readGroup.wait(timeout: .now() + 0.5)
+            return (-1, Data())
+        }
+
+        _ = readGroup.wait(timeout: .now() + 2.0)
+        try? outPipe.fileHandleForReading.close()
+        return (proc.terminationStatus, box.data)
+    }
+}
+
+public enum CodexQuotaScanner {
+    public static func parseRateLimits(fromJSONLine line: String, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> (remainingPct: Double, resetEpoch: Int?, plan: String?)? {
+        guard line.contains("rate_limits"),
+              let lineData = line.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any] else {
+            return nil
+        }
+        let payload = (obj["payload"] as? [String: Any]) ?? obj
+        var rl = payload["rate_limits"] as? [String: Any]
+        if rl == nil, let info = payload["info"] as? [String: Any] {
+            rl = info["rate_limits"] as? [String: Any]
+        }
+        guard let rl else { return nil }
+
+        let primary = rl["primary"] as? [String: Any]
+        let secondary = rl["secondary"] as? [String: Any]
+        var bucket: [String: Any]?
+        for cand in [primary, secondary] {
+            if let cand, let wm = (cand["window_minutes"] as? NSNumber)?.doubleValue, wm >= 10_000 {
+                bucket = cand
+                break
+            }
+        }
+        if bucket == nil {
+            bucket = primary ?? secondary
+        }
+        guard let bucket, let usedAny = bucket["used_percent"] else { return nil }
+        let usedPct: Double
+        if let n = usedAny as? NSNumber {
+            usedPct = n.doubleValue
+        } else {
+            return nil
+        }
+        let resetsInt = (bucket["resets_at"] as? NSNumber)?.intValue
+        let remaining: Double
+        if let resetsInt, nowEpoch >= resetsInt {
+            remaining = 100.0
+        } else {
+            let clamped = max(0.0, min(100.0, 100.0 - usedPct))
+            remaining = (clamped * 10.0).rounded() / 10.0
+        }
+        let planRaw = (rl["plan_type"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let plan = (planRaw?.isEmpty == false) ? planRaw : nil
+        return (remaining, resetsInt, plan)
+    }
+
+    public static func scanSessionsDir(_ sessionsDir: URL) -> (Double?, Int?, String?) {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: sessionsDir.path, isDirectory: &isDir), isDir.boolValue else {
+            return (nil, nil, nil)
+        }
+
+        var files: [(url: URL, mtime: Date, size: Int64)] = []
+        func collectRollouts(in dir: URL) {
+            guard let items = try? fm.contentsOfDirectory(
+                at: dir,
+                includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey],
+                options: [.skipsHiddenFiles]
+            ) else { return }
+            for url in items {
+                let name = url.lastPathComponent
+                if name.hasPrefix("rollout-") && name.hasSuffix(".jsonl") {
+                    if let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]),
+                       vals.isRegularFile == true {
+                        files.append((url, vals.contentModificationDate ?? .distantPast, Int64(vals.fileSize ?? 0)))
+                    }
+                }
+            }
+        }
+
+        collectRollouts(in: sessionsDir)
+        let yearDirs = ((try? fm.contentsOfDirectory(at: sessionsDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? [])
+            .filter { url in
+                (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+                    && url.lastPathComponent.count == 4
+                    && url.lastPathComponent.allSatisfy(\.isNumber)
+            }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+            .prefix(2)
+
+        for yDir in yearDirs {
+            let monthDirs = ((try? fm.contentsOfDirectory(at: yDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? [])
+                .filter { url in
+                    (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+                        && url.lastPathComponent.allSatisfy(\.isNumber)
+                }
+                .sorted { $0.lastPathComponent > $1.lastPathComponent }
+                .prefix(2)
+            for mDir in monthDirs {
+                let dayDirs = ((try? fm.contentsOfDirectory(at: mDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? [])
+                    .filter { url in
+                        (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+                            && url.lastPathComponent.allSatisfy(\.isNumber)
+                    }
+                    .sorted { $0.lastPathComponent > $1.lastPathComponent }
+                    .prefix(3)
+                for dDir in dayDirs {
+                    collectRollouts(in: dDir)
+                }
+            }
+        }
+
+        files.sort { $0.mtime > $1.mtime }
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+        for item in files.prefix(6) {
+            let lines = TailFileReader.readTailLines(at: item.url, maxBytes: 65_536)
+            for line in lines.reversed() {
+                if let parsed = parseRateLimits(fromJSONLine: line, nowEpoch: nowEpoch) {
+                    return (parsed.remainingPct, parsed.resetEpoch, parsed.plan)
+                }
+            }
+        }
+        return (nil, nil, nil)
+    }
+}
+
+public enum AgyQuotaParser {
+    public static func extractWeekly(from node: Any) -> (Double?, Int?) {
+        if let dict = node as? [String: Any] {
+            let cmdData = (dict["command"] as? [String: Any])?["data"] as? [String: Any]
+            let groups = (cmdData?["groups"] as? [[String: Any]]) ?? (dict["groups"] as? [[String: Any]])
+            if let groups, !groups.isEmpty {
+                let ordered = groups.sorted { a, b in
+                    let aGem = (a["name"] as? String ?? "").lowercased().contains("gemini")
+                    let bGem = (b["name"] as? String ?? "").lowercased().contains("gemini")
+                    return aGem && !bGem
+                }
+                for grp in ordered {
+                    guard let buckets = grp["buckets"] as? [[String: Any]] else { continue }
+                    for b in buckets {
+                        if let disabled = b["disabled"] as? Bool, disabled { continue }
+                        let win = (b["window"] as? String ?? "").lowercased()
+                        let bid = (b["id"] as? String ?? "").lowercased()
+                        if win == "weekly" || bid.contains("weekly") {
+                            let frac = (b["remaining_fraction"] as? Double)
+                                ?? (b["remainingFraction"] as? Double)
+                                ?? (b["remaining_fraction"] as? NSNumber)?.doubleValue
+                                ?? (b["remainingFraction"] as? NSNumber)?.doubleValue
+                            if let frac {
+                                let rem = (max(0.0, min(100.0, frac * 100.0)) * 10.0).rounded() / 10.0
+                                let rstStr = (b["reset_time"] as? String) ?? (b["resetTime"] as? String)
+                                let rst = NativeProbeHelpers.parseIsoEpoch(rstStr)
+                                return (rem, rst > 0 ? rst : nil)
+                            }
+                        }
+                    }
+                }
+            }
+
+            for wkKey in ["weekly", "weeklyQuota", "weekly_quota", "week"] {
+                if let sub = dict[wkKey] {
+                    let res = extractWeekly(from: sub)
+                    if res.0 != nil { return res }
+                }
+            }
+
+            var remVal: Double?
+            if let f = (dict["remainingFraction"] as? NSNumber)?.doubleValue {
+                remVal = f * 100.0
+            } else if let f = (dict["remaining_fraction"] as? NSNumber)?.doubleValue {
+                remVal = f * 100.0
+            } else if let p = (dict["remainingPercent"] as? NSNumber)?.doubleValue {
+                remVal = p
+            } else if let p = (dict["remaining_percent"] as? NSNumber)?.doubleValue {
+                remVal = p
+            } else if let u = (dict["usedPercent"] as? NSNumber)?.doubleValue {
+                remVal = 100.0 - u
+            } else if let u = (dict["used_percent"] as? NSNumber)?.doubleValue {
+                remVal = 100.0 - u
+            }
+
+            if let remVal {
+                let remClamped = (max(0.0, min(100.0, remVal)) * 10.0).rounded() / 10.0
+                let rstRaw = (dict["resetsAt"] as? String)
+                    ?? (dict["resets_at"] as? String)
+                    ?? (dict["reset_time"] as? String)
+                    ?? ((dict["resetEpoch"] as? NSNumber).map { String($0.intValue) })
+                let rstInt = NativeProbeHelpers.parseIsoEpoch(rstRaw)
+                return (remClamped, rstInt > 0 ? rstInt : nil)
+            }
+
+            for val in dict.values {
+                if val is [String: Any] || val is [Any] {
+                    let res = extractWeekly(from: val)
+                    if res.0 != nil { return res }
+                }
+            }
+        } else if let arr = node as? [Any] {
+            for item in arr {
+                let res = extractWeekly(from: item)
+                if res.0 != nil { return res }
+            }
+        }
+        return (nil, nil)
+    }
+}
+
+/// Optional remote GPU monitor over SSH.
+/// Completely inert (zero timers, zero SSH calls, returns nil) unless enabled in AppConfig.
+public final class NativeDesktopProbe: @unchecked Sendable {
+    private static let psScript: String = #"""
+$ProgressPreference = "SilentlyContinue"
+$ErrorActionPreference = "SilentlyContinue"
+$c = (Get-Counter @("\GPU Engine(*)\Utilization Percentage", "\GPU Adapter Memory(*)\Dedicated Usage", "\Processor(_Total)\% Processor Time", "\Memory\Available MBytes")).CounterSamples
+$byEng = @{}; $vram = 0.0; $cpu = 0.0; $availMb = 0.0
+foreach ($s in $c) {
+    if ($s.Path -like "*gpu engine*" -and $s.InstanceName -match "(luid_[^_]+_[^_]+).*engtype_([^_]+)$") {
+        $k = $Matches[1] + "|" + $Matches[2]
+        $byEng[$k] = [double]$byEng[$k] + [double]$s.CookedValue
+    } elseif ($s.Path -like "*dedicated usage*") {
+        if ([double]$s.CookedValue -gt $vram) { $vram = [double]$s.CookedValue }
+    } elseif ($s.Path -like "*% processor time*") {
+        $cpu = [double]$s.CookedValue
+    } elseif ($s.Path -like "*available mbytes*") {
+        $availMb = [double]$s.CookedValue
+    }
+}
+$gpu = 0.0
+foreach ($v in $byEng.Values) { if ($v -gt $gpu) { $gpu = $v } }
+if ($gpu -gt 100.0) { $gpu = 100.0 }
+$ramTot = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
+$ramUsed = [math]::Round($ramTot - ($availMb / 1024.0), 1)
+$procs = @(Get-Process | Where-Object { $_.ProcessName -match "^(python|torch|train|ollama|llama|vmmem)" } | Select-Object -ExpandProperty ProcessName -Unique | Select-Object -First 4)
+Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram/1GB,2) + "|CPU=" + [math]::Round($cpu,1) + "|RAM=" + $ramUsed + "/" + $ramTot + "|PROCS=" + ($procs -join ","))
+"""#
+
+    private let encodedCommand: String
+    private let cacheFileURL: URL
+    private let lock = NSLock()
+    private let queue = DispatchQueue(label: "\(AppConstants.subsystem).remotegpu", qos: .utility)
+    private var timer: DispatchSourceTimer?
+    private var cachedStatus: DesktopStatus?
+    private var missCount = 0
+    private var isHUDExpanded = false
+    private var isProbing = false
+    private var lastProbeAt: TimeInterval = 0
+    private var onUpdate: ((DesktopStatus?) -> Void)?
+
+    public init() {
+        let data = Self.psScript.data(using: .utf16LittleEndian) ?? Data()
+        self.encodedCommand = data.base64EncodedString()
+        self.cacheFileURL = AppConstants.cacheDir.appendingPathComponent("desktop_cache.json")
+    }
+
+    public func start(onUpdate: @escaping (DesktopStatus?) -> Void) {
+        lock.lock()
+        self.onUpdate = onUpdate
+        lock.unlock()
+
+        guard let cfg = AppConfig.shared.remoteGPU, cfg.isConfigured else {
+            stopTimersOnly()
+            lock.lock()
+            cachedStatus = nil
+            lock.unlock()
+            onUpdate(nil)
+            return
+        }
+
+        queue.async { [weak self] in
+            self?.refreshSync()
+        }
+        rescheduleTimer(interval: max(10.0, cfg.pollIntervalSec * 4.0))
+    }
+
+    public func stop() {
+        lock.lock()
+        timer?.cancel()
+        timer = nil
+        onUpdate = nil
+        cachedStatus = nil
+        lock.unlock()
+    }
+
+    private func stopTimersOnly() {
+        lock.lock()
+        timer?.cancel()
+        timer = nil
+        lock.unlock()
+    }
+
+    public func setHUDExpanded(_ expanded: Bool) {
+        guard let cfg = AppConfig.shared.remoteGPU, cfg.isConfigured else { return }
+        lock.lock()
+        let changed = (isHUDExpanded != expanded)
+        isHUDExpanded = expanded
+        let elapsed = ProcessInfo.processInfo.systemUptime - lastProbeAt
+        lock.unlock()
+
+        guard changed else { return }
+        let base = max(10.0, cfg.pollIntervalSec)
+        rescheduleTimer(interval: expanded ? base : base * 4.0)
+        if expanded && elapsed > base * 0.8 {
+            queue.async { [weak self] in
+                self?.refreshSync()
+            }
+        }
+    }
+
+    public func triggerRefreshAsync() {
+        guard AppConfig.shared.remoteGPU?.isConfigured == true else { return }
+        queue.async { [weak self] in
+            self?.refreshSync()
+        }
+    }
+
+    public func currentDesktop() -> DesktopStatus? {
+        guard let cfg = AppConfig.shared.remoteGPU, cfg.isConfigured else {
+            return nil
+        }
+        lock.lock()
+        let st = cachedStatus
+        lock.unlock()
+        return st ?? offlineStatus(cfg: cfg)
+    }
+
+    private func rescheduleTimer(interval: TimeInterval) {
+        let t = DispatchSource.makeTimerSource(queue: queue)
+        t.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(3))
+        t.setEventHandler { [weak self] in
+            self?.refreshSync()
+        }
+        lock.lock()
+        timer?.cancel()
+        timer = t
+        lock.unlock()
+        t.resume()
+    }
+
+    private func offlineStatus(cfg: RemoteGPUConfig, epoch: Int = Int(Date().timeIntervalSince1970)) -> DesktopStatus {
+        DesktopStatus(
+            name: cfg.name,
+            gpuName: cfg.gpuName,
+            cpuName: cfg.cpuName,
+            online: false,
+            gpuUtilPct: 0.0,
+            vramUsedGb: 0.0,
+            vramTotalGb: cfg.vramTotalGb,
+            cpuUtilPct: 0.0,
+            ramUsedGb: 0.0,
+            ramTotalGb: cfg.ramTotalGb,
+            workloadLabel: "离线或休眠",
+            activeProcesses: [],
+            updatedEpoch: epoch
+        )
+    }
+
+    private func refreshSync() {
+        guard let cfg = AppConfig.shared.remoteGPU, cfg.isConfigured else {
+            lock.lock()
+            let cb = onUpdate
+            cachedStatus = nil
+            lock.unlock()
+            cb?(nil)
+            return
+        }
+
+        lock.lock()
+        if isProbing {
+            lock.unlock()
+            return
+        }
+        isProbing = true
+        lastProbeAt = ProcessInfo.processInfo.systemUptime
+        lock.unlock()
+
+        defer {
+            lock.lock()
+            isProbing = false
+            lock.unlock()
+        }
+
+        let probed = probeHost(cfg: cfg)
+        lock.lock()
+        if probed.online {
+            missCount = 0
+            cachedStatus = probed
+        } else {
+            missCount += 1
+            if cachedStatus == nil || cachedStatus?.online == false || missCount >= 2 {
+                cachedStatus = probed
+            }
+        }
+        let finalStatus = cachedStatus
+        let cb = onUpdate
+        lock.unlock()
+
+        if probed.online {
+            try? FileManager.default.createDirectory(at: cacheFileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if let data = try? JSONEncoder().encode(probed) {
+                try? data.write(to: cacheFileURL, options: .atomic)
+            }
+        }
+        cb?(finalStatus)
+    }
+
+    private func probeHost(cfg: RemoteGPUConfig) -> DesktopStatus {
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+        let host = cfg.sshHost.trimmingCharacters(in: .whitespacesAndNewlines)
+        let (code, stdout) = NativeProbeHelpers.runProcessSync(
+            executable: "/usr/bin/ssh",
+            arguments: [
+                "-o", "BatchMode=yes",
+                "-o", "ConnectTimeout=8",
+                host,
+                "powershell -NoProfile -EncodedCommand \(encodedCommand)"
+            ],
+            environment: NativeProbeHelpers.guiSafeEnvironment(),
+            timeout: 20.0
+        )
+
+        guard code == 0,
+              !stdout.isEmpty,
+              let text = String(data: stdout, encoding: .utf8),
+              let line = text.split(separator: "\n").reversed().first(where: { $0.contains("GPU=") && $0.contains("VRAM_GB=") }) else {
+            return offlineStatus(cfg: cfg, epoch: nowEpoch)
+        }
+
+        var kv: [String: String] = [:]
+        for part in line.split(separator: "|") {
+            let pieces = part.split(separator: "=", maxSplits: 1)
+            if pieces.count == 2 {
+                kv[pieces[0].trimmingCharacters(in: .whitespaces)] = pieces[1].trimmingCharacters(in: .whitespaces)
+            }
+        }
+
+        let gpuPct = (min(100.0, max(0.0, Double(kv["GPU"] ?? "0") ?? 0.0)) * 10.0).rounded() / 10.0
+        let vramGb = (max(0.0, Double(kv["VRAM_GB"] ?? "0") ?? 0.0) * 100.0).rounded() / 100.0
+        let cpuPct = (min(100.0, max(0.0, Double(kv["CPU"] ?? "0") ?? 0.0)) * 10.0).rounded() / 10.0
+        let ramParts = (kv["RAM"] ?? "0/\(Int(cfg.ramTotalGb))").split(separator: "/")
+        let ramUsed = ((Double(ramParts.first ?? "0") ?? 0.0) * 10.0).rounded() / 10.0
+        let ramTot = ramParts.count > 1 ? (((Double(ramParts[1]) ?? cfg.ramTotalGb) * 10.0).rounded() / 10.0) : cfg.ramTotalGb
+
+        var procs: [String] = []
+        for rawProc in (kv["PROCS"] ?? "").split(separator: ",") {
+            let ps = rawProc.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !ps.isEmpty {
+                procs.append(ps.lowercased().contains("vmmem") ? "WSL2 Container" : ps)
+            }
+        }
+
+        let label: String
+        if gpuPct >= 60.0 {
+            label = "高负载运算中"
+        } else if gpuPct >= 8.0 || vramGb >= 2.0 || procs.contains(where: { $0 != "WSL2 Container" }) {
+            label = "算力运行中"
+        } else {
+            label = "在线待机中"
+        }
+
+        return DesktopStatus(
+            name: cfg.name,
+            gpuName: cfg.gpuName,
+            cpuName: cfg.cpuName,
+            online: true,
+            gpuUtilPct: gpuPct,
+            vramUsedGb: vramGb,
+            vramTotalGb: cfg.vramTotalGb,
+            cpuUtilPct: cpuPct,
+            ramUsedGb: ramUsed,
+            ramTotalGb: ramTot,
+            workloadLabel: label,
+            activeProcesses: procs,
+            updatedEpoch: nowEpoch
+        )
+    }
+}

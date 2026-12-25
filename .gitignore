@@ -1,0 +1,27 @@
+# Build artifacts
+.build/
+build/
+DerivedData/
+*.dSYM/
+*.app
+*.appex
+*.dmg
+*.zip
+
+# Local config & secrets
+config.json
+.env
+.env.*
+*.local
+
+# macOS / IDE
+.DS_Store
+.swiftpm/
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+
+# Demo recordings (keep final README assets under docs/assets/ if desired)
+*.mov
+*.mp4
+*.tmp

@@ -1,0 +1,514 @@
+import Foundation
+
+/// Coordinates all pluggable HarnessAdapters, merges projects by normalized workspace path,
+/// manages FSEvents watching, optional remote GPU probing, and pure-quota low-memory mode.
+public final class MultiHarnessStateCollector: @unchecked Sendable {
+    public var onSnapshot: ((IslandSnapshot) -> Void)?
+    public var onError: ((String?) -> Void)?
+
+    public let isDemoMode: Bool
+    private let workQueue = DispatchQueue(label: "\(AppConstants.subsystem).coordinator", qos: .userInitiated)
+    private let quotaQueue = DispatchQueue(label: "\(AppConstants.subsystem).quota", qos: .utility)
+
+    public let adapters: [HarnessAdapter]
+    private let desktopProbe = NativeDesktopProbe()
+    private var fileWatcher: NativeFileWatcher?
+    private var fallbackTimer: DispatchSourceTimer?
+    private var quotaTimer: DispatchSourceTimer?
+    private var configObserver: NSObjectProtocol?
+
+    private var isStarted = false
+    private var isHUDExpanded = false
+    private var isOfficeModeEnabled = true
+    private var lastSnapshot: IslandSnapshot?
+    private var lastQuotaSummary: QuotaSummary?
+    private var lastAdaptiveHasRunning: Bool?
+    private let quotaLock = NSLock()
+    private let quotaCacheURL = AppConstants.cacheDir.appendingPathComponent("quota_cache_v2.json")
+
+    public init(adapters: [HarnessAdapter]? = nil, isDemoMode: Bool = false) {
+        self.isDemoMode = isDemoMode
+        self.adapters = adapters ?? [
+            AntigravityAdapter(),
+            CodexAdapter(),
+            ClaudeCodeAdapter(),
+            WorkBuddyAdapter()
+        ]
+        if let disk = loadQuotaCache(maxAgeSec: 12 * 3600) {
+            self.lastQuotaSummary = disk
+        }
+        self.configObserver = NotificationCenter.default.addObserver(
+            forName: AppConfig.didChangeNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.handleConfigChanged()
+        }
+    }
+
+    deinit {
+        if let obs = configObserver {
+            NotificationCenter.default.removeObserver(obs)
+        }
+    }
+
+    public func detectionStatus() -> [(kind: HarnessKind, installed: Bool, active: Bool)] {
+        adapters.map { adapter in
+            let installed = adapter.isInstalled()
+            let active = AppConfig.shared.shouldActivate(adapter.kind, isInstalled: installed)
+            return (adapter.kind, installed, active)
+        }
+    }
+
+    public func activeAdapters() -> [HarnessAdapter] {
+        adapters.filter { AppConfig.shared.shouldActivate($0.kind, isInstalled: $0.isInstalled()) }
+    }
+
+    public func adapter(for kind: HarnessKind) -> HarnessAdapter? {
+        adapters.first { $0.kind == kind }
+    }
+
+    public func start() {
+        workQueue.async { [weak self] in
+            guard let self, !self.isStarted else { return }
+            self.isStarted = true
+
+            if self.isDemoMode {
+                let snap = DemoFixtureProvider.buildSnapshot(officeModeEnabled: self.isOfficeModeEnabled)
+                self.lastSnapshot = snap
+                self.onSnapshot?(snap)
+                self.onError?(nil)
+                return
+            }
+
+            self.startQuotaPolling()
+            if self.isOfficeModeEnabled {
+                self.startOfficeSubsystems()
+            }
+            self.collectAndEmit(reason: "startup", forceEmit: true)
+            self.scheduleFallbackTimer(interval: self.isOfficeModeEnabled ? 20.0 : 60.0)
+        }
+    }
+
+    public func stop() {
+        workQueue.sync {
+            guard self.isStarted else { return }
+            self.isStarted = false
+            self.fallbackTimer?.cancel()
+            self.fallbackTimer = nil
+            self.quotaTimer?.cancel()
+            self.quotaTimer = nil
+            self.fileWatcher?.stop()
+            self.fileWatcher = nil
+            self.desktopProbe.stop()
+        }
+    }
+
+    public func setOfficeModeEnabled(_ enabled: Bool) {
+        workQueue.async { [weak self] in
+            guard let self else { return }
+            if self.isOfficeModeEnabled == enabled && self.isStarted { return }
+            self.isOfficeModeEnabled = enabled
+            guard self.isStarted else { return }
+
+            if self.isDemoMode {
+                let snap = DemoFixtureProvider.buildSnapshot(officeModeEnabled: enabled)
+                self.lastSnapshot = snap
+                self.onSnapshot?(snap)
+                return
+            }
+
+            if !enabled {
+                self.fileWatcher?.stop()
+                self.fileWatcher = nil
+                self.desktopProbe.stop()
+                self.lastAdaptiveHasRunning = nil
+                for a in self.adapters { a.clearCaches() }
+                self.scheduleFallbackTimer(interval: 60.0)
+                self.collectAndEmit(reason: "office_mode_off", forceEmit: true)
+            } else {
+                self.startOfficeSubsystems()
+                self.lastAdaptiveHasRunning = nil
+                self.scheduleFallbackTimer(interval: 20.0)
+                self.collectAndEmit(reason: "office_mode_on", forceEmit: true)
+            }
+        }
+    }
+
+    public func setHUDExpanded(_ expanded: Bool) {
+        workQueue.async { [weak self] in
+            guard let self else { return }
+            let changed = (self.isHUDExpanded != expanded)
+            self.isHUDExpanded = expanded
+            guard !self.isDemoMode, self.isOfficeModeEnabled else { return }
+            self.desktopProbe.setHUDExpanded(expanded)
+            if expanded && changed {
+                self.collectAndEmit(reason: "hud_expand", forceEmit: false)
+            }
+        }
+    }
+
+    public func forceRefresh() {
+        if isDemoMode {
+            workQueue.async { [weak self] in
+                guard let self else { return }
+                let snap = DemoFixtureProvider.buildSnapshot(officeModeEnabled: self.isOfficeModeEnabled)
+                self.lastSnapshot = snap
+                self.onSnapshot?(snap)
+            }
+            return
+        }
+        quotaQueue.async { [weak self] in
+            self?.refreshQuotasSync(force: true)
+        }
+        workQueue.async { [weak self] in
+            guard let self else { return }
+            if self.isOfficeModeEnabled {
+                self.desktopProbe.triggerRefreshAsync()
+            }
+            self.collectAndEmit(reason: "force_refresh", forceEmit: true)
+        }
+    }
+
+    private func handleConfigChanged() {
+        guard !isDemoMode else { return }
+        workQueue.async { [weak self] in
+            guard let self, self.isStarted else { return }
+            if self.isOfficeModeEnabled {
+                self.refreshWatchDirectories()
+                if AppConfig.shared.remoteGPU?.isConfigured == true {
+                    self.desktopProbe.start { [weak self] _ in
+                        self?.workQueue.async {
+                            self?.collectAndEmit(reason: "desktop", forceEmit: false)
+                        }
+                    }
+                } else {
+                    self.desktopProbe.stop()
+                }
+            }
+            self.quotaQueue.async { [weak self] in
+                self?.refreshQuotasSync(force: false)
+            }
+            self.collectAndEmit(reason: "config_changed", forceEmit: true)
+        }
+    }
+
+    private func startOfficeSubsystems() {
+        if AppConfig.shared.remoteGPU?.isConfigured == true {
+            desktopProbe.start { [weak self] _ in
+                self?.workQueue.async {
+                    self?.collectAndEmit(reason: "desktop", forceEmit: false)
+                }
+            }
+        } else {
+            desktopProbe.stop()
+        }
+        refreshWatchDirectories()
+    }
+
+    private func refreshWatchDirectories() {
+        let dirs = activeAdapters().flatMap { $0.watchDirectories() }
+        if fileWatcher == nil {
+            fileWatcher = NativeFileWatcher(
+                onFastChange: { [weak self] in
+                    self?.workQueue.async {
+                        self?.collectAndEmit(reason: "fsevent_fast", forceEmit: false)
+                    }
+                },
+                onConversationDBChange: { [weak self] _ in
+                    self?.workQueue.async {
+                        self?.collectAndEmit(reason: "fsevent_db", forceEmit: false)
+                    }
+                }
+            )
+        }
+        fileWatcher?.start(directories: dirs)
+    }
+
+    private func startQuotaPolling() {
+        quotaQueue.async { [weak self] in
+            self?.refreshQuotasSync(force: false)
+        }
+        let t = DispatchSource.makeTimerSource(queue: quotaQueue)
+        t.schedule(deadline: .now() + 30.0, repeating: 30.0, leeway: .seconds(5))
+        t.setEventHandler { [weak self] in
+            self?.refreshQuotasSync(force: false)
+        }
+        quotaTimer?.cancel()
+        quotaTimer = t
+        t.resume()
+    }
+
+    private func refreshQuotasSync(force: Bool) {
+        let enabled = activeAdapters()
+        let slots = enabled.map { $0.probeQuota(force: force) }
+        let summary = QuotaSummary(slots: slots, updatedEpoch: Int(Date().timeIntervalSince1970))
+
+        quotaLock.lock()
+        let prev = lastQuotaSummary
+        lastQuotaSummary = summary
+        quotaLock.unlock()
+
+        if prev?.slots != summary.slots {
+            saveQuotaCache(summary)
+            workQueue.async { [weak self] in
+                self?.collectAndEmit(reason: "quota", forceEmit: false)
+            }
+        }
+    }
+
+    private func currentQuota() -> QuotaSummary {
+        quotaLock.lock()
+        let q = lastQuotaSummary
+        quotaLock.unlock()
+        if let q { return q }
+        let slots = activeAdapters().map {
+            HarnessQuotaSlot(harness: $0.kind, remainingPct: nil, resetLabel: "加载中…", source: "pending", available: false)
+        }
+        return QuotaSummary(slots: slots, updatedEpoch: 0)
+    }
+
+    private func scheduleFallbackTimer(interval: TimeInterval) {
+        let t = DispatchSource.makeTimerSource(queue: workQueue)
+        t.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(1))
+        t.setEventHandler { [weak self] in
+            self?.collectAndEmit(reason: "fallback_timer", forceEmit: false)
+        }
+        fallbackTimer?.cancel()
+        fallbackTimer = t
+        t.resume()
+    }
+
+    private func collectAndEmit(reason: String, forceEmit: Bool) {
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+        if !isOfficeModeEnabled {
+            let q = currentQuota()
+            let snap = IslandSnapshot(
+                generatedAtEpoch: nowEpoch,
+                engineError: nil,
+                summary: GlobalSummary(
+                    totalProjects: 0,
+                    totalRunning: 0,
+                    totalUnread: 0,
+                    totalOnlineWorkers: 0,
+                    totalActiveBgTasks: 0,
+                    totalEstimatedCostUsd: 0,
+                    avgCacheHitPct: nil,
+                    contextWarnCount: 0,
+                    contextDangerCount: 0,
+                    maxAlertLevel: "ok",
+                    totalNeedsInput: 0,
+                    totalCodexActive: 0,
+                    activeHarnessCounts: [:]
+                ),
+                projects: [],
+                desktop: nil,
+                quota: q
+            )
+            let changed = (lastSnapshot?.quota != snap.quota) || (lastSnapshot?.projects.isEmpty == false) || (lastSnapshot == nil)
+            if forceEmit || changed {
+                lastSnapshot = snap
+                onSnapshot?(snap)
+                onError?(nil)
+            }
+            return
+        }
+
+        let enabled = activeAdapters()
+        var allRawProjects: [RawHarnessProject] = []
+        var errors: [String] = []
+        for adapter in enabled {
+            let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: isHUDExpanded)
+            allRawProjects.append(contentsOf: res.projects)
+            if let err = res.error, !err.isEmpty {
+                errors.append(err)
+            }
+        }
+
+        let merged = Self.mergeProjects(allRawProjects)
+        let (summary, _) = Self.buildSummary(projects: merged)
+        let snap = IslandSnapshot(
+            generatedAtEpoch: nowEpoch,
+            engineError: errors.isEmpty ? nil : errors.joined(separator: " · "),
+            summary: summary,
+            projects: merged,
+            desktop: desktopProbe.currentDesktop(),
+            quota: currentQuota()
+        )
+
+        let hasChanged: Bool = {
+            guard let prev = lastSnapshot else { return true }
+            return prev.summary != snap.summary
+                || prev.engineError != snap.engineError
+                || prev.projects != snap.projects
+                || prev.desktop != snap.desktop
+                || prev.quota != snap.quota
+        }()
+        if forceEmit || hasChanged || reason == "startup" {
+            lastSnapshot = snap
+            onSnapshot?(snap)
+            onError?(snap.engineError)
+        }
+
+        let hasRunning = snap.summary.totalRunning > 0
+        if lastAdaptiveHasRunning != hasRunning {
+            lastAdaptiveHasRunning = hasRunning
+            scheduleFallbackTimer(interval: hasRunning ? 5.0 : 20.0)
+        }
+    }
+
+    /// Merges projects from different harnesses sharing the same normalized workspace path into one room (Option A).
+    public static func mergeProjects(_ rawProjects: [RawHarnessProject]) -> [ProjectItem] {
+        struct Bucket {
+            let id: String
+            var name: String
+            var workspacePath: String
+            var sources: [HarnessKind]
+            var conversations: [ConversationItem]
+        }
+
+        var map: [String: Bucket] = [:]
+        for rp in rawProjects {
+            let normPath = WorkspaceNormalizer.normalizePath(rp.workspacePath)
+            let key = WorkspaceNormalizer.mergeKey(workspacePath: normPath, fallbackName: rp.name, fallbackId: rp.rawProjectId)
+            if var existing = map[key] {
+                if !existing.sources.contains(rp.source) {
+                    existing.sources.append(rp.source)
+                }
+                if existing.workspacePath.isEmpty && !normPath.isEmpty {
+                    existing.workspacePath = normPath
+                }
+                existing.conversations.append(contentsOf: rp.conversations)
+                map[key] = existing
+            } else {
+                map[key] = Bucket(
+                    id: key,
+                    name: rp.name.isEmpty ? WorkspaceNormalizer.displayName(for: normPath, fallback: rp.source.displayName) : rp.name,
+                    workspacePath: normPath,
+                    sources: [rp.source],
+                    conversations: rp.conversations
+                )
+            }
+        }
+
+        var projects: [ProjectItem] = map.values.map { b in
+            let sortedConvs = b.conversations.sorted { a, b in
+                if a.isWaitingInput != b.isWaitingInput { return a.isWaitingInput && !b.isWaitingInput }
+                if a.isRunning != b.isRunning { return a.isRunning && !b.isRunning }
+                if a.isUnread != b.isUnread { return a.isUnread && !b.isUnread }
+                if a.isPinned != b.isPinned { return a.isPinned && !b.isPinned }
+                return a.updatedEpoch > b.updatedEpoch
+            }
+            let running = sortedConvs.filter(\.isRunning).count
+            let unread = sortedConvs.filter { !$0.isRunning && !$0.isWaitingInput && $0.isUnread }.count
+            let swarmCount = sortedConvs.reduce(0) { $0 + max(0, $1.workers.count - 1) }
+            let latestEpoch = sortedConvs.map(\.updatedEpoch).max() ?? 0
+            let maxPct = sortedConvs.compactMap { $0.telemetry?.usedPct }.max() ?? 0.0
+            let hasDanger = sortedConvs.contains { ($0.telemetry?.compacted != true) && $0.telemetry?.alertLevel == "danger" }
+            let hasWarn = sortedConvs.contains { ($0.telemetry?.compacted != true) && $0.telemetry?.alertLevel == "warn" }
+            let maxAlert = hasDanger ? "danger" : (hasWarn ? "warn" : "ok")
+            let totalCost = sortedConvs.compactMap { $0.telemetry?.estimatedCostUsd }.reduce(0, +)
+            let avatars = Array(sortedConvs.flatMap { $0.workers.map(\.avatarKey) }.prefix(5))
+            let summaryLine = sortedConvs.first?.title ?? b.name
+
+            return ProjectItem(
+                id: b.id,
+                name: b.name,
+                workspacePath: b.workspacePath,
+                runningCount: running,
+                unreadCount: unread,
+                totalConversations: sortedConvs.count,
+                swarmWorkerCount: swarmCount,
+                latestUpdatedEpoch: latestEpoch,
+                latestSummary: summaryLine,
+                estimatedCostUsd: (totalCost * 1000.0).rounded() / 1000.0,
+                maxContextPct: (maxPct * 10.0).rounded() / 10.0,
+                maxAlertLevel: maxAlert,
+                previewAvatars: avatars,
+                sources: b.sources,
+                conversations: sortedConvs
+            )
+        }
+
+        projects.sort { a, b in
+            let aNeeds = a.conversations.contains(where: \.isWaitingInput)
+            let bNeeds = b.conversations.contains(where: \.isWaitingInput)
+            if aNeeds != bNeeds { return aNeeds && !bNeeds }
+            if (a.runningCount > 0) != (b.runningCount > 0) { return a.runningCount > 0 }
+            if (a.unreadCount > 0) != (b.unreadCount > 0) { return a.unreadCount > 0 }
+            return a.latestUpdatedEpoch > b.latestUpdatedEpoch
+        }
+        return projects
+    }
+
+    public static func buildSummary(projects: [ProjectItem]) -> (GlobalSummary, Int) {
+        var totalRunning = 0
+        var totalUnread = 0
+        var totalWorkers = 0
+        var totalBg = 0
+        var totalCost = 0.0
+        var totalNeedsInput = 0
+        var totalCodexActive = 0
+        var warnCount = 0
+        var dangerCount = 0
+        var cacheRates: [Double] = []
+        var harnessCounts: [String: Int] = [:]
+
+        for p in projects {
+            totalRunning += p.runningCount
+            totalUnread += p.unreadCount
+            totalCost += p.estimatedCostUsd
+            for c in p.conversations {
+                harnessCounts[c.source.rawValue, default: 0] += 1
+                if c.isWaitingInput { totalNeedsInput += 1 }
+                if !c.isRunning && !c.isWaitingInput && (c.workers.contains { $0.status == "waiting" } || (c.telemetry?.activeBgCount ?? 0) > 0) {
+                    totalBg += 1
+                }
+                if let t = c.telemetry {
+                    if !t.compacted {
+                        if t.alertLevel == "danger" { dangerCount += 1 }
+                        else if t.alertLevel == "warn" { warnCount += 1 }
+                    }
+                    if let cr = t.cacheSessionHitPct { cacheRates.append(cr) }
+                    if t.codexActive == true { totalCodexActive += 1 }
+                }
+                totalWorkers += c.workers.filter { $0.status == "working" }.count
+            }
+        }
+
+        let avgCache: Double? = cacheRates.isEmpty ? nil : ((cacheRates.reduce(0, +) / Double(cacheRates.count)) * 10.0).rounded() / 10.0
+        let maxAlert = dangerCount > 0 ? "danger" : (warnCount > 0 ? "warn" : "ok")
+        let summary = GlobalSummary(
+            totalProjects: projects.count,
+            totalRunning: totalRunning,
+            totalUnread: totalUnread,
+            totalOnlineWorkers: totalWorkers,
+            totalActiveBgTasks: totalBg,
+            totalEstimatedCostUsd: (totalCost * 100.0).rounded() / 100.0,
+            avgCacheHitPct: avgCache,
+            contextWarnCount: warnCount,
+            contextDangerCount: dangerCount,
+            maxAlertLevel: maxAlert,
+            totalNeedsInput: totalNeedsInput,
+            totalCodexActive: totalCodexActive,
+            activeHarnessCounts: harnessCounts
+        )
+        return (summary, totalNeedsInput)
+    }
+
+    private func loadQuotaCache(maxAgeSec: Int) -> QuotaSummary? {
+        guard let data = try? Data(contentsOf: quotaCacheURL),
+              let decoded = try? JSONDecoder().decode(QuotaSummary.self, from: data) else {
+            return nil
+        }
+        let age = Int(Date().timeIntervalSince1970) - decoded.updatedEpoch
+        return (age >= 0 && age <= maxAgeSec) ? decoded : nil
+    }
+
+    private func saveQuotaCache(_ q: QuotaSummary) {
+        try? FileManager.default.createDirectory(at: quotaCacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(q) {
+            try? data.write(to: quotaCacheURL, options: .atomic)
+        }
+    }
+}
