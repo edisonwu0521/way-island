@@ -5,17 +5,41 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = StateStore(isDemoMode: CommandLine.arguments.contains("--demo"))
     private var hudController: HUDPanelController?
+    private var isRecordDemoMode: Bool {
+        CommandLine.arguments.contains("--record-demo")
+    }
+
+    private func recordDemoOutputPath() -> String? {
+        let args = CommandLine.arguments
+        guard let idx = args.firstIndex(of: "--record-demo"), idx + 1 < args.count else {
+            return nil
+        }
+        return args[idx + 1]
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        hudController = HUDPanelController(store: store)
+        let hud = HUDPanelController(store: store)
+        hudController = hud
         store.start()
 
         let launchedInBackground = CommandLine.arguments.contains("--background")
         let isDemo = CommandLine.arguments.contains("--demo")
+        let recordPath = recordDemoOutputPath()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self else { return }
+            if let recordPath {
+                // Keep completely isolated from user's live Dynamic Island activity during demo recording
+                self.store.officeModeEnabled = true
+                self.store.isExpanded = true
+                DemoAutoRecorder.start(
+                    outputGIFURL: URL(fileURLWithPath: recordPath),
+                    store: self.store,
+                    hudController: hud
+                )
+                return
+            }
             LiveActivityBridge.shared.bootstrap(officeModeEnabled: self.store.officeModeEnabled)
             if isDemo || (!launchedInBackground && self.store.officeModeEnabled) {
                 NSApp.activate(ignoringOtherApps: true)
@@ -27,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard !isRecordDemoMode else { return false }
         if LiveActivityBridge.shared.isSilentFocusBoostInProgress {
             return false
         }
@@ -41,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
+        guard !isRecordDemoMode else { return }
         for url in urls where url.scheme?.lowercased() == AppConstants.urlScheme {
             let host = url.host?.lowercased()
             if host == "toggle-office" {
@@ -60,7 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        LiveActivityBridge.shared.endAll()
+        if !isRecordDemoMode {
+            LiveActivityBridge.shared.endAll()
+        }
         store.stop()
     }
 }

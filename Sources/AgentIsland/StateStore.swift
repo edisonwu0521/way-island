@@ -90,7 +90,9 @@ final class StateStore: ObservableObject {
     @Published var showFloatingPill: Bool = !LiveActivityBridge.shared.isNativeDynamicIslandSupported
     @Published var lastError: String? = nil
     @Published var toastMessage: String? = nil
+    @Published var showSettingsOverlay: Bool = false
     @Published var soundOnTaskComplete: Bool = true
+    weak var activeSceneController: PixelOfficeController?
 
     private let collector: MultiHarnessStateCollector
     let flashLite = FlashLiteSecretaryService()

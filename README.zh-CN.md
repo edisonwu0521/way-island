@@ -4,6 +4,14 @@
 
 [English README](./README.md) · [签名与安装指南](./docs/SIGNING_AND_INSTALL.md)
 
+![Agent Island 14秒演示动图](./docs/assets/demo.gif)
+
+<p align="center">
+  <img src="./docs/assets/preview-overview.png" alt="Agent HQ 全楼总览" width="32%" />
+  <img src="./docs/assets/preview-inspector.png" alt="员工详情与秘书碰头询问" width="32%" />
+  <img src="./docs/assets/preview-settings.png" alt="四工具可插拔设置面板" width="32%" />
+</p>
+
 ---
 
 ## 核心特性

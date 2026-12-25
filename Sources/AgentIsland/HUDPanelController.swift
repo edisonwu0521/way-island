@@ -236,6 +236,7 @@ final class HUDPanelController {
     private var pillPanel: InteractivePillPanel?
     private var pillHosting: NSHostingController<DynamicIslandPillView>?
     private var panel: KeyableHUDPanel?
+    var panelWindow: NSPanel? { panel }
     private var hostingController: NSHostingController<HUDRootView>?
     private var globalClickMonitor: Any?
     private var localKeyMonitor: Any?

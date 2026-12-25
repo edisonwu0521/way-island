@@ -4,6 +4,14 @@
 
 [中文说明 (README.zh-CN.md)](./README.zh-CN.md) · [Signing & Install Guide](./docs/SIGNING_AND_INSTALL.md)
 
+![Agent Island 14s Demo](./docs/assets/demo.gif)
+
+<p align="center">
+  <img src="./docs/assets/preview-overview.png" alt="Agent HQ Overview" width="32%" />
+  <img src="./docs/assets/preview-inspector.png" alt="Worker Inspector & Secretary Check-in" width="32%" />
+  <img src="./docs/assets/preview-settings.png" alt="Pluggable Harness Settings" width="32%" />
+</p>
+
 ---
 
 ## Why Agent Island?

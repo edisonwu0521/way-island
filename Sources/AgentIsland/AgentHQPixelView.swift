@@ -314,6 +314,23 @@ struct AgentHQPixelView: View {
                             .padding(.top, 10)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
+
+                    if store.showSettingsOverlay {
+                        SettingsPopoverView(store: store)
+                            .background(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .fill(Color(red: 0.09, green: 0.11, blue: 0.16).opacity(0.97))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                            )
+                            .shadow(color: .black.opacity(0.55), radius: 20, y: 8)
+                            .padding(.top, 18)
+                            .padding(.trailing, 18)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .accessibilityIdentifier("demo_settings_overlay")
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -363,6 +380,9 @@ struct AgentHQPixelView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear {
+            store.activeSceneController = sceneController
         }
         .onChange(of: store.snapshot) { _, _ in
             sceneController.reconcile(projects: store.filteredProjects, desktop: store.snapshot?.desktop)

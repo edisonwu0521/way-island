@@ -11,11 +11,22 @@ set -euo pipefail
 #   11–15s  Toggle "看台" switch OFF to pure quota monitoring mode
 #
 # Usage:
-#   ./Scripts/record_demo_gif.sh --launch                 # Launch demo app only
+#   ./Scripts/record_demo_gif.sh --auto                   # Fully automatic in-process 14s GIF (no ffmpeg / no permissions needed)
+#   ./Scripts/record_demo_gif.sh --launch                 # Launch demo app manually
 #   ./Scripts/record_demo_gif.sh input.mov docs/demo.gif  # Convert screen recording to crisp 15s GIF
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_BIN="$ROOT_DIR/build/AgentIsland.app/Contents/MacOS/AgentIsland"
+
+if [[ "${1:-}" == "--auto" ]]; then
+  if [[ ! -x "$APP_BIN" ]]; then
+    echo "Build first: ./Scripts/build_app.sh" >&2
+    exit 1
+  fi
+  OUT_GIF="${2:-$ROOT_DIR/docs/assets/demo.gif}"
+  echo "Auto-recording 14s synthetic demo GIF -> $OUT_GIF ..."
+  exec "$APP_BIN" --demo --record-demo "$OUT_GIF"
+fi
 
 if [[ "${1:-}" == "--launch" ]]; then
   if [[ ! -x "$APP_BIN" ]]; then

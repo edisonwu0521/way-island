@@ -62,7 +62,7 @@ struct SecretarySidebarView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 5) {
-                                Text("Antigravity")
+                                Text(AppConfig.shared.buildingName)
                                     .font(.system(size: 13.5, weight: .bold))
                                     .foregroundStyle(.white)
                                 Text("看台秘书")
@@ -340,7 +340,7 @@ struct SecretarySidebarView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.up.forward.app.fill")
                         .font(.system(size: 10.5))
-                    Text("切到 Antigravity 窗口")
+                    Text("返回当前工作窗口")
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
