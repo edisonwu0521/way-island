@@ -24,7 +24,7 @@ public final class OpenCodeAdapter: HarnessAdapter, @unchecked Sendable {
 
     public func isInstalled() -> Bool {
         // Check local DB / directory / CLI binary (read-only!)
-        FileManager.default.fileExists(atPath: "~/.local/share/opencode".expandingTilde)
+        FileManager.default.fileExists(atPath: WorkspaceNormalizer.normalizePath("~/.local/share/opencode"))
     }
 
     public func watchDirectories() -> [URL] {

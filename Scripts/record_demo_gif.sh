@@ -13,7 +13,7 @@ set -euo pipefail
 # Usage:
 #   ./Scripts/record_demo_gif.sh --auto                   # Fully automatic in-process 14s GIF (no ffmpeg / no permissions needed)
 #   ./Scripts/record_demo_gif.sh --launch                 # Launch demo app manually
-#   ./Scripts/record_demo_gif.sh input.mov docs/demo.gif  # Convert screen recording to crisp 15s GIF
+#   ./Scripts/record_demo_gif.sh input.mov docs/assets/demo-en.gif  # Convert screen recording to crisp 15s GIF
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_BIN="$ROOT_DIR/build/AgentIsland.app/Contents/MacOS/AgentIsland"
@@ -23,7 +23,7 @@ if [[ "${1:-}" == "--auto" ]]; then
     echo "Build first: ./Scripts/build_app.sh" >&2
     exit 1
   fi
-  OUT_GIF="${2:-$ROOT_DIR/docs/assets/demo.gif}"
+  OUT_GIF="${2:-$ROOT_DIR/docs/assets/demo-en.gif}"
   echo "Auto-recording 14s synthetic demo GIF -> $OUT_GIF ..."
   exec "$APP_BIN" --demo --record-demo "$OUT_GIF"
 fi
@@ -35,7 +35,7 @@ if [[ "${1:-}" == "--launch" ]]; then
   fi
   echo "Launching Agent Island in --demo mode (synthetic data only)..."
   echo "Record a 15s clip following the storyboard above (Cmd+Shift+5), then run:"
-  echo "  $0 <recording.mov> docs/assets/demo.gif"
+  echo "  $0 <recording.mov> docs/assets/demo-en.gif"
   exec "$APP_BIN" --demo
 fi
 

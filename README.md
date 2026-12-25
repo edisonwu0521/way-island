@@ -25,8 +25,8 @@ Native Swift macOS Dynamic Island & Pixel Office HQ for **Antigravity (`agy`)**,
 
 <p align="center">
   <img src="./docs/assets/preview-overview-en.png" alt="Agent HQ Overview (EN)" width="32%" />
-  <img src="./assets/preview-inspector-en.png" alt="Worker Inspector & Secretary Check-in" width="32%" />
-  <img src="./assets/preview-settings-en.png" alt="Pluggable Harness Settings" width="32%" />
+  <img src="./docs/assets/preview-inspector-en.png" alt="Worker Inspector & Secretary Check-in" width="32%" />
+  <img src="./docs/assets/preview-settings-en.png" alt="Pluggable Harness Settings" width="32%" />
 </p>
 
 <details>

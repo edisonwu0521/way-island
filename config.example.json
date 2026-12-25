@@ -1,5 +1,6 @@
 {
   "buildingName": "Agent HQ",
+  "language": "auto",
   "harnessModes": {
     "antigravity": "auto",
     "codex": "auto",
