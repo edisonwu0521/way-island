@@ -3,6 +3,9 @@ set -euo pipefail
 
 # Build Agent Island into ./build/AgentIsland.app ONLY by default.
 # Pass --install explicitly to copy to /Applications/AgentIsland.app.
+# Automatically adapts to the installed macOS SDK:
+#   - SDK >= 27.3: builds host + native WidgetKit Live Activity extension
+#   - SDK <  27.3: builds host in macOS 15+ floating-pill / menu bar mode
 # Never touches any other app (e.g. personal forks or running tools).
 
 INSTALL_TO_APPLICATIONS=false
@@ -18,7 +21,8 @@ for arg in "$@"; do
       echo "  SIGN_IDENTITY  Code signing identity (default: '-' ad-hoc signing)"
       echo "  DISPLAY_NAME   Display name in Info.plist (default: Agent Island)"
       echo "  URL_SCHEME     Custom URL scheme (default: agentisland)"
-      echo "  MIN_MACOS      Minimum macOS target/version (default: 27.3)"
+      echo "  MIN_MACOS      Minimum macOS target/version (auto-detected if unset)"
+      echo "  SKIP_WIDGET    Set to 1 to skip building WidgetKit Live Activity extension"
       exit 0
       ;;
     *)
@@ -39,10 +43,32 @@ DISPLAY_NAME="${DISPLAY_NAME:-Agent Island}"
 BUNDLE_ID="${BUNDLE_ID:-io.github.agent-island.AgentIsland}"
 WIDGET_BUNDLE_ID="${BUNDLE_ID}.Widget"
 URL_SCHEME="${URL_SCHEME:-agentisland}"
-MIN_MACOS="${MIN_MACOS:-27.3}"
 SIGN_ID="${SIGN_IDENTITY:--}"
 ARCH="$(uname -m)"
-TARGET_TRIPLE="${ARCH}-apple-macos${MIN_MACOS}"
+
+SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+
+version_ge() {
+  python3 - "$1" "$2" <<'PY'
+import sys
+def parse(v):
+    parts = [int(p) for p in v.split(".") if p.isdigit()]
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
+sys.exit(0 if parse(sys.argv[1]) >= parse(sys.argv[2]) else 1)
+PY
+}
+
+BUILD_WIDGET=false
+if [[ "${SKIP_WIDGET:-0}" != "1" ]] && version_ge "$SDK_VERSION" "27.3"; then
+  BUILD_WIDGET=true
+  EFFECTIVE_MIN_MACOS="${MIN_MACOS:-27.3}"
+else
+  EFFECTIVE_MIN_MACOS="${MIN_MACOS:-15.0}"
+fi
+TARGET_TRIPLE="${ARCH}-apple-macos${EFFECTIVE_MIN_MACOS}"
 
 BUILD_DIR="$ROOT_DIR/build"
 APP_DIR="$BUILD_DIR/$APP_NAME.app"
@@ -56,8 +82,8 @@ APPEX_MACOS="$APPEX_CONTENTS/MacOS"
 
 cd "$ROOT_DIR"
 
-echo "[1/5] Building Swift host binary (release, target=${TARGET_TRIPLE})..."
-SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+echo "Detected macOS SDK ${SDK_VERSION} (target=${TARGET_TRIPLE}, build_widget=${BUILD_WIDGET})"
+echo "[1/5] Building Swift host binary (release)..."
 swift build -c release \
   -Xswiftc -target -Xswiftc "$TARGET_TRIPLE" \
   -Xswiftc -sdk -Xswiftc "$SDK_PATH"
@@ -70,26 +96,28 @@ fi
 
 echo "[2/5] Assembling $APP_DIR..."
 rm -rf "$APP_DIR"
-mkdir -p "$MACOS_DIR" "$RES_DIR" "$APPEX_MACOS"
+mkdir -p "$MACOS_DIR" "$RES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 
-echo "[3/5] Compiling native macOS WidgetKit Live Activity extension..."
-xcrun swiftc -O -parse-as-library \
-  -target "$TARGET_TRIPLE" \
-  -sdk "$SDK_PATH" \
-  -application-extension \
-  -Xlinker -e -Xlinker _NSExtensionMain \
-  -Xlinker -u -Xlinker _main \
-  -framework WidgetKit \
-  -framework ActivityKit \
-  -framework SwiftUI \
-  -framework Foundation \
-  -framework AppKit \
-  "$ROOT_DIR/Sources/AgentIslandCore/AgentIslandAttributes.swift" \
-  "$ROOT_DIR/WidgetExtension/AgentIslandLiveActivity.swift" \
-  -o "$APPEX_MACOS/$WIDGET_NAME"
+if [[ "$BUILD_WIDGET" == "true" ]]; then
+  echo "[3/5] Compiling native macOS 27.3+ WidgetKit Live Activity extension..."
+  mkdir -p "$APPEX_MACOS"
+  xcrun swiftc -O -parse-as-library \
+    -target "$TARGET_TRIPLE" \
+    -sdk "$SDK_PATH" \
+    -application-extension \
+    -Xlinker -e -Xlinker _NSExtensionMain \
+    -Xlinker -u -Xlinker _main \
+    -framework WidgetKit \
+    -framework ActivityKit \
+    -framework SwiftUI \
+    -framework Foundation \
+    -framework AppKit \
+    "$ROOT_DIR/Sources/AgentIslandCore/AgentIslandAttributes.swift" \
+    "$ROOT_DIR/WidgetExtension/AgentIslandLiveActivity.swift" \
+    -o "$APPEX_MACOS/$WIDGET_NAME"
 
-cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
+  cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -117,7 +145,7 @@ cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
-    <string>${MIN_MACOS}</string>
+    <string>${EFFECTIVE_MIN_MACOS}</string>
     <key>NSSupportsLiveActivities</key>
     <true/>
     <key>NSExtension</key>
@@ -128,6 +156,9 @@ cat > "$APPEX_CONTENTS/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+else
+  echo "[3/5] Skipping Live Activity widget (macOS SDK ${SDK_VERSION} < 27.3 or SKIP_WIDGET=1); building floating-pill/menu-bar mode."
+fi
 
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -170,7 +201,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
         <string>MacOSX</string>
     </array>
     <key>LSMinimumSystemVersion</key>
-    <string>${MIN_MACOS}</string>
+    <string>${EFFECTIVE_MIN_MACOS}</string>
     <key>LSUIElement</key>
     <true/>
     <key>NSSupportsLiveActivities</key>
@@ -183,7 +214,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 </plist>
 PLIST
 
-echo "[4/5] Signing WidgetKit extension and host app bundle (identity: ${SIGN_ID})..."
+echo "[4/5] Signing app bundle (identity: ${SIGN_ID})..."
 if [[ "$SIGN_ID" != "-" ]]; then
   if ! security find-identity -v -p codesigning | grep -qF "$SIGN_ID"; then
     echo "Warning: SIGN_IDENTITY '$SIGN_ID' not found in keychain; falling back to ad-hoc '-'" >&2
@@ -191,11 +222,15 @@ if [[ "$SIGN_ID" != "-" ]]; then
   fi
 fi
 
-codesign --force --entitlements "$ROOT_DIR/Resources/Entitlements/Widget.entitlements" --sign "$SIGN_ID" "$APPEX_DIR"
+if [[ "$BUILD_WIDGET" == "true" ]]; then
+  codesign --force --entitlements "$ROOT_DIR/Resources/Entitlements/Widget.entitlements" --sign "$SIGN_ID" "$APPEX_DIR"
+fi
 codesign --force --sign "$SIGN_ID" "$APP_DIR"
 
 echo "[5/5] Verifying code signatures..."
-codesign --verify --strict "$APPEX_DIR"
+if [[ "$BUILD_WIDGET" == "true" ]]; then
+  codesign --verify --strict "$APPEX_DIR"
+fi
 codesign --verify --strict "$APP_DIR"
 
 echo "Built and signed successfully: $APP_DIR"

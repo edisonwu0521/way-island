@@ -2,7 +2,8 @@
 
 ## Requirements
 
-- **macOS 27.3+** (required for native `ActivityKit` / `WidgetKit` macOS Dynamic Island Live Activities; earlier macOS versions fall back to the floating status pill / menu bar icon).
+- **macOS 15.0+** to build and run Agent Island (menu bar + floating status pill + full Level-2 Pixel Office).
+- **macOS 27.3+ SDK** additionally enables the native `ActivityKit` / `WidgetKit` macOS Dynamic Island Live Activity extension (`AgentIslandWidget.appex`). `Scripts/build_app.sh` automatically detects your installed SDK version and skips the widget extension gracefully on macOS 15–27.2 SDKs (or when `SKIP_WIDGET=1` is set).
 - **Xcode with Swift 6+** (`arm64` Apple Silicon tested).
 - **Optional:** `ffmpeg` (`brew install ffmpeg`) if exporting the 15-second demo GIF.
 
