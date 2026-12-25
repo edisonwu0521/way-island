@@ -223,6 +223,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
         let unmatchedAutomations = activeAutomations.filter { !matchedAutomationIds.contains($0.id) }
+        var attachedAutomationIds = Set<String>()
         var attachedFallbackAutomations = false
 
         // Index project jsonl paths by sessionId
@@ -282,13 +283,19 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
                 var bgList: [BackgroundTaskItem] = automationsBySession[sid] ?? []
                 if bgList.isEmpty && !relAutoId.isEmpty {
                     let targetTaskId = "wb-auto-\(relAutoId)"
-                    if let exact = unmatchedAutomations.first(where: { $0.id == targetTaskId }) {
+                    if !attachedAutomationIds.contains(targetTaskId),
+                       let exact = unmatchedAutomations.first(where: { $0.id == targetTaskId }) {
                         bgList = [exact]
+                        attachedAutomationIds.insert(targetTaskId)
                     }
                 }
-                if isAuto && bgList.isEmpty && !attachedFallbackAutomations && !unmatchedAutomations.isEmpty {
-                    bgList = unmatchedAutomations
-                    attachedFallbackAutomations = true
+                if isAuto && bgList.isEmpty && !attachedFallbackAutomations {
+                    let rest = unmatchedAutomations.filter { !attachedAutomationIds.contains($0.id) }
+                    if !rest.isEmpty {
+                        bgList = rest
+                        rest.forEach { attachedAutomationIds.insert($0.id) }
+                        attachedFallbackAutomations = true
+                    }
                 }
                 let hasBg = !bgList.isEmpty
 

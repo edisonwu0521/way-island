@@ -379,4 +379,38 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertTrue(NativeDesktopProbe.isValidSSHHost("gpu-box"))
         XCTAssertTrue(NativeDesktopProbe.isValidSSHHost("user@gpu.example.com"))
     }
+
+    func testWorkBuddyDeduplicatesReleasedFromAutomationId() throws {
+        let wbDir = try makeTempDir()
+        let cbDir = try makeTempDir()
+        defer {
+            try? FileManager.default.removeItem(at: wbDir)
+            try? FileManager.default.removeItem(at: cbDir)
+        }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let dbURL = wbDir.appendingPathComponent("workbuddy.db")
+        let sql = """
+        CREATE TABLE sessions (
+            id TEXT PRIMARY KEY, cwd TEXT, title TEXT, custom_title TEXT, status TEXT,
+            updated_at INTEGER, last_activity_at INTEGER, model TEXT, context_window INTEGER,
+            unread INTEGER, is_background_automation INTEGER, deleted_at INTEGER,
+            released_from_automation_id TEXT
+        );
+        CREATE TABLE session_usage (session_id TEXT PRIMARY KEY, used INTEGER, size INTEGER);
+        CREATE TABLE automations (id TEXT PRIMARY KEY, name TEXT, status TEXT, deleted_at INTEGER);
+        CREATE TABLE automation_runtime_state (automation_id TEXT PRIMARY KEY, running INTEGER, last_error TEXT, running_conversation_id TEXT);
+        INSERT INTO sessions VALUES ('s1', '/tmp/wb-rel', 'Auto Run 1', '', 'idle', \(now - 10), \(now - 10), 'wb', 200000, 0, 1, NULL, 'a1');
+        INSERT INTO sessions VALUES ('s2', '/tmp/wb-rel', 'Auto Run 2', '', 'idle', \(now - 20), \(now - 20), 'wb', 200000, 0, 1, NULL, 'a1');
+        INSERT INTO sessions VALUES ('s3', '/tmp/wb-rel', 'Auto Run 3', '', 'idle', \(now - 30), \(now - 30), 'wb', 200000, 0, 1, NULL, 'a1');
+        INSERT INTO automations VALUES ('a1', 'Daily Job', 'ACTIVE', NULL);
+        INSERT INTO automation_runtime_state VALUES ('a1', 0, '', '');
+        """
+        try execSQL(dbURL.path, sql)
+
+        let adapter = WorkBuddyAdapter(workbuddyDir: wbDir, codebuddyDir: cbDir)
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let totalBg = res.projects.flatMap(\.conversations).reduce(0) { $0 + ($1.telemetry?.activeBgCount ?? 0) }
+        XCTAssertEqual(totalBg, 1)
+    }
 }

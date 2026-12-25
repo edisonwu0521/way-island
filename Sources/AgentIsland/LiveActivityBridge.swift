@@ -282,6 +282,7 @@ final class LiveActivityBridge: ObservableObject {
                 $0.activityState == .active || $0.activityState == .stale
             }
             let ageExceeded: Bool = {
+                guard keepForeground || NSApp.isActive else { return false }
                 guard let maxAge, let started = activityStartedAt else { return false }
                 return Date().timeIntervalSince(started) >= maxAge
             }()
@@ -567,6 +568,21 @@ final class LiveActivityBridge: ObservableObject {
             return
         }
 
+        let now = Date()
+        if userDismissed && !allowFocusBoost && !keepForeground {
+            isActive = false
+            statusText = L10n.t("原生灵动岛：已手动关闭（点击菜单恢复）", "Dynamic Island: Dismissed (reconnect in menu)")
+            return
+        }
+        if !allowFocusBoost && !keepForeground && !NSApp.isActive {
+            // Preserve existing healthy activity; do not tear it down from background
+            if !forceRenew {
+                isActive = false
+                statusText = L10n.t("原生灵动岛：等待恢复（点此或展开看台）", "Dynamic Island: Pending (open HQ or reconnect)")
+            }
+            return
+        }
+
         if forceRenew {
             isIntentionalReset = true
             stateObserverTask?.cancel()
@@ -577,18 +593,6 @@ final class LiveActivityBridge: ObservableObject {
                 await old.end(nil, dismissalPolicy: .immediate)
             }
             isIntentionalReset = false
-        }
-
-        let now = Date()
-        if userDismissed && !allowFocusBoost && !keepForeground {
-            isActive = false
-            statusText = L10n.t("原生灵动岛：已手动关闭（点击菜单恢复）", "Dynamic Island: Dismissed (reconnect in menu)")
-            return
-        }
-        if !allowFocusBoost && !keepForeground && !NSApp.isActive {
-            isActive = false
-            statusText = L10n.t("原生灵动岛：等待恢复（点此或展开看台）", "Dynamic Island: Pending (open HQ or reconnect)")
-            return
         }
 
         let prevPolicy = NSApp.activationPolicy()

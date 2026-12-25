@@ -558,7 +558,7 @@ struct SidebarInspectorView: View {
             Text(proj.name)
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
-            Text("包含工位区前 4 席与其余历史/长尾对话")
+            Text(L10n.t("包含工位区前 4 席与其余历史/长尾对话", "Includes top 4 desks plus overflow sessions"))
                 .font(.system(size: 10))
                 .foregroundStyle(.white.opacity(0.50))
         }
@@ -581,7 +581,7 @@ struct SidebarInspectorView: View {
                                 .lineLimit(1)
                             Spacer(minLength: 4)
                             if idx >= 4 {
-                                Text("未在桌面")
+                                Text(L10n.t("未在桌面", "Off-desk"))
                                     .font(.system(size: 8.5, weight: .medium))
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 1.5)
@@ -813,7 +813,7 @@ struct SidebarInspectorView: View {
         }
         .buttonStyle(.plain)
         .disabled(isAskingThisWorker)
-        .help("派看台秘书走过去问 TA 当前在忙什么")
+        .help(L10n.t("派看台秘书走过去问 TA 当前在忙什么", "Send HQ Secretary to ask for a live status check"))
     }
 
     private func detailBlock<Content: View>(
@@ -923,7 +923,7 @@ private struct CheckInRevealBlock: View {
             }
 
             if isAsking {
-                Text("双方正在碰头，马上带回实时分工与进展…")
+                Text(L10n.t("双方正在碰头，马上带回实时分工与进展…", "Checking in now, fetching live task & progress…"))
                     .font(.system(size: 10.5))
                     .foregroundStyle(.white.opacity(0.78))
                     .fixedSize(horizontal: false, vertical: true)
@@ -935,13 +935,13 @@ private struct CheckInRevealBlock: View {
                         .foregroundStyle(.white.opacity(0.96))
                         .fixedSize(horizontal: false, vertical: true)
                     if !report.roleSummary.isEmpty {
-                        Text("分工：\(report.roleSummary)")
+                        Text(L10n.t("分工：\(report.roleSummary)", "Role: \(report.roleSummary)"))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.white.opacity(0.84))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !report.progressDetail.isEmpty {
-                        Text("进展：\(report.progressDetail)")
+                        Text(L10n.t("进展：\(report.progressDetail)", "Progress: \(report.progressDetail)"))
                             .font(.system(size: 10.5))
                             .lineSpacing(1.5)
                             .foregroundStyle(.white.opacity(0.80))

@@ -477,7 +477,7 @@ struct AgentHQPixelView: View {
         .onHover { hovering in
             store.setHoverHeaderTag(hovering ? tag : nil)
         }
-        .help(isLocked ? "点击解除锁定高亮" : "悬停高亮对应员工 · 单击锁定")
+        .help(isLocked ? L10n.t("点击解除锁定高亮", "Click to clear highlight lock") : L10n.t("悬停高亮对应员工 · 单击锁定", "Hover to highlight · click to lock"))
     }
 }
 
@@ -487,8 +487,8 @@ private struct HeaderQuotaPill: View {
     var body: some View {
         let slots = Array(quota.slots.prefix(4))
         let tip = slots.map { slot -> String in
-            let pct = slot.remainingPct.map { String(format: "剩余 %.1f%%", $0) } ?? (slot.resetLabel ?? "暂无本地额度")
-            return "\(slot.harness.displayName)：\(pct)"
+            let pct = slot.remainingPct.map { L10n.t(String(format: "剩余 %.1f%%", $0), String(format: "%.1f%% left", $0)) } ?? (slot.resetLabel ?? L10n.t("暂无本地额度", "No local quota"))
+            return "\(slot.harness.displayName): \(pct)"
         }.joined(separator: "\n")
 
         HStack(spacing: 5) {
@@ -504,7 +504,7 @@ private struct HeaderQuotaPill: View {
         .padding(.vertical, 3)
         .background(Color.white.opacity(0.07))
         .clipShape(Capsule())
-        .help(tip.isEmpty ? "暂无额度数据" : tip)
+        .help(tip.isEmpty ? L10n.t("暂无额度数据", "No quota data") : tip)
     }
 }
 

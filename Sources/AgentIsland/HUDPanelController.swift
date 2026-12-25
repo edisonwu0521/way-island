@@ -272,6 +272,7 @@ final class HUDPanelController {
     private var swipeAccumY: CGFloat = 0
     private var swipeTriggeredInGesture = false
     private var screenObserver: NSObjectProtocol?
+    private var preferPillScreenForPanel = false
     private var cancellables = Set<AnyCancellable>()
 
     init(store: StateStore) {
@@ -390,13 +391,14 @@ final class HUDPanelController {
             self?.showContextMenu(fromPill: true)
         }
 
-        let screen = targetScreen()
+        let screen = pillScreen()
         let geometry = pillGeometry(for: screen)
         let root = DynamicIslandPillView(
             store: store,
             hasNotch: geometry.hasNotch,
             rawNotchWidth: geometry.rawNotchWidth,
             onTap: { [weak self] in
+                self?.preferPillScreenForPanel = true
                 self?.store.toggleExpanded()
             },
             onRightClick: { [weak self] in
@@ -441,7 +443,7 @@ final class HUDPanelController {
                 return
             }
             guard let pillPanel else { return }
-            let screen = targetScreen()
+            let screen = pillScreen()
             let geom = pillGeometry(for: screen)
             if let hc = pillHosting {
                 hc.rootView = DynamicIslandPillView(
@@ -449,6 +451,7 @@ final class HUDPanelController {
                     hasNotch: geom.hasNotch,
                     rawNotchWidth: geom.rawNotchWidth,
                     onTap: { [weak self] in
+                        self?.preferPillScreenForPanel = true
                         self?.store.toggleExpanded()
                     },
                     onRightClick: { [weak self] in
@@ -470,11 +473,18 @@ final class HUDPanelController {
         }
     }
 
-    private func targetScreen() -> NSScreen? {
+    private func pillScreen() -> NSScreen? {
         if let notched = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) {
             return notched
         }
         return NSScreen.screens.first ?? NSScreen.main
+    }
+
+    private func panelScreen() -> NSScreen? {
+        if preferPillScreenForPanel {
+            return pillPanel?.screen ?? pillScreen()
+        }
+        return statusItem.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first
     }
 
     private func observeScreenChanges() {
@@ -548,6 +558,7 @@ final class HUDPanelController {
             return
         }
         if !store.isExpanded {
+            preferPillScreenForPanel = false
             NSApp.activate(ignoringOtherApps: true)
             LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: true, renewIfOlderThan: 4 * 3600)
         }
@@ -760,7 +771,7 @@ final class HUDPanelController {
     }
 
     private func positionPanel(_ p: KeyableHUDPanel) {
-        guard let screen = targetScreen() else { return }
+        guard let screen = panelScreen() else { return }
         let frame = screen.frame
         let width = min(frame.width - 40.0, 1196.0)
         let height = min(screen.visibleFrame.height - 20.0, 726.0)
