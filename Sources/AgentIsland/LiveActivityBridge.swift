@@ -4,7 +4,7 @@ import Combine
 import Foundation
 import os
 
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && compiler(>=6.4)
 import ActivityKit
 #endif
 
@@ -70,9 +70,11 @@ final class LiveActivityBridge: ObservableObject {
     }
 
     var isNativeDynamicIslandSupported: Bool {
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             return true
         }
+        #endif
         return false
     }
 
@@ -154,7 +156,7 @@ final class LiveActivityBridge: ObservableObject {
         }
     }
 
-    #if canImport(ActivityKit)
+    #if canImport(ActivityKit) && compiler(>=6.4)
     @available(macOS 27.3, *)
     private func defaultInitialState(officeModeEnabled: Bool = true) -> AgentIslandAttributes.ContentState {
         AgentIslandAttributes.ContentState(
@@ -229,7 +231,7 @@ final class LiveActivityBridge: ObservableObject {
     #endif
 
     func bootstrap(officeModeEnabled: Bool = true) {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             consecutiveRapidDismissals = 0
             autoRecoverBlockedUntil = nil
@@ -259,7 +261,7 @@ final class LiveActivityBridge: ObservableObject {
     }
 
     func ensureActiveIfNeeded(keepForeground: Bool = false, renewIfOlderThan maxAge: TimeInterval? = nil) {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             if let blockedUntil = autoRecoverBlockedUntil, Date() < blockedUntil, !keepForeground {
                 return
@@ -289,7 +291,7 @@ final class LiveActivityBridge: ObservableObject {
     }
 
     func forceReconnect() {
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             lastFailedRequestAt = nil
             consecutiveRapidDismissals = 0
@@ -369,7 +371,7 @@ final class LiveActivityBridge: ObservableObject {
         guard forceImmediate || sig != lastSignature || effectiveAlert != nil || shouldRetryInactive else { return }
         lastSignature = sig
 
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             let state = AgentIslandAttributes.ContentState(
                 totalRunning: running,
@@ -461,7 +463,7 @@ final class LiveActivityBridge: ObservableObject {
         pendingThrottled = nil
         rolloverTimer?.invalidate()
         rolloverTimer = nil
-        #if canImport(ActivityKit)
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             stateObserverTask?.cancel()
             stateObserverTask = nil
@@ -478,7 +480,7 @@ final class LiveActivityBridge: ObservableObject {
         #endif
     }
 
-    #if canImport(ActivityKit)
+    #if canImport(ActivityKit) && compiler(>=6.4)
     @available(macOS 27.3, *)
     private func updateOrRequestActivity(
         state: AgentIslandAttributes.ContentState,

@@ -195,6 +195,11 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertEqual(rem ?? -1, 76.0, accuracy: 0.1)
         XCTAssertNotNil(rst)
 
+        let slot = DynamicQuotaSlot(id: "antigravity", shortCode: "AGY", letter: "A", displayName: "Antigravity", remainingPct: 76, resetText: "3d", colorKey: "blue")
+        let slotData = try JSONEncoder().encode(slot)
+        XCTAssertEqual(try JSONDecoder().decode(DynamicQuotaSlot.self, from: slotData), slot)
+
+        #if canImport(ActivityKit) && compiler(>=6.4)
         if #available(macOS 27.3, *) {
             let state = AgentIslandAttributes.ContentState(
                 totalRunning: 2,
@@ -202,7 +207,7 @@ final class HarnessAdapterTests: XCTestCase {
                 totalProjects: 4,
                 maxAlertLevel: "warn",
                 quotaSlots: [
-                    DynamicQuotaSlot(id: "antigravity", shortCode: "AGY", letter: "A", displayName: "Antigravity", remainingPct: 76, resetText: "3d", colorKey: "blue"),
+                    slot,
                     DynamicQuotaSlot(id: "codex", shortCode: "CDX", letter: "C", displayName: "Codex", remainingPct: 62, resetText: "2d", colorKey: "emerald"),
                     DynamicQuotaSlot(id: "claude_code", shortCode: "CC", letter: "L", displayName: "Claude Code", remainingPct: 84, resetText: "4d", colorKey: "amber"),
                     DynamicQuotaSlot(id: "workbuddy", shortCode: "WB", letter: "W", displayName: "WorkBuddy", remainingPct: -1, resetText: "", colorKey: "violet")
@@ -220,6 +225,7 @@ final class HarnessAdapterTests: XCTestCase {
             let decoded = try JSONDecoder().decode(AgentIslandAttributes.ContentState.self, from: data)
             XCTAssertEqual(decoded, state)
         }
+        #endif
 
         let demo = DemoFixtureProvider.buildSnapshot(officeModeEnabled: true)
         XCTAssertEqual(demo.projects.count, 4)

@@ -28,7 +28,7 @@ public struct DynamicQuotaSlot: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && compiler(>=6.4)
 import ActivityKit
 
 @available(macOS 27.3, *)
