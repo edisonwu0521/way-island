@@ -90,8 +90,12 @@
         The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports. It contains no advertising SDKs and does not phone home.
       </p>
 
-      <h2 data-en="3. Optional Features (Off by Default)" data-zh="3. 可选联网功能（默认关闭）">3. Optional Features (Off by Default)</h2>
+      <h2 data-en="3. Optional & Manual Network Features" data-zh="3. 可选与手动联网功能">3. Optional &amp; Manual Network Features</h2>
       <ul>
+        <li data-en="Manual Update Check: Zero background polling. Only when you manually click &quot;Check for Updates…&quot; in the menu does Agent Island send a single GET request to GitHub Releases API to read the latest tag name. No local files, workspace names, or telemetry are sent."
+            data-zh="手动检查更新：无任何后台轮询。仅在你手动点击菜单里的「检查更新…」时，向 GitHub Releases 接口发起一次版本号查询，绝不上传任何本地文件、项目名或遥测数据。">
+          Manual Update Check: Zero background polling. Only when you manually click "Check for Updates…" in the menu does Agent Island send a single GET request to GitHub Releases API to read the latest tag name. No local files, workspace names, or telemetry are sent.
+        </li>
         <li data-en="AI Secretary (Google Gemini API): Disabled by default. If you manually enable it and enter your own API key (stored exclusively in your macOS Keychain), brief sanitized status summaries are sent directly to the Google Gemini API endpoint using your key. Raw transcripts are not uploaded."
             data-zh="AI 秘书（Google Gemini API）：默认关闭。仅在你手动开启并填入自己的 API Key（仅保存在本机 macOS 钥匙串）后，才会将脱敏后的简短状态摘要直接发往 Google Gemini API，不会上传原始对话全文。">
           AI Secretary (Google Gemini API): Disabled by default. If you manually enable it and enter your own API key (stored exclusively in your macOS Keychain), brief sanitized status summaries are sent directly to the Google Gemini API endpoint using your key. Raw transcripts are not uploaded.

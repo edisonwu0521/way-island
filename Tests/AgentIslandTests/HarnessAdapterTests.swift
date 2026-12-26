@@ -817,4 +817,13 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertEqual(res.projects.count, 1)
         XCTAssertTrue(res.projects[0].conversations[0].isRunning)
     }
+
+    func testUpdateCheckerSemanticVersionComparison() {
+        XCTAssertTrue(UpdateChecker.isNewerVersion("v1.0.1", than: "1.0.0"))
+        XCTAssertTrue(UpdateChecker.isNewerVersion("v1.1.0", than: "1.0.9"))
+        XCTAssertTrue(UpdateChecker.isNewerVersion("1.0.0", than: "1.0.0-beta.1"))
+        XCTAssertFalse(UpdateChecker.isNewerVersion("v1.0.0", than: "1.0.0"))
+        XCTAssertFalse(UpdateChecker.isNewerVersion("v0.9.9", than: "1.0.0"))
+        XCTAssertFalse(UpdateChecker.isNewerVersion("v1.0.0-beta.1", than: "1.0.0"))
+    }
 }

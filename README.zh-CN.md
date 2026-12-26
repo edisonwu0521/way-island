@@ -19,14 +19,20 @@
 
 ---
 
-![原生 macOS 灵动岛四态演示](./docs/assets/island-showcase.png)
+![Agent Island 14秒像素指挥楼演示](./docs/assets/demo-zh.gif)
 
-![Agent Island 14秒演示动图](./docs/assets/demo-zh.gif)
+```bash
+brew install --cask edisonwu0521/tap/agent-island
+```
+
+**免费苹果公证版 `.dmg`（3.2 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **纯假数据演示楼：** `make demo-zh`
+
+![原生 macOS 灵动岛四态演示](./docs/assets/island-showcase.png)
 
 <p align="center">
   <img src="./docs/assets/preview-overview-zh.png" alt="Agent HQ 中文全楼总览" width="32%" />
   <img src="./docs/assets/preview-inspector-zh.png" alt="员工详情与秘书碰头询问" width="32%" />
-  <img src="./docs/assets/preview-settings-zh.png" alt="四工具可插拔设置面板" width="32%" />
+  <img src="./docs/assets/preview-settings-zh.png" alt="五工具可插拔设置面板" width="32%" />
 </p>
 
 ---
@@ -46,21 +52,37 @@
 
 ---
 
-## 获取 Agent Island
+## 永久免费开源 + 可选早鸟支持者
 
-参考 Maccy 模式：**源码 100% 开源（MIT），免费自己编译**；如果你不想折腾 Xcode，也可以一键买断苹果公证版 `.dmg`（双击即开，零拦截）。
+**Agent Island 完整本地监控功能与苹果公证安装包 100% 永久免费（MIT 开源）**，开源代码里绝无任何付费锁或遥测。
 
-| 对比 | **公证版 `.dmg`（\$9.9 买断）** | **源码自行编译（免费）** |
+| 对比 | **免费版 — \$0** | **早鸟支持者 — \$9.90（一次性）** |
 | --- | :---: | :---: |
-| **安装体验** | 双击拖入应用程序（2 秒） | 需装 Xcode 命令行工具（约 1 分钟） |
-| **签名与公证** | Developer ID + 苹果公证 | 本机自动编译 |
-| **功能完整度** | 100% 一致 | 100% 一致（MIT） |
+| **安装方式** | `brew install --cask` 或公证版 `.dmg` | 同款苹果公证 `.dmg`（Creem 支持支付宝收款） |
+| **功能范围** | 完整本地监控与像素办公楼（MIT） | 支持独立开发持续更新 |
+| **后续 Pro 1.x** | — | 赠送规划中的 **Pro 1.x 本地版**永久授权（跨工具费用上限预警、Bark/ntfy/Telegram 手机只读提醒、局域网多机总览、额外主题；不含未来可能推出的云托管服务） |
+| **退款保障** | — | 14 天无理由退款 + 若 6 个月内未发布 Pro 1.x 全额退款 |
 
-- **[购买公证版 `.dmg`（\$9.9 一次性买断）](https://agentisland.waystudio.dev/#download)**
-- **免费一行源码安装：**
-  ```bash
-  curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
-  ```
+- **Homebrew 免费安装：** `brew install --cask edisonwu0521/tap/agent-island`
+- **免费公证 `.dmg` 直链：** [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest)
+- **自愿支持独立开发：** [Early Supporter（\$9.90，Creem）](https://www.creem.io/product/prod_PHmH8FSQddCHXpXspNBIy) · [官网](https://agentisland.waystudio.dev/)
+
+---
+
+## 可核验的纯只读信任清单
+
+Agent Island **绝不修改你的任何编码工具、不注入钩子、不常驻后台服务。**
+
+- **仅严格只读以下本地路径：**
+  - `~/.claude/`（`projects/`、`subagents/`、`teams/`、`tasks/`、`sessions/`）
+  - `~/Library/Application Support/Cursor/User/`（`workspaceStorage/` 与 `globalStorage/state.vscdb` 按主键只读查询）
+  - `~/.codex/`（`sqlite/state_5.sqlite` 或 `state_5.sqlite`、`sessions/`）
+  - `~/.gemini/antigravity/` 与 `~/.gemini/antigravity-cli/`
+  - `~/.workbuddy/`（`workbuddy.db`、`projects/`）与 `~/.codebuddy/`
+- **联网说明：**
+  - **零后台静默联网。**
+  - 唯一内置联网请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
+  - 可选 AI 秘书（Google Gemini API，用户自带 Key 仅存本机钥匙串）与远程 SSH GPU 监控**默认关闭**。
 
 ---
 
@@ -84,9 +106,10 @@
 
 ```mermaid
 flowchart LR
-    A["AntigravityAdapter\n(SQLite + CLI)"] --> C["MultiHarnessStateCollector\n(严格只读 · 同目录合并)"]
+    D["ClaudeCodeAdapter\n(projects + subagents + teams)"] --> C["MultiHarnessStateCollector\n(严格只读 · 同目录合并)"]
+    F1["CursorAdapter\n(workspace + 仅主键查询)"] --> C
     B["CodexAdapter\n(state_5.sqlite + JSONL)"] --> C
-    D["ClaudeCodeAdapter\n(projects + subagents + teams)"] --> C
+    A["AntigravityAdapter\n(SQLite + CLI)"] --> C
     E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
     C --> F["一级灵动岛\n(1–4 动态额度环 + 看台开关)"]
     C --> G["二级像素办公区\n(SpriteKit + 双语详情 + 纯本地秘书)"]
@@ -96,7 +119,15 @@ flowchart LR
 
 ## 快速开始
 
-### 一行命令安装（推荐，无系统拦截提示）
+### Homebrew 安装（推荐，10 秒装完、苹果公证零拦截）
+
+```bash
+brew install --cask edisonwu0521/tap/agent-island
+```
+
+也可直接从 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) 免费下载苹果公证版 `.dmg`（`arm64`，3.2 MB）。
+
+### 一行源码编译（备选）
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash

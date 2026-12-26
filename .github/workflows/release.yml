@@ -36,13 +36,19 @@ jobs:
         with:
           generate_release_notes: true
           body: |
-            ### Instant Notarized `.dmg` (\$9.9 one-time)
-            Double-click install · Developer ID signed & Apple notarized · Zero Xcode required · Supports ongoing development.
-            Get it at: https://agentisland.waystudio.dev/#download
+            ### Free Apple-Notarized `.dmg` (Apple Silicon, macOS 15.0+)
+            Double-click install · Developer ID signed & Apple notarized · Zero Xcode required.
+            ```bash
+            brew install --cask edisonwu0521/tap/agent-island
+            ```
+            Or download the attached `.dmg` below.
 
-            ### Build Free From Source (MIT Open Source)
-            100% identical source code, free forever:
+            ### Support Independent Development (Optional — \$9.90 Early Supporter)
+            The local monitor is 100% free & MIT forever. Early Supporters help fund ongoing work and receive a lifetime license to planned Agent Island Pro 1.x local features (excludes future hosted cloud; 100% refund if Pro 1.x doesn't ship within 6 months):
+            https://agentisland.waystudio.dev/#download
+
+            ### Build From Source (MIT Open Source)
             ```bash
             curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
             ```
-            Or clone and run `make install` (try `make demo-en` / `make demo-zh` for the synthetic 6-room demo).
+            Try `make demo-en` / `make demo-zh` for the synthetic 6-room demo.

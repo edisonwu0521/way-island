@@ -19,9 +19,15 @@ Native Swift macOS Dynamic Island & Pixel Office HQ for **Claude Code (`cc`)**, 
 
 ---
 
-![Native macOS Dynamic Island — All 4 States](./docs/assets/island-showcase.png)
+![Agent Island 14s Pixel Office HQ Demo](./docs/assets/demo-en.gif)
 
-![Agent Island 14s Demo](./docs/assets/demo-en.gif)
+```bash
+brew install --cask edisonwu0521/tap/agent-island
+```
+
+**Free Apple-notarized `.dmg` (3.2 MB, Apple Silicon):** [Download Latest Release](https://github.com/edisonwu0521/agent-island/releases/latest) · **Try 100% synthetic demo:** `make demo-en`
+
+![Native macOS Dynamic Island — All 4 States](./docs/assets/island-showcase.png)
 
 <p align="center">
   <img src="./docs/assets/preview-overview-en.png" alt="Agent HQ Overview (EN)" width="32%" />
@@ -53,22 +59,37 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 
 ---
 
-## Get Agent Island
+## Free Forever + Optional Early Supporter
 
-Like [Maccy](https://maccy.app/), **Agent Island is 100% open source (MIT) and free to build yourself**. If you prefer a ready-to-run, Apple-notarized download with zero Xcode setup, grab the one-time convenience build.
+**Agent Island's entire local macOS monitor is 100% free, MIT-licensed, and Apple-notarized.** Zero paywalls, zero license checks in source, zero telemetry.
 
-| | **Notarized `.dmg` — \$9.9** | **Build From Source — Free** |
+| | **Free Download — \$0** | **Early Supporter — \$9.90 (one-time)** |
 | --- | :---: | :---: |
-| **Setup** | Double-click install (2 seconds) | Requires Xcode CLT (~1 min build) |
-| **Code Signing** | Developer ID + Apple Notarized | Local build on your Mac |
-| **Features** | 100% identical | 100% identical (MIT) |
-| **Supports development** | Yes — funds new adapters | Star & PRs welcome |
+| **Install** | `brew install --cask` or notarized `.dmg` | Same notarized `.dmg` via Creem |
+| **Features** | 100% full local monitor & Pixel HQ (MIT) | Supports indie development |
+| **Upcoming Pro 1.x** | — | Lifetime license to planned local Pro 1.x features (cross-tool cost caps, push-only phone alerts via Bark/ntfy/Telegram, multi-Mac LAN overview, extra themes; excludes any future hosted cloud services) |
+| **Refund Guarantee** | — | 14-day refund + 100% refund if Pro 1.x doesn't ship within 6 months |
 
-- **[Download Notarized `.dmg` (\$9.9 one-time)](https://agentisland.waystudio.dev/#download)**
-- **Free 1-line source install:**
-  ```bash
-  curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
-  ```
+- **Free Homebrew:** `brew install --cask edisonwu0521/tap/agent-island`
+- **Free Notarized `.dmg`:** [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest)
+- **Back Development (Optional):** [Early Supporter on Creem (\$9.90)](https://www.creem.io/product/prod_PHmH8FSQddCHXpXspNBIy) · [Official Website](https://agentisland.waystudio.dev/)
+
+---
+
+## Verifiable Read-Only Trust Sheet
+
+Agent Island **never modifies your coding tools, injects hooks, or runs a background server.**
+
+- **Exact local paths read (strictly read-only):**
+  - `~/.claude/` (`projects/`, `subagents/`, `teams/`, `tasks/`, `sessions/`)
+  - `~/Library/Application Support/Cursor/User/` (`workspaceStorage/` & indexed PK lookups in `globalStorage/state.vscdb`)
+  - `~/.codex/` (`sqlite/state_5.sqlite` or `state_5.sqlite`, `sessions/`)
+  - `~/.gemini/antigravity/` & `~/.gemini/antigravity-cli/`
+  - `~/.workbuddy/` (`workbuddy.db`, `projects/`) & `~/.codebuddy/`
+- **Network behavior:**
+  - **Zero background network calls.**
+  - The only built-in request is the **manual** menu item `Check for Updates…` (single GET to GitHub Releases API, never uploads local data).
+  - Optional AI Secretary (Google Gemini API, Keychain-stored user key) and optional SSH remote GPU monitor are **disabled by default**.
 
 ---
 
@@ -105,7 +126,15 @@ flowchart LR
 
 ## Quick Start
 
-### One-Line Install (Recommended — Zero Gatekeeper Warning)
+### Homebrew Cask (Recommended — 10 Seconds, Apple-Notarized)
+
+```bash
+brew install --cask edisonwu0521/tap/agent-island
+```
+
+Or download the free notarized `.dmg` (`arm64`, 3.2 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest).
+
+### Build From Source (Alternative)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
