@@ -494,4 +494,131 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertEqual(conv.telemetry?.model, "claude-sonnet-4.5")
         XCTAssertEqual(conv.telemetry?.usedPct ?? 0, 42.5, accuracy: 0.1)
     }
+
+    func testCodexQuotaAdaptiveWindowReadsBeyond64KBAndHandlesUTF8() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let iso = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 30)))
+        let rolloutURL = dir.appendingPathComponent("rollout-large.jsonl")
+
+        let quotaLine = #"{"timestamp":"\#(iso)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":12.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"#
+        let utf8Filler = #"{"type":"response_item","payload":{"type":"output","text":"工具输出内容中文测试_\#(String(repeating: "日志", count: 500))"}}"#
+        var lines = [quotaLine]
+        // ~220 KB+ filler beyond the old 64 KB fixed window and beyond the 128 KB first window
+        for _ in 0..<80 {
+            lines.append(utf8Filler)
+        }
+        try (lines.joined(separator: "\n") + "\n").write(to: rolloutURL, atomically: true, encoding: .utf8)
+        let size = (try FileManager.default.attributesOfItem(atPath: rolloutURL.path)[.size] as? NSNumber)?.int64Value ?? 0
+        XCTAssertGreaterThan(size, 200_000)
+
+        var state = CodexQuotaScanner.ScanState()
+        let (rem, rst, plan) = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(rem ?? -1, 88.0, accuracy: 0.1)
+        XCTAssertEqual(rst, now + 86400)
+        XCTAssertEqual(plan, "pro")
+    }
+
+    func testCodexQuotaSkipsEmptyPremiumAndPrioritizesCodexLimitId() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let iso1 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 100)))
+        let iso2 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 50)))
+        let iso3 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 10)))
+
+        let codexRollout = dir.appendingPathComponent("rollout-codex.jsonl")
+        let codexLines = [
+            #"{"timestamp":"\#(iso1)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":25.0,"window_minutes":10080,"resets_at":\#(now + 3600)},"plan_type":"pro"}}}"#,
+            #"{"timestamp":"\#(iso2)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"other","primary":{"used_percent":60.0,"window_minutes":10080,"resets_at":\#(now + 3600)}}}}"#,
+            #"{"timestamp":"\#(iso3)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"premium","primary":null,"secondary":null}}}"#
+        ].joined(separator: "\n") + "\n"
+        try codexLines.write(to: codexRollout, atomically: true, encoding: .utf8)
+
+        var state = CodexQuotaScanner.ScanState()
+        let (rem, _, plan) = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(rem ?? -1, 75.0, accuracy: 0.1)
+        XCTAssertEqual(plan, "pro")
+
+        // Fallback to non-codex valid record when no codex limit_id exists
+        let fallbackDir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: fallbackDir) }
+        let fbRollout = fallbackDir.appendingPathComponent("rollout-fallback.jsonl")
+        let fbLines = [
+            #"{"timestamp":"\#(iso2)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"other","primary":{"used_percent":60.0,"window_minutes":10080,"resets_at":\#(now + 3600)}}}}"#,
+            #"{"timestamp":"\#(iso3)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"premium","primary":null,"secondary":null}}}"#
+        ].joined(separator: "\n") + "\n"
+        try fbLines.write(to: fbRollout, atomically: true, encoding: .utf8)
+
+        var fbState = CodexQuotaScanner.ScanState()
+        let (fbRem, _, _) = CodexQuotaScanner.scanSessionsDir(fallbackDir, state: &fbState, nowEpoch: now)
+        XCTAssertEqual(fbRem ?? -1, 40.0, accuracy: 0.1)
+    }
+
+    func testCodexQuotaMonotonicEventEpochPreventsStaleSessionRegression() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let isoA = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 60)))
+        let isoB = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 28_800)))
+
+        let sessionA = dir.appendingPathComponent("rollout-a-new.jsonl")
+        let sessionB = dir.appendingPathComponent("rollout-b-old.jsonl")
+
+        let lineA = #"{"timestamp":"\#(isoA)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":2.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+        let lineB = #"{"timestamp":"\#(isoB)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":100.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+        try lineA.write(to: sessionA, atomically: true, encoding: .utf8)
+        try lineB.write(to: sessionB, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 60))], ofItemAtPath: sessionA.path)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 28_800))], ofItemAtPath: sessionB.path)
+
+        var state = CodexQuotaScanner.ScanState()
+        let first = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(first.0 ?? -1, 98.0, accuracy: 0.1)
+        XCTAssertEqual(state.lastEventEpoch, now - 60)
+
+        // Append > 1.2 MB of filler (no rate_limits) to Session A so its 1 MB tail misses lineA.
+        let chunk = String(repeating: #"{"type":"response_item","payload":{"text":"output_padding_1234567890"}}"# + "\n", count: 18_000)
+        XCTAssertGreaterThan(chunk.utf8.count, 1_200_000)
+        let fh = try FileHandle(forWritingTo: sessionA)
+        try fh.seekToEnd()
+        try fh.write(contentsOf: Data(chunk.utf8))
+        try fh.close()
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 5))], ofItemAtPath: sessionA.path)
+
+        let second = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(second.0 ?? -1, 98.0, accuracy: 0.1)
+        XCTAssertEqual(state.lastEventEpoch, now - 60)
+    }
+
+    func testCodexQuotaSignatureCacheAndResetEpochFlipTo100() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let resetAt = now + 60
+        let iso = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 30)))
+        let rollout = dir.appendingPathComponent("rollout-reset.jsonl")
+        let line = #"{"timestamp":"\#(iso)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":80.0,"window_minutes":10080,"resets_at":\#(resetAt)},"plan_type":"pro"}}}"# + "\n"
+        try line.write(to: rollout, atomically: true, encoding: .utf8)
+
+        var state = CodexQuotaScanner.ScanState()
+        let beforeReset = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(beforeReset.0 ?? -1, 20.0, accuracy: 0.1)
+
+        // Signature unchanged, nowEpoch past resets_at -> must flip to 100.0
+        let afterResetCached = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now + 120)
+        XCTAssertEqual(afterResetCached.0 ?? -1, 100.0, accuracy: 0.1)
+
+        // Monotonic fallback path (file overwritten with filler & newer mtime) -> must still flip to 100.0
+        let filler = String(repeating: #"{"type":"response_item","payload":{"text":"x"}}"# + "\n", count: 20)
+        try filler.write(to: rollout, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now + 130))], ofItemAtPath: rollout.path)
+        let afterResetFallback = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now + 150)
+        XCTAssertEqual(afterResetFallback.0 ?? -1, 100.0, accuracy: 0.1)
+    }
 }

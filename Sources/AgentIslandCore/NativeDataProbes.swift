@@ -115,7 +115,47 @@ public enum NativeProbeHelpers {
 }
 
 public enum CodexQuotaScanner {
-    public static func parseRateLimits(fromJSONLine line: String, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> (remainingPct: Double, resetEpoch: Int?, plan: String?)? {
+    public struct RateLimitSample: Equatable, Sendable {
+        public let eventEpoch: Int
+        public let remainingPct: Double
+        public let resetEpoch: Int?
+        public let plan: String?
+        public let limitId: String
+
+        public init(eventEpoch: Int, remainingPct: Double, resetEpoch: Int?, plan: String?, limitId: String) {
+            self.eventEpoch = eventEpoch
+            self.remainingPct = remainingPct
+            self.resetEpoch = resetEpoch
+            self.plan = plan
+            self.limitId = limitId
+        }
+    }
+
+    public struct FileSignature: Equatable, Sendable {
+        public let path: String
+        public let mtime: TimeInterval
+        public let size: Int64
+
+        public init(path: String, mtime: TimeInterval, size: Int64) {
+            self.path = path
+            self.mtime = mtime
+            self.size = size
+        }
+    }
+
+    public struct ScanState: Sendable {
+        public var topFilesSig: [FileSignature] = []
+        public var lastEventEpoch: Int = 0
+        public var cachedResult: (remainingPct: Double?, resetEpoch: Int?, plan: String?) = (nil, nil, nil)
+
+        public init() {}
+    }
+
+    public static func parseRateLimitsDetail(
+        fromJSONLine line: String,
+        fallbackEpoch: Int = 0,
+        nowEpoch: Int = Int(Date().timeIntervalSince1970)
+    ) -> RateLimitSample? {
         guard line.contains("rate_limits"),
               let lineData = line.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: lineData) as? [String: Any] else {
@@ -140,13 +180,10 @@ public enum CodexQuotaScanner {
         if bucket == nil {
             bucket = primary ?? secondary
         }
-        guard let bucket, let usedAny = bucket["used_percent"] else { return nil }
-        let usedPct: Double
-        if let n = usedAny as? NSNumber {
-            usedPct = n.doubleValue
-        } else {
+        guard let bucket, let usedAny = bucket["used_percent"], let n = usedAny as? NSNumber else {
             return nil
         }
+        let usedPct = n.doubleValue
         let resetsInt = (bucket["resets_at"] as? NSNumber)?.intValue
         let remaining: Double
         if let resetsInt, nowEpoch >= resetsInt {
@@ -157,10 +194,80 @@ public enum CodexQuotaScanner {
         }
         let planRaw = (rl["plan_type"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let plan = (planRaw?.isEmpty == false) ? planRaw : nil
-        return (remaining, resetsInt, plan)
+        let tsEpoch = NativeProbeHelpers.parseIsoEpoch(obj["timestamp"] as? String)
+        let eventEpoch = tsEpoch > 0 ? tsEpoch : fallbackEpoch
+        let limitId = (rl["limit_id"] as? String)?.lowercased() ?? ""
+        return RateLimitSample(
+            eventEpoch: eventEpoch,
+            remainingPct: remaining,
+            resetEpoch: resetsInt,
+            plan: plan,
+            limitId: limitId
+        )
     }
 
-    public static func scanSessionsDir(_ sessionsDir: URL) -> (Double?, Int?, String?) {
+    public static func parseRateLimits(fromJSONLine line: String, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> (remainingPct: Double, resetEpoch: Int?, plan: String?)? {
+        guard let detail = parseRateLimitsDetail(fromJSONLine: line, fallbackEpoch: 0, nowEpoch: nowEpoch) else {
+            return nil
+        }
+        return (detail.remainingPct, detail.resetEpoch, detail.plan)
+    }
+
+    public static func extractLatestRateLimit(
+        from url: URL,
+        fileSize: Int64,
+        fileMtime: Date,
+        nowEpoch: Int
+    ) -> RateLimitSample? {
+        let windows: [Int64] = fileSize > 131_072 ? [131_072, 1_048_576] : [131_072]
+        let fallbackEpoch = Int(fileMtime.timeIntervalSince1970)
+        for windowBytes in windows {
+            guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
+            var skipFirstLine = false
+            if fileSize > windowBytes {
+                try? fh.seek(toOffset: UInt64(fileSize - windowBytes))
+                skipFirstLine = true
+            }
+            let rawData = fh.readDataToEndOfFile()
+            try? fh.close()
+
+            let text = String(decoding: rawData, as: UTF8.self)
+            var lines = text.split(separator: "\n", omittingEmptySubsequences: true)
+            if skipFirstLine && !lines.isEmpty {
+                lines.removeFirst()
+            }
+
+            var fallbackHit: RateLimitSample?
+            for subline in lines.reversed() {
+                guard let hit = parseRateLimitsDetail(
+                    fromJSONLine: String(subline),
+                    fallbackEpoch: fallbackEpoch,
+                    nowEpoch: nowEpoch
+                ) else { continue }
+                if hit.limitId == "codex" {
+                    return hit
+                }
+                if fallbackHit == nil {
+                    fallbackHit = hit
+                }
+            }
+            if let fallbackHit {
+                return fallbackHit
+            }
+        }
+        return nil
+    }
+
+    public static func scanSessionsDir(_ sessionsDir: URL, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> (Double?, Int?, String?) {
+        var state = ScanState()
+        return scanSessionsDir(sessionsDir, state: &state, nowEpoch: nowEpoch)
+    }
+
+    public static func scanSessionsDir(
+        _ sessionsDir: URL,
+        state: inout ScanState,
+        nowEpoch: Int = Int(Date().timeIntervalSince1970)
+    ) -> (Double?, Int?, String?) {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: sessionsDir.path, isDirectory: &isDir), isDir.boolValue else {
@@ -217,17 +324,67 @@ public enum CodexQuotaScanner {
             }
         }
 
-        files.sort { $0.mtime > $1.mtime }
-        let nowEpoch = Int(Date().timeIntervalSince1970)
-        for item in files.prefix(6) {
-            let lines = TailFileReader.readTailLines(at: item.url, maxBytes: 65_536)
-            for line in lines.reversed() {
-                if let parsed = parseRateLimits(fromJSONLine: line, nowEpoch: nowEpoch) {
-                    return (parsed.remainingPct, parsed.resetEpoch, parsed.plan)
+        if files.isEmpty,
+           let enumerator = fm.enumerator(
+               at: sessionsDir,
+               includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey],
+               options: [.skipsHiddenFiles]
+           ) {
+            for case let url as URL in enumerator {
+                let name = url.lastPathComponent
+                if name.hasPrefix("rollout-") && name.hasSuffix(".jsonl") {
+                    if let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]),
+                       vals.isRegularFile == true {
+                        files.append((url, vals.contentModificationDate ?? .distantPast, Int64(vals.fileSize ?? 0)))
+                    }
                 }
             }
         }
-        return (nil, nil, nil)
+
+        files.sort { $0.mtime > $1.mtime }
+
+        let topSig = files.prefix(4).map {
+            FileSignature(path: $0.url.path, mtime: $0.mtime.timeIntervalSince1970, size: $0.size)
+        }
+        if topSig == state.topFilesSig && state.cachedResult.remainingPct != nil {
+            if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {
+                return (100.0, rst, state.cachedResult.plan)
+            }
+            return state.cachedResult
+        }
+
+        var best: RateLimitSample?
+        for item in files.prefix(6) {
+            if let currentBest = best, Int(item.mtime.timeIntervalSince1970) < currentBest.eventEpoch {
+                break
+            }
+            if let parsed = extractLatestRateLimit(
+                from: item.url,
+                fileSize: item.size,
+                fileMtime: item.mtime,
+                nowEpoch: nowEpoch
+            ) {
+                if let currentBest = best {
+                    if parsed.eventEpoch > currentBest.eventEpoch {
+                        best = parsed
+                    }
+                } else {
+                    best = parsed
+                }
+            }
+        }
+
+        state.topFilesSig = topSig
+        if let best, best.eventEpoch >= state.lastEventEpoch || state.cachedResult.remainingPct == nil {
+            state.lastEventEpoch = best.eventEpoch
+            state.cachedResult = (best.remainingPct, best.resetEpoch, best.plan)
+            return state.cachedResult
+        }
+
+        if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {
+            return (100.0, rst, state.cachedResult.plan)
+        }
+        return state.cachedResult
     }
 }
 

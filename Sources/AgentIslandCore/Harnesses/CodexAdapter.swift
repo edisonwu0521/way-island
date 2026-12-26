@@ -61,6 +61,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
 
     private var rolloutCache: [String: RolloutTailInfo] = [:]
     private var quotaCache: (at: TimeInterval, slot: HarnessQuotaSlot)?
+    private var quotaScanState = CodexQuotaScanner.ScanState()
 
     public init(codexDir: URL? = nil) {
         let base = codexDir ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".codex")
@@ -94,14 +95,28 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
 
     public func probeQuota(force: Bool) -> HarnessQuotaSlot {
         let nowMono = ProcessInfo.processInfo.systemUptime
+        let nowEpoch = Int(Date().timeIntervalSince1970)
         lock.lock()
         if !force, let cached = quotaCache, (nowMono - cached.at) < 30.0 {
+            let cachedSlot = cached.slot
             lock.unlock()
-            return cached.slot
+            if let rst = cachedSlot.resetEpoch, nowEpoch >= rst, (cachedSlot.remainingPct ?? 0) < 100.0 {
+                return HarnessQuotaSlot(
+                    harness: cachedSlot.harness,
+                    remainingPct: 100.0,
+                    resetEpoch: rst,
+                    resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: rst),
+                    plan: cachedSlot.plan,
+                    source: cachedSlot.source,
+                    available: cachedSlot.available
+                )
+            }
+            return cachedSlot
         }
+        var scanState = quotaScanState
         lock.unlock()
 
-        let (rem, rst, plan) = CodexQuotaScanner.scanSessionsDir(sessionsDir)
+        let (rem, rst, plan) = CodexQuotaScanner.scanSessionsDir(sessionsDir, state: &scanState, nowEpoch: nowEpoch)
         let slot = HarnessQuotaSlot(
             harness: .codex,
             remainingPct: rem,
@@ -112,6 +127,11 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             available: rem != nil
         )
         lock.lock()
+        quotaScanState.topFilesSig = scanState.topFilesSig
+        if scanState.lastEventEpoch >= quotaScanState.lastEventEpoch || quotaScanState.cachedResult.remainingPct == nil {
+            quotaScanState.lastEventEpoch = scanState.lastEventEpoch
+            quotaScanState.cachedResult = scanState.cachedResult
+        }
         quotaCache = (nowMono, slot)
         lock.unlock()
         return slot
