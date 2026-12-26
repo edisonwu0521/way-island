@@ -1,0 +1,1293 @@
+/* ==========================================================================
+   Agent Island · Way Studio VI 2.2 Editorial Design System
+   Archival Cotton Paper × Carbon Letterpress Ink × Prussian Indigo × Brass
+   Zero-CDN Bilingual System Stacks · WCAG 2.1 Audited
+   ========================================================================== */
+
+:root {
+  /* Archival Paper & Light Surface Ramp */
+  --way-paper: #F8F6F1;
+  --way-paper-elevated: #FCFBF8;
+  --way-paper-tint: #F1EFE9;
+  --way-paper-hover: #EAE6DE;
+  --way-paper-inset: #E4DFD5;
+  --way-paper-scrim: rgba(248, 246, 241, 0.94);
+
+  /* Carbon Letterpress Ink Hierarchy */
+  --way-ink: #121417;
+  --way-ink-secondary: #484C54;
+  --way-ink-muted: #5D6169;
+  --way-ink-subtle: #6D717A;
+
+  /* Primary Brand Spot Ink — Prussian Indigo */
+  --way-indigo: #1A324B;
+  --way-indigo-deep: #132539;
+  --way-indigo-hover: #132539;
+  --way-indigo-elevated: #213D5B;
+  --way-indigo-soft: #26496D;
+  --way-indigo-wash: #EBF0F5;
+  --way-indigo-hairline: rgba(26, 50, 75, 0.22);
+
+  /* Dark-Surface Foreground Tokens (on --way-indigo) */
+  --way-on-indigo: #F8F6F1;
+  --way-on-indigo-secondary: #C9D3DF;
+  --way-on-indigo-muted: #95A8BE;
+  --way-on-indigo-rule: rgba(248, 246, 241, 0.14);
+
+  /* Unified Signature Brass System */
+  --way-brass-mark: #AE864A;
+  --way-brass: #7E5C2E;
+  --way-brass-bright: #C8A262;
+  --way-brass-wash: #F3EDE2;
+  --way-brass-ink: #543F22;
+  --way-brass-hairline: rgba(126, 92, 46, 0.34);
+
+  /* Semantic Status (subtle mineral green for confirmation banners) */
+  --way-down: #1F614A;
+  --way-down-wash: #E9F2EE;
+
+  /* Editorial Rules & Focus Rings */
+  --way-rule-hairline: #DDD8CE;
+  --way-rule-strong: #BDB7AB;
+  --way-rule-control: #8F897D;
+  --way-rule-ink: #121417;
+  --way-rule-indigo: #1A324B;
+  --way-rule-brass: #AE864A;
+
+  --way-focus-ring: 0 0 0 2px #F8F6F1, 0 0 0 4px #1A324B;
+  --way-focus-ring-dark: 0 0 0 2px #1A324B, 0 0 0 4px #C8A262;
+
+  /* Zero-CDN Bilingual Typography Stacks */
+  --way-font-serif: "Iowan Old Style", "Palatino Linotype", Georgia,
+                    "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --way-font-sans:  -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+                    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --way-font-mono:  "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Type Scale */
+  --way-text-2xs: 10.5px;
+  --way-text-xs: 12px;
+  --way-text-sm: 13px;
+  --way-text-base: 14.5px;
+  --way-text-prose: 16px;
+  --way-text-lg: 18px;
+  --way-text-xl: 22px;
+  --way-text-2xl: 28px;
+  --way-text-hero: clamp(32px, 4.1vw, 48px);
+
+  /* Layout & Spacing */
+  --way-container-max: 1180px;
+  --way-prose-max: 740px;
+  --way-gutter-desktop: 40px;
+  --way-gutter-mobile: 18px;
+
+  /* Bookbinding Radii & Elevation */
+  --way-radius-none: 0px;
+  --way-radius-xs: 2px;
+  --way-radius-sm: 3px;
+  --way-shadow-popover: 0 6px 20px rgba(18, 20, 23, 0.08);
+  --way-shadow-modal: 0 18px 54px rgba(12, 18, 28, 0.42);
+  --way-shadow-plate: 0 18px 46px rgba(9, 16, 26, 0.36);
+
+  /* Thick Cotton Paper Damping */
+  --way-ease-paper: cubic-bezier(0.16, 1, 0.3, 1);
+  --way-dur-instant: 120ms;
+  --way-dur-fast: 200ms;
+  --way-dur-reveal: 420ms;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--way-paper);
+  color: var(--way-ink);
+  font-family: var(--way-font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  background: var(--way-paper);
+  color: var(--way-ink);
+  font-size: var(--way-text-base);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--way-indigo-soft);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--way-indigo);
+}
+
+code {
+  font-family: var(--way-font-mono);
+  font-size: 0.88em;
+  color: var(--way-indigo);
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: var(--way-focus-ring);
+}
+
+.gallery-band button:focus-visible,
+.gallery-band a:focus-visible,
+.gallery-band [tabindex]:focus-visible {
+  box-shadow: var(--way-focus-ring-dark);
+}
+
+.way-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.shell {
+  width: 100%;
+  max-width: var(--way-container-max);
+  margin: 0 auto;
+  padding-left: var(--way-gutter-desktop);
+  padding-right: var(--way-gutter-desktop);
+}
+
+/* ==========================================================================
+   Sticky Translucent Masthead (Editorial Double-Line Discipline)
+   ========================================================================== */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--way-paper-scrim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 2px solid var(--way-rule-ink);
+  border-bottom: 1px solid var(--way-rule-hairline);
+}
+
+.masthead-inner {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--way-ink);
+  flex-shrink: 0;
+}
+
+.brand-lockup:hover {
+  color: var(--way-indigo);
+}
+
+.brand-wordmark {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.brand-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--way-rule-strong);
+  display: inline-block;
+}
+
+.brand-product {
+  font-family: var(--way-font-serif);
+  font-size: 17.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--way-ink);
+  white-space: nowrap;
+}
+
+.brand-version {
+  font-family: var(--way-font-mono);
+  font-size: 11px;
+  color: var(--way-ink-muted);
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border: 1px solid var(--way-rule-hairline);
+  border-radius: var(--way-radius-xs);
+  line-height: 1.25;
+}
+
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.nav-link {
+  font-size: var(--way-text-sm);
+  font-weight: 500;
+  color: var(--way-ink-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 6px 0;
+  border-bottom: 1px solid transparent;
+  transition: color var(--way-dur-fast) ease, border-color var(--way-dur-fast) ease;
+}
+
+.nav-link:hover {
+  color: var(--way-indigo);
+  border-bottom-color: var(--way-indigo);
+}
+
+.lang-btn {
+  appearance: none;
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--way-ink);
+  background: transparent;
+  border: 1px solid var(--way-rule-control);
+  border-radius: var(--way-radius-xs);
+  min-height: 36px;
+  padding: 0 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--way-dur-fast) ease, border-color var(--way-dur-fast) ease, color var(--way-dur-fast) ease;
+}
+
+.lang-btn:hover {
+  background: var(--way-paper-hover);
+  border-color: var(--way-indigo);
+  color: var(--way-indigo);
+}
+
+/* ==========================================================================
+   Buttons (Bookbinding Crisp Radii)
+   ========================================================================== */
+.ed-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--way-radius-xs);
+  font-family: var(--way-font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--way-dur-fast) ease,
+              border-color var(--way-dur-fast) ease,
+              color var(--way-dur-fast) ease,
+              transform var(--way-dur-instant) ease;
+}
+
+.ed-btn:active {
+  transform: scale(0.985);
+}
+
+.ed-btn-ink {
+  background: var(--way-indigo);
+  color: var(--way-on-indigo);
+  border: 1px solid var(--way-indigo);
+}
+
+.ed-btn-ink:hover {
+  background: var(--way-indigo-hover);
+  border-color: var(--way-indigo-hover);
+  color: var(--way-on-indigo);
+}
+
+.ed-btn-line {
+  background: transparent;
+  color: var(--way-ink);
+  border: 1px solid var(--way-rule-control);
+}
+
+.ed-btn-line:hover {
+  background: var(--way-paper-hover);
+  border-color: var(--way-indigo);
+  color: var(--way-indigo);
+}
+
+.ed-btn-full {
+  width: 100%;
+}
+
+/* ==========================================================================
+   Order Confirmation Banner (?thanks=1)
+   ========================================================================== */
+.thanks-banner {
+  display: none;
+  margin-top: 24px;
+  padding: 14px 18px;
+  background: var(--way-down-wash);
+  border-left: 3px solid var(--way-down);
+  border-top: 1px solid rgba(31, 97, 74, 0.2);
+  border-right: 1px solid rgba(31, 97, 74, 0.2);
+  border-bottom: 1px solid rgba(31, 97, 74, 0.2);
+  color: var(--way-ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.thanks-banner.show {
+  display: block;
+}
+
+/* ==========================================================================
+   Asymmetric Editorial Hero (Mode A: 1.64fr | 1px | 0.92fr)
+   ========================================================================== */
+.hero-section {
+  padding: 56px 0 60px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.64fr 1px 0.92fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.hero-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--way-rule-hairline);
+}
+
+.eyebrow {
+  font-family: var(--way-font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--way-ink-muted);
+  margin: 0 0 16px;
+}
+
+.eyebrow-sep {
+  color: var(--way-rule-strong);
+  margin: 0 8px;
+}
+
+.hero-title {
+  font-family: var(--way-font-serif);
+  font-size: var(--way-text-hero);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  color: var(--way-ink);
+  margin: 0 0 20px;
+  text-wrap: balance;
+}
+
+.hero-lead {
+  font-size: 16.5px;
+  line-height: 1.72;
+  color: var(--way-ink-secondary);
+  max-width: 610px;
+  margin: 0 0 28px;
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+/* Copyable Homebrew Strip */
+.brew-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 540px;
+  background: var(--way-paper-elevated);
+  border: 1px solid var(--way-rule-hairline);
+  border-left: 2.5px solid var(--way-indigo);
+  border-radius: var(--way-radius-xs);
+  padding: 6px 6px 6px 14px;
+  margin-bottom: 14px;
+}
+
+.brew-strip code {
+  font-family: var(--way-font-mono);
+  font-size: 12.5px;
+  color: var(--way-ink);
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 4px 0;
+  scrollbar-width: none;
+}
+
+.brew-strip code::-webkit-scrollbar {
+  display: none;
+}
+
+.ed-btn-copy {
+  appearance: none;
+  flex-shrink: 0;
+  font-family: var(--way-font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  min-height: 32px;
+  padding: 0 11px;
+  color: var(--way-indigo);
+  background: var(--way-paper-tint);
+  border: 1px solid var(--way-rule-hairline);
+  border-radius: var(--way-radius-xs);
+  cursor: pointer;
+  transition: background-color var(--way-dur-fast) ease, border-color var(--way-dur-fast) ease, color var(--way-dur-fast) ease;
+}
+
+.ed-btn-copy:hover {
+  background: var(--way-indigo-wash);
+  border-color: var(--way-indigo);
+}
+
+.ed-btn-copy.copied {
+  background: var(--way-indigo);
+  color: var(--way-on-indigo);
+  border-color: var(--way-indigo);
+}
+
+.hero-fine {
+  font-size: 12.5px;
+  color: var(--way-ink-muted);
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Right Field Specification Ledger */
+.spec-ledger {
+  padding-top: 6px;
+}
+
+.spec-ledger-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--way-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--way-indigo);
+  padding-bottom: 10px;
+  border-top: 1.5px solid var(--way-indigo);
+  padding-top: 12px;
+  border-bottom: 1px solid var(--way-rule-strong);
+}
+
+.spec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--way-rule-hairline);
+  font-size: 13.5px;
+}
+
+.spec-label {
+  color: var(--way-ink-muted);
+  flex-shrink: 0;
+}
+
+.spec-val {
+  color: var(--way-ink);
+  font-weight: 500;
+  text-align: right;
+  font-family: var(--way-font-mono);
+  font-size: 12.5px;
+}
+
+.spec-note {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: var(--way-ink-muted);
+}
+
+/* ==========================================================================
+   Full-Bleed Prussian Indigo Exhibition Gallery
+   ========================================================================== */
+.gallery-band {
+  background: var(--way-indigo);
+  color: var(--way-on-indigo);
+  border-top: 1px solid var(--way-indigo-deep);
+  border-bottom: 1px solid var(--way-indigo-deep);
+  padding: 64px 0 72px;
+}
+
+.gallery-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 24px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--way-on-indigo-rule);
+}
+
+.gallery-kicker {
+  font-family: var(--way-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--way-brass-bright);
+  margin: 0 0 8px;
+}
+
+.gallery-title {
+  font-family: var(--way-font-serif);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  line-height: 1.24;
+  margin: 0;
+  color: var(--way-on-indigo);
+}
+
+.gallery-desc {
+  max-width: 380px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--way-on-indigo-secondary);
+}
+
+.plate {
+  margin: 0 0 36px;
+}
+
+.plate:last-child {
+  margin-bottom: 0;
+}
+
+.plate-frame {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: #0D1826;
+  border: 1px solid rgba(248, 246, 241, 0.18);
+  border-radius: var(--way-radius-sm);
+  overflow: hidden;
+  box-shadow: var(--way-shadow-plate);
+  cursor: zoom-in;
+  transition: border-color var(--way-dur-fast) ease, transform var(--way-dur-fast) var(--way-ease-paper);
+}
+
+.plate-frame:hover {
+  border-color: var(--way-brass-bright);
+  transform: translateY(-2px);
+}
+
+.plate-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.plate-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.plate-fig {
+  font-family: var(--way-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--way-brass-bright);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.plate-text {
+  color: var(--way-on-indigo-secondary);
+}
+
+.plate-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.plate-strip .plate {
+  margin: 0;
+}
+
+.plate-strip .plate-caption {
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* ==========================================================================
+   Section Framing on Archival Cotton Paper
+   ========================================================================== */
+.paper-section {
+  padding: 68px 0;
+  border-bottom: 1px solid var(--way-rule-hairline);
+}
+
+.paper-section.no-border {
+  border-bottom: none;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.section-eyebrow {
+  font-family: var(--way-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--way-ink-muted);
+  margin: 0 0 8px;
+}
+
+.section-title {
+  font-family: var(--way-font-serif);
+  font-size: clamp(24px, 2.8vw, 31px);
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--way-ink);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.section-sub {
+  max-width: 440px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--way-ink-secondary);
+}
+
+/* ==========================================================================
+   Architectural 4-Pillar Hairline Grid
+   ========================================================================== */
+.pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+  border-top: 1.5px solid var(--way-indigo);
+  padding-top: 26px;
+}
+
+.pillar-num {
+  font-family: var(--way-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--way-indigo);
+  margin: 0 0 10px;
+}
+
+.pillar h3 {
+  font-family: var(--way-font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--way-ink);
+  margin: 0 0 10px;
+}
+
+.pillar p {
+  margin: 0;
+  font-size: 13.8px;
+  line-height: 1.68;
+  color: var(--way-ink-secondary);
+}
+
+/* ==========================================================================
+   VI 2.2 Editorial Book Table (Verifiable Read-Only Trust Sheet)
+   ========================================================================== */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.book-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.55;
+  border-top: 1.5px solid var(--way-indigo);
+  border-bottom: 1.5px solid var(--way-indigo);
+}
+
+.book-table th {
+  background: var(--way-indigo);
+  color: var(--way-on-indigo);
+  font-weight: 600;
+  text-align: left;
+  padding: 11px 14px;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.book-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--way-rule-hairline);
+  color: var(--way-ink-secondary);
+  vertical-align: top;
+}
+
+.book-table tbody tr:nth-child(even) td {
+  background: var(--way-paper-tint);
+}
+
+.book-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.book-table .tool-name {
+  font-weight: 600;
+  color: var(--way-ink);
+  white-space: nowrap;
+}
+
+.book-table .mono-cell {
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  color: var(--way-indigo);
+}
+
+.trust-footnotes {
+  margin: 18px 0 0;
+  padding: 16px 20px;
+  background: var(--way-paper-tint);
+  border-left: 2.5px solid var(--way-indigo);
+  font-size: 13.2px;
+  line-height: 1.68;
+  color: var(--way-ink-secondary);
+}
+
+.trust-footnotes strong {
+  color: var(--way-ink);
+}
+
+/* ==========================================================================
+   Two-Column Editorial Support & Download Ledger
+   ========================================================================== */
+.tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+  align-items: stretch;
+}
+
+.tier-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--way-paper-elevated);
+  border: 1px solid var(--way-rule-strong);
+  border-radius: var(--way-radius-xs);
+  padding: 32px;
+}
+
+/* Brass accent reserved strictly for the selected/supporter left edge (VI 2.2 whitelist) */
+.tier-card.supporter {
+  border-color: var(--way-rule-hairline);
+  border-left: 3px solid var(--way-brass-mark);
+}
+
+.tier-kicker {
+  font-family: var(--way-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--way-ink-muted);
+  margin: 0 0 8px;
+}
+
+.tier-card.supporter .tier-kicker {
+  color: var(--way-brass);
+}
+
+.tier-name {
+  font-family: var(--way-font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--way-ink);
+  margin: 0 0 12px;
+}
+
+.tier-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--way-rule-hairline);
+}
+
+.tier-price {
+  font-family: var(--way-font-serif);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--way-ink);
+}
+
+.tier-unit {
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  color: var(--way-ink-muted);
+}
+
+.tier-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 26px;
+  display: grid;
+  gap: 11px;
+  font-size: 14px;
+  line-height: 1.58;
+  color: var(--way-ink-secondary);
+  flex: 1 1 auto;
+}
+
+.tier-list li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.tier-list li::before {
+  content: "—";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--way-indigo);
+  font-weight: 600;
+}
+
+.tier-card.supporter .tier-list li::before {
+  color: var(--way-brass);
+}
+
+.tier-brew {
+  margin-top: 12px;
+  margin-bottom: 0;
+  max-width: none;
+}
+
+.tier-fine {
+  margin: 12px 0 0;
+  font-size: 12.2px;
+  line-height: 1.55;
+  color: var(--way-ink-muted);
+}
+
+/* ==========================================================================
+   Legal / Reading Mode B (privacy.html & terms.html)
+   ========================================================================== */
+.prose-shell {
+  max-width: var(--way-prose-max);
+  margin: 0 auto;
+  padding: 40px var(--way-gutter-desktop) 72px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  color: var(--way-indigo-soft);
+  text-decoration: none;
+  margin-bottom: 24px;
+}
+
+.back-link:hover {
+  color: var(--way-indigo);
+  text-decoration: underline;
+}
+
+.prose-sheet {
+  background: var(--way-paper-elevated);
+  border-top: 2px solid var(--way-indigo);
+  border-bottom: 1px solid var(--way-rule-strong);
+  border-left: 1px solid var(--way-rule-hairline);
+  border-right: 1px solid var(--way-rule-hairline);
+  padding: 40px 38px;
+}
+
+.prose-sheet h1 {
+  font-family: var(--way-font-serif);
+  font-size: clamp(26px, 3.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--way-ink);
+  margin: 0 0 8px;
+}
+
+.prose-updated {
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  color: var(--way-ink-muted);
+  padding-bottom: 20px;
+  margin: 0 0 26px;
+  border-bottom: 1px solid var(--way-rule-hairline);
+}
+
+.prose-sheet h2 {
+  font-family: var(--way-font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--way-indigo);
+  margin: 28px 0 10px;
+  line-height: 1.35;
+}
+
+.prose-sheet p,
+.prose-sheet li {
+  font-size: 15.5px;
+  line-height: 1.82;
+  color: var(--way-ink-secondary);
+  margin: 0 0 12px;
+  line-break: strict;
+  text-wrap: pretty;
+}
+
+.prose-sheet ul {
+  padding-left: 20px;
+  margin: 0 0 14px;
+}
+
+.prose-sheet li {
+  margin-bottom: 8px;
+}
+
+.callout {
+  background: var(--way-indigo-wash);
+  border-left: 3px solid var(--way-indigo);
+  padding: 15px 18px;
+  margin: 16px 0;
+  font-size: 14.8px;
+  line-height: 1.72;
+  color: var(--way-ink);
+}
+
+.callout p {
+  margin: 0;
+  color: var(--way-ink);
+}
+
+/* ==========================================================================
+   Editorial Footer
+   ========================================================================== */
+.site-footer {
+  border-top: 1px solid var(--way-rule-strong);
+  padding: 28px 0 40px;
+  background: var(--way-paper);
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--way-ink-muted);
+}
+
+.footer-wordmark {
+  height: 17px;
+  width: auto;
+  display: block;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 13px;
+}
+
+.footer-links a {
+  color: var(--way-ink-secondary);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--way-indigo);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Accessible Lightbox Dialog
+   ========================================================================== */
+dialog.lightbox {
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: min(94vw, 1260px);
+  max-height: 92vh;
+  overflow: visible;
+}
+
+dialog.lightbox::backdrop {
+  background: rgba(12, 18, 28, 0.84);
+  backdrop-filter: blur(4px);
+}
+
+.lightbox-inner {
+  background: #0D1826;
+  border: 1px solid rgba(248, 246, 241, 0.2);
+  border-radius: var(--way-radius-sm);
+  box-shadow: var(--way-shadow-modal);
+  overflow: hidden;
+}
+
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  background: var(--way-indigo-deep);
+  border-bottom: 1px solid var(--way-on-indigo-rule);
+}
+
+.lightbox-caption {
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  color: var(--way-on-indigo-secondary);
+}
+
+.lightbox-close {
+  appearance: none;
+  font-family: var(--way-font-mono);
+  font-size: 12px;
+  color: var(--way-on-indigo);
+  background: transparent;
+  border: 1px solid rgba(248, 246, 241, 0.28);
+  border-radius: var(--way-radius-xs);
+  min-height: 32px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+
+.lightbox-close:hover {
+  border-color: var(--way-brass-bright);
+  color: var(--way-brass-bright);
+}
+
+.lightbox-img {
+  display: block;
+  max-width: min(92vw, 1240px);
+  max-height: calc(88vh - 54px);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Mobile-First Hygiene down to 390px)
+   ========================================================================== */
+@media (max-width: 960px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .hero-divider {
+    display: none;
+  }
+
+  .pillars-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px 28px;
+  }
+
+  .gallery-header,
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .gallery-desc,
+  .section-sub {
+    max-width: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .shell,
+  .prose-shell {
+    padding-left: var(--way-gutter-mobile);
+    padding-right: var(--way-gutter-mobile);
+  }
+
+  .masthead-inner {
+    min-height: 58px;
+    gap: 12px;
+  }
+
+  .brand-lockup {
+    gap: 9px;
+  }
+
+  .brand-wordmark {
+    height: 19px;
+  }
+
+  .brand-product {
+    font-size: 16px;
+  }
+
+  .brand-version {
+    display: none;
+  }
+
+  .nav-group {
+    gap: 10px;
+  }
+
+  .nav-link {
+    display: none;
+  }
+
+  .lang-btn {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .hero-section {
+    padding: 36px 0 44px;
+  }
+
+  .hero-lead {
+    font-size: 15.5px;
+  }
+
+  .cta-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cta-row .ed-btn {
+    width: 100%;
+  }
+
+  .brew-strip {
+    max-width: none;
+  }
+
+  .ed-btn-copy {
+    min-height: 38px;
+  }
+
+  .gallery-band {
+    padding: 44px 0 48px;
+  }
+
+  .plate-strip {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .plate-caption {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .paper-section {
+    padding: 48px 0;
+  }
+
+  .pillars-grid {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .tiers-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .tier-card {
+    padding: 24px 20px;
+  }
+
+  .prose-shell {
+    padding-top: 24px;
+    padding-bottom: 48px;
+  }
+
+  .prose-sheet {
+    padding: 26px 20px;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .footer-links {
+    gap: 12px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
