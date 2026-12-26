@@ -3,8 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Agent Island — Native macOS Dynamic Island & Pixel HQ for AI Agents</title>
-  <meta name="description" content="Turn your Mac's notch into a ~6 MB native Swift Dynamic Island & Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity & WorkBuddy. 0% idle CPU, 100% read-only." />
+  <title>Agent Island — Native macOS Dynamic Island &amp; Pixel HQ for AI Agents</title>
+  <meta name="description" content="Turn your Mac's notch into a ~6 MB native Swift Dynamic Island &amp; Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. 0% idle CPU, 100% read-only." />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://agentisland.waystudio.dev/" />
+  <meta property="og:title" content="Agent Island — Native macOS Dynamic Island &amp; Pixel HQ for AI Agents" />
+  <meta property="og:description" content="Turn your Mac's notch into a ~6 MB native Swift Dynamic Island &amp; Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. 0% idle CPU, 100% read-only." />
+  <meta property="og:image" content="https://agentisland.waystudio.dev/assets/island-showcase.png" />
+  <meta property="og:image:alt" content="Agent Island macOS Dynamic Island 4 States" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Agent Island — Native macOS Dynamic Island &amp; Pixel HQ for AI Agents" />
+  <meta name="twitter:description" content="Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions in one ~6 MB native Swift macOS app. 0% idle CPU, 100% read-only." />
+  <meta name="twitter:image" content="https://agentisland.waystudio.dev/assets/island-showcase.png" />
   <style>
     :root {
       --bg: #0b0e17;
@@ -227,8 +239,14 @@
     }
 
     if (CHECKOUT_URL) {
-      document.getElementById("buyBtnTop").href = CHECKOUT_URL;
-      document.getElementById("buyBtnCard").href = CHECKOUT_URL;
+      const buyTop = document.getElementById("buyBtnTop");
+      const buyCard = document.getElementById("buyBtnCard");
+      buyTop.href = CHECKOUT_URL;
+      buyTop.target = "_blank";
+      buyTop.rel = "noopener";
+      buyCard.href = CHECKOUT_URL;
+      buyCard.target = "_blank";
+      buyCard.rel = "noopener";
     }
 
     function applyLang() {
