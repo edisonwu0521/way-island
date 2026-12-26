@@ -621,4 +621,123 @@ final class HarnessAdapterTests: XCTestCase {
         let afterResetFallback = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now + 150)
         XCTAssertEqual(afterResetFallback.0 ?? -1, 100.0, accuracy: 0.1)
     }
+
+    func testCodexQuotaTracksResumedSessionOutsideNewestThreeDayDirs() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let isoOld = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 3600)))
+        let isoNew1 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 30)))
+        let isoNew2 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 5)))
+
+        let d01 = dir.appendingPathComponent("2026/12/01")
+        for day in ["01", "24", "25", "26"] {
+            try FileManager.default.createDirectory(at: dir.appendingPathComponent("2026/12/\(day)"), withIntermediateDirectories: true)
+        }
+        for (idx, day) in ["24", "25", "26"].enumerated() {
+            let f = dir.appendingPathComponent("2026/12/\(day)/rollout-new-\(day).jsonl")
+            let line = #"{"timestamp":"\#(isoOld)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":25.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+            try line.write(to: f, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 3600 + idx))], ofItemAtPath: f.path)
+        }
+
+        let resumed = d01.appendingPathComponent("rollout-resumed.jsonl")
+        let line1 = #"{"timestamp":"\#(isoNew1)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":25.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+        try line1.write(to: resumed, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 30))], ofItemAtPath: resumed.path)
+
+        var state = CodexQuotaScanner.ScanState()
+        let first = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(first.0 ?? -1, 75.0, accuracy: 0.1)
+
+        // Append newer usage to the resumed session in 2026/12/01 -> must invalidate cache and update to 20.0%
+        let line2 = #"{"timestamp":"\#(isoNew2)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":80.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+        try (line1 + line2).write(to: resumed, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 5))], ofItemAtPath: resumed.path)
+
+        let second = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(second.0 ?? -1, 20.0, accuracy: 0.1)
+    }
+
+    func testCodexQuotaPrefersCodexIn1MBWindowOverNonCodexIn128KB() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let isoCodex = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 100)))
+        let isoOther = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 10)))
+
+        let rollout = dir.appendingPathComponent("rollout-mixed.jsonl")
+        let codexLine = #"{"timestamp":"\#(isoCodex)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":25.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"#
+        let padding = String(repeating: #"{"type":"response_item","payload":{"text":"padding_0123456789abcdef_0123456789abcdef"}}"# + "\n", count: 2_300)
+        let otherLine = #"{"timestamp":"\#(isoOther)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"other","primary":{"used_percent":60.0,"window_minutes":10080,"resets_at":\#(now + 86400)}}}}"#
+        try (codexLine + "\n" + padding + otherLine + "\n").write(to: rollout, atomically: true, encoding: .utf8)
+        XCTAssertGreaterThan(padding.utf8.count, 160_000)
+
+        var state = CodexQuotaScanner.ScanState()
+        let res = CodexQuotaScanner.scanSessionsDir(dir, state: &state, nowEpoch: now)
+        XCTAssertEqual(res.0 ?? -1, 75.0, accuracy: 0.1)
+        XCTAssertEqual(res.2, "pro")
+
+        // Cross-file check: newer non-codex file must not beat older codex file
+        let xdir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: xdir) }
+        let fileOther = xdir.appendingPathComponent("rollout-other.jsonl")
+        let fileCodex = xdir.appendingPathComponent("rollout-codex.jsonl")
+        try (otherLine + "\n").write(to: fileOther, atomically: true, encoding: .utf8)
+        try (codexLine + "\n").write(to: fileCodex, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 5))], ofItemAtPath: fileOther.path)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 100))], ofItemAtPath: fileCodex.path)
+
+        var xstate = CodexQuotaScanner.ScanState()
+        let xres = CodexQuotaScanner.scanSessionsDir(xdir, state: &xstate, nowEpoch: now)
+        XCTAssertEqual(xres.0 ?? -1, 75.0, accuracy: 0.1)
+    }
+
+    func testCodexAdapterLongRunningTaskBeyond96KBStaysRunning() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let isoStart = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 60)))
+        let isoStream = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 5)))
+        let dbURL = dir.appendingPathComponent("state_5.sqlite")
+        let rolloutURL = dir.appendingPathComponent("rollout-long.jsonl")
+
+        let startLine = #"{"timestamp":"\#(isoStart)","type":"event_msg","payload":{"type":"task_started"}}"# + "\n"
+        let filler = String(repeating: #"{"timestamp":"\#(isoStream)","type":"response_item","payload":{"type":"output","text":"streaming_log_line_0123456789"}}"# + "\n", count: 1_200)
+        XCTAssertGreaterThan(filler.utf8.count, 110_000)
+        try (startLine + filler).write(to: rolloutURL, atomically: true, encoding: .utf8)
+
+        let sql = """
+        CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+        INSERT INTO projects VALUES ('p1', 'demo-long');
+        CREATE TABLE threads (
+            id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, updated_at INTEGER NOT NULL,
+            source TEXT NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL, preview TEXT NOT NULL,
+            model TEXT, agent_nickname TEXT, is_pinned INTEGER DEFAULT 0, project_id TEXT,
+            tokens_used INTEGER DEFAULT 0, archived INTEGER DEFAULT 0
+        );
+        CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT PRIMARY KEY, status TEXT);
+        INSERT INTO threads VALUES ('t-long', '\(rolloutURL.path)', \(now), 'vscode', '/tmp/demo-long', 'Long stream', 'Streaming', 'codex-model', '', 0, 'p1', 0, 0);
+        """
+        try execSQL(dbURL.path, sql)
+
+        let adapter = CodexAdapter(codexDir: dir)
+        let runningRes = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        XCTAssertEqual(runningRes.projects.count, 1)
+        XCTAssertTrue(runningRes.projects[0].conversations[0].isRunning)
+
+        // Append task_complete -> must flip isRunning=false and isUnread=true
+        let doneLine = #"{"timestamp":"\#(isoStream)","type":"event_msg","payload":{"type":"task_complete"}}"# + "\n"
+        let fh = try FileHandle(forWritingTo: rolloutURL)
+        try fh.seekToEnd()
+        try fh.write(contentsOf: Data(doneLine.utf8))
+        try fh.close()
+
+        let doneRes = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        XCTAssertFalse(doneRes.projects[0].conversations[0].isRunning)
+        XCTAssertTrue(doneRes.projects[0].conversations[0].isUnread)
+    }
 }

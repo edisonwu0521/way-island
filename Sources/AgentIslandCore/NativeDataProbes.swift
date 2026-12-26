@@ -146,6 +146,7 @@ public enum CodexQuotaScanner {
     public struct ScanState: Sendable {
         public var topFilesSig: [FileSignature] = []
         public var lastEventEpoch: Int = 0
+        public var lastIsCodex: Bool = false
         public var cachedResult: (remainingPct: Double?, resetEpoch: Int?, plan: String?) = (nil, nil, nil)
 
         public init() {}
@@ -221,6 +222,7 @@ public enum CodexQuotaScanner {
     ) -> RateLimitSample? {
         let windows: [Int64] = fileSize > 131_072 ? [131_072, 1_048_576] : [131_072]
         let fallbackEpoch = Int(fileMtime.timeIntervalSince1970)
+        var fallbackHit: RateLimitSample?
         for windowBytes in windows {
             guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
             var skipFirstLine = false
@@ -237,7 +239,6 @@ public enum CodexQuotaScanner {
                 lines.removeFirst()
             }
 
-            var fallbackHit: RateLimitSample?
             for subline in lines.reversed() {
                 guard let hit = parseRateLimitsDetail(
                     fromJSONLine: String(subline),
@@ -251,22 +252,24 @@ public enum CodexQuotaScanner {
                     fallbackHit = hit
                 }
             }
-            if let fallbackHit {
-                return fallbackHit
-            }
         }
-        return nil
+        return fallbackHit
     }
 
-    public static func scanSessionsDir(_ sessionsDir: URL, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> (Double?, Int?, String?) {
+    public static func scanSessionsDir(
+        _ sessionsDir: URL,
+        nowEpoch: Int = Int(Date().timeIntervalSince1970),
+        extraRolloutPaths: [String] = []
+    ) -> (Double?, Int?, String?) {
         var state = ScanState()
-        return scanSessionsDir(sessionsDir, state: &state, nowEpoch: nowEpoch)
+        return scanSessionsDir(sessionsDir, state: &state, nowEpoch: nowEpoch, extraRolloutPaths: extraRolloutPaths)
     }
 
     public static func scanSessionsDir(
         _ sessionsDir: URL,
         state: inout ScanState,
-        nowEpoch: Int = Int(Date().timeIntervalSince1970)
+        nowEpoch: Int = Int(Date().timeIntervalSince1970),
+        extraRolloutPaths: [String] = []
     ) -> (Double?, Int?, String?) {
         let fm = FileManager.default
         var isDir: ObjCBool = false
@@ -275,6 +278,20 @@ public enum CodexQuotaScanner {
         }
 
         var files: [(url: URL, mtime: Date, size: Int64)] = []
+        var seenPaths = Set<String>()
+        func appendIfRollout(_ url: URL, requireRolloutName: Bool = true) {
+            let name = url.lastPathComponent
+            if requireRolloutName && !(name.hasPrefix("rollout-") && name.hasSuffix(".jsonl")) {
+                return
+            }
+            let stdPath = url.standardizedFileURL.path
+            guard !seenPaths.contains(stdPath) else { return }
+            if let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]),
+               vals.isRegularFile == true {
+                seenPaths.insert(stdPath)
+                files.append((url, vals.contentModificationDate ?? .distantPast, Int64(vals.fileSize ?? 0)))
+            }
+        }
         func collectRollouts(in dir: URL) {
             guard let items = try? fm.contentsOfDirectory(
                 at: dir,
@@ -282,13 +299,7 @@ public enum CodexQuotaScanner {
                 options: [.skipsHiddenFiles]
             ) else { return }
             for url in items {
-                let name = url.lastPathComponent
-                if name.hasPrefix("rollout-") && name.hasSuffix(".jsonl") {
-                    if let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]),
-                       vals.isRegularFile == true {
-                        files.append((url, vals.contentModificationDate ?? .distantPast, Int64(vals.fileSize ?? 0)))
-                    }
-                }
+                appendIfRollout(url)
             }
         }
 
@@ -309,7 +320,7 @@ public enum CodexQuotaScanner {
                         && url.lastPathComponent.allSatisfy(\.isNumber)
                 }
                 .sorted { $0.lastPathComponent > $1.lastPathComponent }
-                .prefix(2)
+                .prefix(3)
             for mDir in monthDirs {
                 let dayDirs = ((try? fm.contentsOfDirectory(at: mDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? [])
                     .filter { url in
@@ -317,11 +328,14 @@ public enum CodexQuotaScanner {
                             && url.lastPathComponent.allSatisfy(\.isNumber)
                     }
                     .sorted { $0.lastPathComponent > $1.lastPathComponent }
-                    .prefix(3)
                 for dDir in dayDirs {
                     collectRollouts(in: dDir)
                 }
             }
+        }
+
+        for extra in extraRolloutPaths where !extra.isEmpty {
+            appendIfRollout(URL(fileURLWithPath: extra), requireRolloutName: false)
         }
 
         if files.isEmpty,
@@ -331,13 +345,7 @@ public enum CodexQuotaScanner {
                options: [.skipsHiddenFiles]
            ) {
             for case let url as URL in enumerator {
-                let name = url.lastPathComponent
-                if name.hasPrefix("rollout-") && name.hasSuffix(".jsonl") {
-                    if let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]),
-                       vals.isRegularFile == true {
-                        files.append((url, vals.contentModificationDate ?? .distantPast, Int64(vals.fileSize ?? 0)))
-                    }
-                }
+                appendIfRollout(url)
             }
         }
 
@@ -353,9 +361,10 @@ public enum CodexQuotaScanner {
             return state.cachedResult
         }
 
-        var best: RateLimitSample?
+        var bestCodex: RateLimitSample?
+        var bestFallback: RateLimitSample?
         for item in files.prefix(6) {
-            if let currentBest = best, Int(item.mtime.timeIntervalSince1970) < currentBest.eventEpoch {
+            if let currentBest = bestCodex, Int(item.mtime.timeIntervalSince1970) < currentBest.eventEpoch {
                 break
             }
             if let parsed = extractLatestRateLimit(
@@ -364,21 +373,40 @@ public enum CodexQuotaScanner {
                 fileMtime: item.mtime,
                 nowEpoch: nowEpoch
             ) {
-                if let currentBest = best {
-                    if parsed.eventEpoch > currentBest.eventEpoch {
-                        best = parsed
+                if parsed.limitId == "codex" {
+                    if let currentBest = bestCodex {
+                        if parsed.eventEpoch > currentBest.eventEpoch {
+                            bestCodex = parsed
+                        }
+                    } else {
+                        bestCodex = parsed
                     }
                 } else {
-                    best = parsed
+                    if let currentBest = bestFallback {
+                        if parsed.eventEpoch > currentBest.eventEpoch {
+                            bestFallback = parsed
+                        }
+                    } else {
+                        bestFallback = parsed
+                    }
                 }
             }
         }
 
+        let best = bestCodex ?? bestFallback
         state.topFilesSig = topSig
-        if let best, best.eventEpoch >= state.lastEventEpoch || state.cachedResult.remainingPct == nil {
-            state.lastEventEpoch = best.eventEpoch
-            state.cachedResult = (best.remainingPct, best.resetEpoch, best.plan)
-            return state.cachedResult
+        if let best {
+            let bestIsCodex = (best.limitId == "codex")
+            let shouldUpdate =
+                state.cachedResult.remainingPct == nil
+                || (bestIsCodex && (!state.lastIsCodex || best.eventEpoch >= state.lastEventEpoch))
+                || (!state.lastIsCodex && best.eventEpoch >= state.lastEventEpoch)
+            if shouldUpdate {
+                state.lastEventEpoch = best.eventEpoch
+                state.lastIsCodex = bestIsCodex
+                state.cachedResult = (best.remainingPct, best.resetEpoch, best.plan)
+                return state.cachedResult
+            }
         }
 
         if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {

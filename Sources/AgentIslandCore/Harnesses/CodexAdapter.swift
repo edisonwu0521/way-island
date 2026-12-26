@@ -52,6 +52,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         let mtimeNs: Int64
         let size: Int64
         let lastEventType: String
+        let hasActivityEvents: Bool
         let usedTokens: Int
         let limitTokens: Int
         let lastActivity: String
@@ -60,6 +61,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     private var rolloutCache: [String: RolloutTailInfo] = [:]
+    private var recentRolloutPaths: [String] = []
     private var quotaCache: (at: TimeInterval, slot: HarnessQuotaSlot)?
     private var quotaScanState = CodexQuotaScanner.ScanState()
 
@@ -114,9 +116,15 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             return cachedSlot
         }
         var scanState = quotaScanState
+        let extraRollouts = recentRolloutPaths
         lock.unlock()
 
-        let (rem, rst, plan) = CodexQuotaScanner.scanSessionsDir(sessionsDir, state: &scanState, nowEpoch: nowEpoch)
+        let (rem, rst, plan) = CodexQuotaScanner.scanSessionsDir(
+            sessionsDir,
+            state: &scanState,
+            nowEpoch: nowEpoch,
+            extraRolloutPaths: extraRollouts
+        )
         let slot = HarnessQuotaSlot(
             harness: .codex,
             remainingPct: rem,
@@ -128,8 +136,13 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         )
         lock.lock()
         quotaScanState.topFilesSig = scanState.topFilesSig
-        if scanState.lastEventEpoch >= quotaScanState.lastEventEpoch || quotaScanState.cachedResult.remainingPct == nil {
+        let shouldCommit =
+            quotaScanState.cachedResult.remainingPct == nil
+            || (scanState.lastIsCodex && (!quotaScanState.lastIsCodex || scanState.lastEventEpoch >= quotaScanState.lastEventEpoch))
+            || (!quotaScanState.lastIsCodex && scanState.lastEventEpoch >= quotaScanState.lastEventEpoch)
+        if shouldCommit {
             quotaScanState.lastEventEpoch = scanState.lastEventEpoch
+            quotaScanState.lastIsCodex = scanState.lastIsCodex
             quotaScanState.cachedResult = scanState.cachedResult
         }
         quotaCache = (nowMono, slot)
@@ -268,7 +281,15 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
                 let tail = inspectRolloutTail(path: r.rolloutPath)
                 let effectiveUpdated = max(r.updatedAt, tail?.lastUpdatedEpoch ?? 0)
                 let mtimeFresh = (nowEpoch - effectiveUpdated) < 120
-                let isRunning = (tail?.lastEventType == "task_started") && mtimeFresh
+                let isRunning: Bool
+                if tail?.lastEventType == "task_complete" {
+                    isRunning = false
+                } else if tail?.lastEventType == "task_started" {
+                    isRunning = mtimeFresh
+                } else {
+                    // Long-running turn may stream >512 KB after task_started without completing yet.
+                    isRunning = (tail?.hasActivityEvents == true) && (nowEpoch - effectiveUpdated) < 45
+                }
                 let isUnread = !isRunning && (tail?.lastEventType == "task_complete") && (nowEpoch - effectiveUpdated) < 86400
                 let bgTasks = goalsByThread[r.id] ?? []
                 let hasBg = !bgTasks.isEmpty
@@ -414,7 +435,13 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
 
+        let newestRollouts = topLevel
+            .sorted { $0.updatedAt > $1.updatedAt }
+            .compactMap { $0.rolloutPath.isEmpty ? nil : $0.rolloutPath }
+            .prefix(8)
+
         lock.lock()
+        recentRolloutPaths = Array(newestRollouts)
         if !usedRolloutPaths.isEmpty {
             rolloutCache = rolloutCache.filter { usedRolloutPaths.contains($0.key) }
         }
@@ -480,55 +507,65 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         }
         lock.unlock()
 
-        let lines = TailFileReader.readTailLines(at: url, maxBytes: 96 * 1024)
+        let windows: [Int] = stamp.size > 96 * 1024 ? [96 * 1024, 512 * 1024] : [96 * 1024]
         var lastEvent = ""
+        var hasActivityEvents = false
         var usedTokens = 0
         var limitTokens = 258_000
         var lastActivity = ""
         var model: String?
         var lastEpoch = Int(stamp.mtimeNs / 1_000_000_000)
 
-        for line in lines.reversed() {
-            guard let data = line.data(using: .utf8),
-                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                continue
-            }
-            if let ts = obj["timestamp"] as? String {
-                let ep = NativeProbeHelpers.parseIsoEpoch(ts)
-                if ep > lastEpoch { lastEpoch = ep }
-            }
-            let type = obj["type"] as? String ?? ""
-            let payload = obj["payload"] as? [String: Any] ?? [:]
-            let pType = payload["type"] as? String ?? ""
+        for windowBytes in windows {
+            let lines = TailFileReader.readTailLines(at: url, maxBytes: windowBytes)
+            for line in lines.reversed() {
+                guard let data = line.data(using: .utf8),
+                      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    continue
+                }
+                if let ts = obj["timestamp"] as? String {
+                    let ep = NativeProbeHelpers.parseIsoEpoch(ts)
+                    if ep > lastEpoch { lastEpoch = ep }
+                }
+                let type = obj["type"] as? String ?? ""
+                if type == "event_msg" || type == "response_item" || type == "turn_context" {
+                    hasActivityEvents = true
+                }
+                let payload = obj["payload"] as? [String: Any] ?? [:]
+                let pType = payload["type"] as? String ?? ""
 
-            if lastEvent.isEmpty && type == "event_msg" && (pType == "task_started" || pType == "task_complete") {
-                lastEvent = pType
-            }
-            if usedTokens == 0 && pType == "token_count", let info = payload["info"] as? [String: Any] {
-                if let win = (info["model_context_window"] as? NSNumber)?.intValue, win > 0 {
-                    limitTokens = win
+                if lastEvent.isEmpty && type == "event_msg" && (pType == "task_started" || pType == "task_complete") {
+                    lastEvent = pType
                 }
-                if let lastUsage = info["last_token_usage"] as? [String: Any] {
-                    let inp = (lastUsage["input_tokens"] as? NSNumber)?.intValue ?? 0
-                    let out = (lastUsage["output_tokens"] as? NSNumber)?.intValue ?? 0
-                    let total = (lastUsage["total_tokens"] as? NSNumber)?.intValue ?? (inp + out)
-                    usedTokens = max(usedTokens, total)
+                if usedTokens == 0 && pType == "token_count", let info = payload["info"] as? [String: Any] {
+                    if let win = (info["model_context_window"] as? NSNumber)?.intValue, win > 0 {
+                        limitTokens = win
+                    }
+                    if let lastUsage = info["last_token_usage"] as? [String: Any] {
+                        let inp = (lastUsage["input_tokens"] as? NSNumber)?.intValue ?? 0
+                        let out = (lastUsage["output_tokens"] as? NSNumber)?.intValue ?? 0
+                        let total = (lastUsage["total_tokens"] as? NSNumber)?.intValue ?? (inp + out)
+                        usedTokens = max(usedTokens, total)
+                    }
                 }
-            }
-            if model == nil && type == "turn_context", let m = payload["model"] as? String, !m.isEmpty {
-                model = m
-            }
-            if lastActivity.isEmpty && type == "response_item" && pType == "message" {
-                if let content = payload["content"] as? [[String: Any]] {
-                    for part in content {
-                        if let t = part["text"] as? String, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            lastActivity = HarnessTextHelpers.compactTitle(t, fallback: "", maxLen: 120)
-                            break
+                if model == nil && type == "turn_context", let m = payload["model"] as? String, !m.isEmpty {
+                    model = m
+                }
+                if lastActivity.isEmpty && type == "response_item" && pType == "message" {
+                    if let content = payload["content"] as? [[String: Any]] {
+                        for part in content {
+                            if let t = part["text"] as? String, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                lastActivity = HarnessTextHelpers.compactTitle(t, fallback: "", maxLen: 120)
+                                break
+                            }
                         }
                     }
                 }
+                if !lastEvent.isEmpty && usedTokens > 0 && !lastActivity.isEmpty && model != nil {
+                    break
+                }
             }
-            if !lastEvent.isEmpty && usedTokens > 0 && !lastActivity.isEmpty && model != nil {
+            if !lastEvent.isEmpty {
                 break
             }
         }
@@ -537,6 +574,7 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             mtimeNs: stamp.mtimeNs,
             size: stamp.size,
             lastEventType: lastEvent,
+            hasActivityEvents: hasActivityEvents,
             usedTokens: usedTokens,
             limitTokens: limitTokens,
             lastActivity: lastActivity,
