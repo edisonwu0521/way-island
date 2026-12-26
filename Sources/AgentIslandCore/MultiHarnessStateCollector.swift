@@ -149,7 +149,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
         }
     }
 
-    public func forceRefresh() {
+    public func forceRefresh(refreshQuotas: Bool = true) {
         if isDemoMode {
             workQueue.async { [weak self] in
                 guard let self else { return }
@@ -160,7 +160,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             return
         }
         quotaQueue.async { [weak self] in
-            self?.refreshQuotasSync(force: true)
+            self?.refreshQuotasSync(force: refreshQuotas)
         }
         workQueue.async { [weak self] in
             guard let self else { return }

@@ -20,6 +20,8 @@ for arg in "$@"; do
       echo "  BUNDLE_ID      Host bundle identifier (default: io.github.agent-island.AgentIsland)"
       echo "  SIGN_IDENTITY  Code signing identity (default: '-' ad-hoc signing)"
       echo "  DISPLAY_NAME   Display name in Info.plist (default: Agent Island)"
+      echo "  VERSION        CFBundleShortVersionString (default: 1.0.0)"
+      echo "  BUILD_NUMBER   CFBundleVersion (default: 1)"
       echo "  URL_SCHEME     Custom URL scheme (default: agentisland)"
       echo "  MIN_MACOS      Minimum macOS target/version (auto-detected if unset)"
       echo "  SKIP_WIDGET    Set to 1 to skip building WidgetKit Live Activity extension"
@@ -40,6 +42,8 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="AgentIsland"
 WIDGET_NAME="AgentIslandWidget"
 DISPLAY_NAME="${DISPLAY_NAME:-Agent Island}"
+VERSION="${VERSION:-1.0.0}"
+BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="${BUNDLE_ID:-io.github.agent-island.AgentIsland}"
 WIDGET_BUNDLE_ID="${BUNDLE_ID}.Widget"
 URL_SCHEME="${URL_SCHEME:-agentisland}"
@@ -145,13 +149,13 @@ if [[ "$BUILD_WIDGET" == "true" ]]; then
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${VERSION}</string>
     <key>CFBundleSupportedPlatforms</key>
     <array>
         <string>MacOSX</string>
     </array>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${BUILD_NUMBER}</string>
     <key>LSMinimumSystemVersion</key>
     <string>${WIDGET_MIN_MACOS}</string>
     <key>NSSupportsLiveActivities</key>
@@ -192,9 +196,9 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${BUILD_NUMBER}</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

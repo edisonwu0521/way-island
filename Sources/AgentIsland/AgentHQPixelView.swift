@@ -372,7 +372,7 @@ struct AgentHQPixelView: View {
                                     conversationId: conv.id
                                 )
                             },
-                            onRefreshDesktop: { store.forceRefresh() }
+                            onRefreshDesktop: { store.forceRefresh(refreshQuotas: false) }
                         )
                     } else {
                         SecretarySidebarView(

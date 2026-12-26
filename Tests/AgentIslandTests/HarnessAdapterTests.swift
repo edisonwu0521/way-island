@@ -826,4 +826,71 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertFalse(UpdateChecker.isNewerVersion("v0.9.9", than: "1.0.0"))
         XCTAssertFalse(UpdateChecker.isNewerVersion("v1.0.0-beta.1", than: "1.0.0"))
     }
+
+    func testSQLiteReadOnlyDoesNotCreateWalOrShmFilesInClosedWalDirectory() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let dbURL = dir.appendingPathComponent("closed_wal.sqlite")
+        try execSQL(dbURL.path, """
+            PRAGMA journal_mode=WAL;
+            CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);
+            INSERT INTO notes VALUES (1, 'checkpointed');
+            PRAGMA wal_checkpoint(TRUNCATE);
+            """)
+
+        let fm = FileManager.default
+        try? fm.removeItem(atPath: dbURL.path + "-shm")
+        try? fm.removeItem(atPath: dbURL.path + "-wal")
+        XCTAssertFalse(fm.fileExists(atPath: dbURL.path + "-shm"))
+        XCTAssertFalse(fm.fileExists(atPath: dbURL.path + "-wal"))
+
+        guard let db = SQLiteReadOnly.open(path: dbURL.path) else {
+            return XCTFail("Expected SQLiteReadOnly.open to succeed on cleanly closed WAL DB")
+        }
+        defer { sqlite3_close(db) }
+
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        XCTAssertEqual(sqlite3_prepare_v2(db, "SELECT body FROM notes WHERE id = 1", -1, &stmt, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_step(stmt), SQLITE_ROW)
+        XCTAssertEqual(SQLiteReadOnly.columnText(stmt, 0), "checkpointed")
+        XCTAssertFalse(fm.fileExists(atPath: dbURL.path + "-shm"))
+        XCTAssertFalse(fm.fileExists(atPath: dbURL.path + "-wal"))
+    }
+
+    func testSQLiteReadOnlyReadsUnrecoveredWalWithoutWritingSourceDirectory() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let dbURL = dir.appendingPathComponent("live_wal.sqlite")
+        var writer: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(dbURL.path, &writer), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(writer, "PRAGMA journal_mode=WAL; CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO notes VALUES (1, 'in-wal');", nil, nil, nil), SQLITE_OK)
+
+        // Simulate an uncheckpointed WAL left behind without a -shm file by copying DB + WAL to a separate folder.
+        let srcDir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: srcDir) }
+        let copiedDB = srcDir.appendingPathComponent("state.sqlite")
+        let fm = FileManager.default
+        try fm.copyItem(at: dbURL, to: copiedDB)
+        if fm.fileExists(atPath: dbURL.path + "-wal") {
+            try fm.copyItem(atPath: dbURL.path + "-wal", toPath: copiedDB.path + "-wal")
+        }
+        sqlite3_close(writer)
+
+        XCTAssertFalse(fm.fileExists(atPath: copiedDB.path + "-shm"))
+
+        guard let db = SQLiteReadOnly.open(path: copiedDB.path) else {
+            return XCTFail("Expected SQLiteReadOnly.open to succeed on staged WAL copy")
+        }
+        defer { sqlite3_close(db) }
+
+        var stmt: OpaquePointer?
+        defer { sqlite3_finalize(stmt) }
+        XCTAssertEqual(sqlite3_prepare_v2(db, "SELECT body FROM notes WHERE id = 1", -1, &stmt, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_step(stmt), SQLITE_ROW)
+        XCTAssertEqual(SQLiteReadOnly.columnText(stmt, 0), "in-wal")
+        XCTAssertFalse(fm.fileExists(atPath: copiedDB.path + "-shm"))
+    }
 }

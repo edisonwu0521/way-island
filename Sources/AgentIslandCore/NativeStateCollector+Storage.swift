@@ -179,17 +179,7 @@ extension NativeStateCollector {
     // MARK: - SQLite3 Direct Readers
 
     func openReadOnlySQLite(at url: URL, busyTimeoutMs: Int = 1500) -> OpaquePointer? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let uri = url.absoluteString + "?mode=ro"
-        var db: OpaquePointer?
-        let rc = sqlite3_open_v2(uri, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX, nil)
-        guard rc == SQLITE_OK, let db else {
-            if db != nil { sqlite3_close(db) }
-            return nil
-        }
-        sqlite3_busy_timeout(db, Int32(busyTimeoutMs))
-        sqlite3_exec(db, "PRAGMA query_only = ON;", nil, nil, nil)
-        return db
+        SQLiteReadOnly.open(path: url.path, busyTimeoutMs: Int32(busyTimeoutMs))
     }
 
     func columnString(_ stmt: OpaquePointer?, _ idx: Int32) -> String {

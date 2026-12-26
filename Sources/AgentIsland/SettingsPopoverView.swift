@@ -3,14 +3,21 @@ import SwiftUI
 
 struct SettingsPopoverView: View {
     @ObservedObject var store: StateStore
+    @ObservedObject private var flashLite: FlashLiteSecretaryService
     @State private var buildingName: String = AppConfig.shared.buildingName
+
+    init(store: StateStore) {
+        self.store = store
+        self.flashLite = store.flashLite
+    }
     @State private var selectedLang: AppLanguage = AppConfig.shared.language
     @State private var scanCodeBuddy: Bool = AppConfig.shared.scanCodeBuddyCLI
-    @State private var aiEnabled: Bool = AppConfig.shared.aiSecretaryEnabled
+    @State private var agyQuotaPolling: Bool = AppConfig.shared.antigravityQuotaPollingEnabled
     @State private var aiProvider: AIProviderPreset = AppConfig.shared.aiProvider
     @State private var aiModelId: String = AppConfig.shared.aiModelId
     @State private var aiBaseURL: String = AppConfig.shared.aiBaseURL
     @State private var isTestingAI: Bool = false
+    @State private var aiTestGeneration: Int = 0
     @State private var aiTestStatus: String = ""
     @State private var aiTestFailed: Bool = false
     @State private var gpuEnabled: Bool = AppConfig.shared.remoteGPU?.enabled ?? false
@@ -57,7 +64,7 @@ struct SettingsPopoverView: View {
                         L10n.cliOverride = nil
                         AppConfig.shared.language = v
                         store.objectWillChange.send()
-                        store.forceRefresh()
+                        store.forceRefresh(refreshQuotas: false)
                     }
                 }
 
@@ -103,7 +110,7 @@ struct SettingsPopoverView: View {
                                 set: { newMode in
                                     AppConfig.shared.setMode(newMode, for: item.kind)
                                     store.refreshDetectionStatus()
-                                    store.forceRefresh()
+                                    store.forceRefresh(refreshQuotas: false)
                                 }
                             )) {
                                 ForEach(HarnessActivationMode.allCases, id: \.self) { m in
@@ -121,7 +128,16 @@ struct SettingsPopoverView: View {
                         .onChange(of: scanCodeBuddy) { _, v in
                             AppConfig.shared.scanCodeBuddyCLI = v
                             store.refreshDetectionStatus()
-                            store.forceRefresh()
+                            store.forceRefresh(refreshQuotas: false)
+                        }
+
+                    Toggle(L10n.t("Antigravity 自动查询剩余额度（调用 agy usage）", "Antigravity auto-check quota (calls agy usage)"), isOn: $agyQuotaPolling)
+                        .font(.system(size: 11))
+                        .onChange(of: agyQuotaPolling) { _, v in
+                            AppConfig.shared.antigravityQuotaPollingEnabled = v
+                            if v {
+                                store.forceRefresh()
+                            }
                         }
                 }
 
@@ -129,18 +145,14 @@ struct SettingsPopoverView: View {
 
                 // Optional AI Secretary enhancement (off by default)
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle(L10n.t("可选 AI 秘书增强（默认纯本地）", "Optional AI Secretary (Local by default)"), isOn: $aiEnabled)
+                    Toggle(L10n.t("可选 AI 秘书增强（默认纯本地）", "Optional AI Secretary (Local by default)"), isOn: $flashLite.isEnabled)
                         .font(.system(size: 11, weight: .semibold))
-                        .onChange(of: aiEnabled) { _, v in
-                            AppConfig.shared.aiSecretaryEnabled = v
-                            store.flashLite.isEnabled = v
-                        }
                     Text(L10n.t("开启后将把脱敏后的会话摘要发往所选接口（支持 Gemini / OpenAI / Claude / DeepSeek / OpenRouter / 本地 Ollama，隐私项目默认隔离）", "When enabled, sends redacted summaries to your chosen provider (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, or local Ollama; private projects excluded)."))
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if aiEnabled {
+                    if flashLite.isEnabled {
                         HStack(spacing: 6) {
                             Text(L10n.t("接口", "Provider"))
                                 .font(.system(size: 10.5, weight: .medium))
@@ -154,6 +166,8 @@ struct SettingsPopoverView: View {
                             .labelsHidden()
                             .controlSize(.small)
                             .onChange(of: aiProvider) { _, newProvider in
+                                aiTestGeneration += 1
+                                isTestingAI = false
                                 AppConfig.shared.aiProvider = newProvider
                                 AppConfig.shared.aiModelId = newProvider.defaultModelId
                                 AppConfig.shared.aiBaseURL = ""
@@ -198,11 +212,13 @@ struct SettingsPopoverView: View {
                                 saveAIConfig(saveKeyIfPresent: true)
                             }
                             .controlSize(.small)
-                            if store.flashLite.hasStoredKey(for: aiProvider) {
+                            if store.flashLite.hasKeychainKey(for: aiProvider) {
                                 Button(L10n.t("清除", "Clear")) {
                                     store.flashLite.clearCustomApiKey(for: aiProvider)
+                                    aiTestGeneration += 1
+                                    isTestingAI = false
                                     aiTestStatus = ""
-                                    flashHint(L10n.t("已清除该接口 Key", "Key removed"))
+                                    flashHint(L10n.t("已从钥匙串清除该接口 Key", "Keychain key removed"))
                                 }
                                 .controlSize(.small)
                             }
@@ -293,13 +309,17 @@ struct SettingsPopoverView: View {
         if !validEndpoint {
             return L10n.t("状态：Base URL 无效（仅限 HTTPS 或本机/局域网 HTTP）", "Status: Invalid URL (HTTPS or local HTTP only)")
         }
-        if store.flashLite.hasStoredKey(for: aiProvider) {
-            return L10n.t("状态：已检测到 \(aiProvider.displayName) Key", "Status: \(aiProvider.displayName) key ready")
+        switch store.flashLite.keySource(for: aiProvider) {
+        case .keychain:
+            return L10n.t("状态：已存钥匙串 Key（\(aiProvider.displayName)）", "Status: Keychain key ready (\(aiProvider.displayName))")
+        case let .environment(envName):
+            return L10n.t("状态：使用环境变量 \(envName)", "Status: Using env var \(envName)")
+        case .none:
+            if !AISecretaryProtocol.requiresApiKey(for: aiProvider, baseURL: effectiveURL) {
+                return L10n.t("状态：本地接口就绪（免 Key）", "Status: Local endpoint ready (no key needed)")
+            }
+            return L10n.t("状态：未配置 Key（自动回退纯本地简报）", "Status: No key (local rules active)")
         }
-        if !AISecretaryProtocol.requiresApiKey(for: aiProvider, baseURL: effectiveURL) {
-            return L10n.t("状态：本地接口就绪（免 Key）", "Status: Local endpoint ready (no key needed)")
-        }
-        return L10n.t("状态：未配置 Key（自动回退纯本地简报）", "Status: No key (local rules active)")
     }
 
     private func saveAIConfig(saveKeyIfPresent: Bool) {
@@ -335,12 +355,15 @@ struct SettingsPopoverView: View {
     private func runAIConnectionTest() {
         saveAIConfig(saveKeyIfPresent: true)
         if !aiTestStatus.isEmpty && aiTestFailed { return }
+        aiTestGeneration += 1
+        let gen = aiTestGeneration
         isTestingAI = true
         aiTestFailed = false
         aiTestStatus = L10n.t("正在测试连接…", "Testing connection…")
         Task {
             let result = await store.flashLite.testConnection()
             await MainActor.run {
+                guard aiTestGeneration == gen else { return }
                 isTestingAI = false
                 switch result {
                 case let .success(msg):
@@ -367,7 +390,7 @@ struct SettingsPopoverView: View {
             pollIntervalSec: 15.0
         )
         AppConfig.shared.remoteGPU = cfg.enabled ? cfg : nil
-        store.forceRefresh()
+        store.forceRefresh(refreshQuotas: false)
     }
 
     private func flashHint(_ msg: String) {

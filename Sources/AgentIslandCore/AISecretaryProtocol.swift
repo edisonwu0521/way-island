@@ -54,7 +54,7 @@ public enum AIProviderPreset: String, Codable, CaseIterable, Identifiable, Senda
         case .gemini: return "gemini-2.5-flash-lite"
         case .openai: return "gpt-4o-mini"
         case .anthropic: return "claude-haiku-4-5"
-        case .deepseek: return "deepseek-chat"
+        case .deepseek: return "deepseek-flash"
         case .openrouter: return "google/gemini-2.5-flash-lite"
         case .ollama: return "qwen2.5:7b"
         case .customOpenAI: return "gpt-4o-mini"
@@ -293,8 +293,8 @@ public enum AISecretaryProtocol {
                 "temperature": temperature,
                 "maxOutputTokens": maxOutputTokens
             ]
-            let lowerModel = effectiveModel.lowercased()
-            if lowerModel.hasPrefix("gemini-2.5") || lowerModel.hasPrefix("gemini-3") {
+            let resolvedModel = effectiveGeminiModelSlug(endpoint: endpoint, fallbackModel: effectiveModel)
+            if supportsMinimalThinkingLevel(resolvedModel) {
                 genConfig["thinkingConfig"] = ["thinkingLevel": "minimal"]
             }
             if jsonMode {
@@ -455,6 +455,36 @@ public enum AISecretaryProtocol {
             return String(msg.prefix(120))
         }
         return nil
+    }
+
+    private static func effectiveGeminiModelSlug(endpoint: URL, fallbackModel: String) -> String {
+        let path = endpoint.path
+        if let modelsRange = path.range(of: "/models/", options: .backwards) {
+            let afterModels = path[modelsRange.upperBound...]
+            let slug = afterModels.split(separator: ":", maxSplits: 1).first.map(String.init) ?? ""
+            let decoded = slug.removingPercentEncoding ?? slug
+            if !decoded.isEmpty {
+                return decoded
+            }
+        }
+        var fallback = fallbackModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        if fallback.hasPrefix("models/") {
+            fallback = String(fallback.dropFirst("models/".count))
+        }
+        return fallback
+    }
+
+    private static let minimalThinkingAllowlist: Set<String> = [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3-flash-preview",
+        "gemini-3-flash"
+    ]
+
+    private static func supportsMinimalThinkingLevel(_ model: String) -> Bool {
+        let lower = model.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return minimalThinkingAllowlist.contains(lower)
     }
 
     private static func stripThinkBlocks(_ raw: String) -> String {

@@ -420,15 +420,7 @@ final class NativeTelemetryInspector: @unchecked Sendable {
     // MARK: - SQLite Reader
 
     private func openReadOnlyDB(at url: URL) -> OpaquePointer? {
-        var db: OpaquePointer?
-        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX
-        guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK, let handle = db else {
-            if let db { sqlite3_close(db) }
-            return nil
-        }
-        sqlite3_busy_timeout(handle, 1500)
-        sqlite3_exec(handle, "PRAGMA query_only = ON;", nil, nil, nil)
-        return handle
+        SQLiteReadOnly.open(path: url.path, busyTimeoutMs: 1500)
     }
 
     private func columnData(_ stmt: OpaquePointer?, _ idx: Int32) -> Data? {

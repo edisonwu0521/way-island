@@ -177,22 +177,91 @@ public enum TailFileReader {
 }
 
 public enum SQLiteReadOnly {
-    public static func open(path: String) -> OpaquePointer? {
-        var db: OpaquePointer?
-        let uriPath = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
-        let uri = "file:\(uriPath)?mode=ro&immutable=0"
-        var rc = sqlite3_open_v2(uri, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil)
-        if rc != SQLITE_OK {
-            if let db { sqlite3_close(db) }
-            db = nil
-            rc = sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY, nil)
+    private static let strictURIPathAllowed: CharacterSet = {
+        var set = CharacterSet.urlPathAllowed
+        set.remove(charactersIn: "?#;")
+        return set
+    }()
+
+    public static func open(path: String, busyTimeoutMs: Int32 = 250) -> OpaquePointer? {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: path) else { return nil }
+
+        let isWAL = isWALModeDatabase(atPath: path)
+        let hasShm = fm.fileExists(atPath: path + "-shm")
+        let hasWal = fm.fileExists(atPath: path + "-wal")
+
+        let targetPath: String
+        let immutableFlag: String
+        if isWAL && !hasShm && !hasWal {
+            // Cleanly closed WAL DB: immutable=1 reads checkpointed data with zero sidecar creation.
+            targetPath = path
+            immutableFlag = "1"
+        } else if isWAL && !hasShm && hasWal {
+            // Unrecovered WAL without -shm: copy db + -wal into our cache dir so source dir is never written.
+            guard let staged = stageWALCopy(sourcePath: path) else { return nil }
+            targetPath = staged
+            immutableFlag = "0"
+        } else {
+            // Non-WAL DB or WAL DB with live -shm sidecar already present.
+            targetPath = path
+            immutableFlag = "0"
         }
+
+        var db: OpaquePointer?
+        let uriPath = targetPath.addingPercentEncoding(withAllowedCharacters: strictURIPathAllowed) ?? targetPath
+        let uri = "file:\(uriPath)?mode=ro&immutable=\(immutableFlag)"
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+        let rc = sqlite3_open_v2(uri, &db, flags, nil)
         guard rc == SQLITE_OK, let handle = db else {
             if let db { sqlite3_close(db) }
             return nil
         }
-        sqlite3_busy_timeout(handle, 250)
+        sqlite3_busy_timeout(handle, busyTimeoutMs)
+        sqlite3_exec(handle, "PRAGMA query_only = ON;", nil, nil, nil)
         return handle
+    }
+
+    private static func isWALModeDatabase(atPath path: String) -> Bool {
+        guard let fh = FileHandle(forReadingAtPath: path) else { return false }
+        defer { try? fh.close() }
+        guard let header = try? fh.read(upToCount: 20), header.count >= 20 else { return false }
+        let bytes = [UInt8](header)
+        return bytes[18] == 2 || bytes[19] == 2
+    }
+
+    private static func stageWALCopy(sourcePath: String) -> String? {
+        let fm = FileManager.default
+        let key = stablePathHash(sourcePath)
+        let stageDir = AppConstants.cacheDir
+            .appendingPathComponent("ro_sqlite", isDirectory: true)
+            .appendingPathComponent(key, isDirectory: true)
+        do {
+            try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
+            let dstDB = stageDir.appendingPathComponent("db.sqlite")
+            let dstWal = stageDir.appendingPathComponent("db.sqlite-wal")
+            let dstShm = stageDir.appendingPathComponent("db.sqlite-shm")
+            try? fm.removeItem(at: dstDB)
+            try? fm.removeItem(at: dstWal)
+            try? fm.removeItem(at: dstShm)
+            try fm.copyItem(atPath: sourcePath, toPath: dstDB.path)
+            let srcWal = sourcePath + "-wal"
+            if fm.fileExists(atPath: srcWal) {
+                try fm.copyItem(atPath: srcWal, toPath: dstWal.path)
+            }
+            return dstDB.path
+        } catch {
+            return nil
+        }
+    }
+
+    private static func stablePathHash(_ s: String) -> String {
+        var h: UInt64 = 14695981039346656037
+        for b in s.utf8 {
+            h ^= UInt64(b)
+            h &*= 1099511628211
+        }
+        return String(format: "%016llx", h)
     }
 
     public static func columnText(_ stmt: OpaquePointer?, _ index: Int32) -> String {

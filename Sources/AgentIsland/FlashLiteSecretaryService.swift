@@ -56,6 +56,9 @@ struct CheckInReplyEvent: Equatable {
 final class FlashLiteSecretaryService: ObservableObject {
     @Published var isEnabled: Bool {
         didSet {
+            if AppConfig.shared.aiSecretaryEnabled != isEnabled {
+                AppConfig.shared.aiSecretaryEnabled = isEnabled
+            }
             UserDefaults.standard.set(isEnabled, forKey: Self.enabledDefaultsKey)
             if !isEnabled {
                 theaterBubbles = [:]
@@ -81,6 +84,7 @@ final class FlashLiteSecretaryService: ObservableObject {
     @Published var latestCheckInReplyEvent: CheckInReplyEvent? = nil
 
     private static let enabledDefaultsKey = "flashLite.enabled"
+    private static let enabledMigrationDoneKey = "flashLite.enabledSyncMigrated.v1"
     private static let privacyDefaultsKey = "flashLite.privacyExcludePersonal"
 
     private let client = GeminiFlashLiteClient()
@@ -116,13 +120,22 @@ final class FlashLiteSecretaryService: ObservableObject {
 
     init() {
         let defs = UserDefaults.standard
-        if defs.object(forKey: Self.enabledDefaultsKey) == nil {
-            defs.set(AppConfig.shared.aiSecretaryEnabled, forKey: Self.enabledDefaultsKey)
+        if !defs.bool(forKey: Self.enabledMigrationDoneKey) {
+            // One-time upgrade safety: if the user explicitly opted out via the menu in an older build,
+            // preserve that opt-out instead of letting a stale AppConfig=true silently re-enable AI calls.
+            if defs.object(forKey: Self.enabledDefaultsKey) != nil,
+               !defs.bool(forKey: Self.enabledDefaultsKey),
+               AppConfig.shared.aiSecretaryEnabled {
+                AppConfig.shared.aiSecretaryEnabled = false
+            }
+            defs.set(true, forKey: Self.enabledMigrationDoneKey)
         }
+        let initialEnabled = AppConfig.shared.aiSecretaryEnabled
+        defs.set(initialEnabled, forKey: Self.enabledDefaultsKey)
         if defs.object(forKey: Self.privacyDefaultsKey) == nil {
             defs.set(true, forKey: Self.privacyDefaultsKey)
         }
-        self.isEnabled = defs.bool(forKey: Self.enabledDefaultsKey)
+        self.isEnabled = initialEnabled
         self.privacyExcludePersonal = defs.bool(forKey: Self.privacyDefaultsKey)
 
         let dir = AppConstants.cacheDir
@@ -170,7 +183,15 @@ final class FlashLiteSecretaryService: ObservableObject {
     }
 
     func hasStoredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        client.hasStoredKey(for: provider)
+        client.hasKeychainKey(for: provider)
+    }
+
+    func hasKeychainKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
+        client.hasKeychainKey(for: provider)
+    }
+
+    func keySource(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> AIKeySource {
+        client.keySource(for: provider)
     }
 
     func testConnection() async -> Result<String, Error> {

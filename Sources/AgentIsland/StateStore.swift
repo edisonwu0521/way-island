@@ -360,7 +360,7 @@ final class StateStore: ObservableObject {
         inspectorTarget = nil
     }
 
-    func forceRefresh() { collector.forceRefresh() }
+    func forceRefresh(refreshQuotas: Bool = true) { collector.forceRefresh(refreshQuotas: refreshQuotas) }
 
     func jumpToConversation(conversationTitle: String, projectName: String, swarmMemberRole: String? = nil, conversationId: String? = nil, preservePasteboard: Bool = false) {
         var foundConv: ConversationItem?

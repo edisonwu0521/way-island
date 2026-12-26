@@ -14,6 +14,7 @@ final class AISecretaryProtocolTests: XCTestCase {
             XCTAssertNotNil(resolved, "Preset \(preset.rawValue) should resolve a valid default URL")
             XCTAssertFalse(preset.defaultModelId.isEmpty)
         }
+        XCTAssertEqual(AIProviderPreset.deepseek.defaultModelId, "deepseek-flash")
     }
 
     func testURLSecurityAllowsHTTPSAndLocalHTTPButRejectsPublicHTTPAndFile() {
@@ -69,7 +70,7 @@ final class AISecretaryProtocolTests: XCTestCase {
     }
 
     func testBuildRequestForGeminiOpenAIAndAnthropic() throws {
-        // Gemini 2.5 includes thinkingConfig and x-goog-api-key
+        // Gemini 2.5 Flash Lite omits thinkingConfig (does not support thinkingLevel: "minimal")
         let gemReq = try XCTUnwrap(AISecretaryProtocol.buildRequest(
             provider: .gemini,
             baseURL: "",
@@ -85,7 +86,60 @@ final class AISecretaryProtocolTests: XCTestCase {
         let gemJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(gemReq.httpBody)) as? [String: Any])
         let gemCfg = try XCTUnwrap(gemJSON["generationConfig"] as? [String: Any])
         XCTAssertEqual(gemCfg["responseMimeType"] as? String, "application/json")
-        XCTAssertNotNil(gemCfg["thinkingConfig"])
+        XCTAssertNil(gemCfg["thinkingConfig"])
+
+        // Gemini 3 Pro also omits minimal thinkingLevel
+        let gem3ProReq = try XCTUnwrap(AISecretaryProtocol.buildRequest(
+            provider: .gemini,
+            baseURL: "",
+            model: "gemini-3-pro-preview",
+            apiKey: "test-gem-key",
+            systemInstruction: "Be concise.",
+            prompt: "Hi"
+        ))
+        let gem3ProJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(gem3ProReq.httpBody)) as? [String: Any])
+        let gem3ProCfg = try XCTUnwrap(gem3ProJSON["generationConfig"] as? [String: Any])
+        XCTAssertNil(gem3ProCfg["thinkingConfig"])
+
+        // Gemini 3.5 Flash Lite supports thinkingLevel: "minimal"
+        let gem35Req = try XCTUnwrap(AISecretaryProtocol.buildRequest(
+            provider: .gemini,
+            baseURL: "",
+            model: "gemini-3.5-flash-lite",
+            apiKey: "test-gem-key",
+            systemInstruction: "Be concise.",
+            prompt: "Hi"
+        ))
+        let gem35JSON = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(gem35Req.httpBody)) as? [String: Any])
+        let gem35Cfg = try XCTUnwrap(gem35JSON["generationConfig"] as? [String: Any])
+        let gem35Thinking = try XCTUnwrap(gem35Cfg["thinkingConfig"] as? [String: String])
+        XCTAssertEqual(gem35Thinking["thinkingLevel"], "minimal")
+
+        // Unknown hyphenated suffix omits thinkingConfig
+        let gemCustomReq = try XCTUnwrap(AISecretaryProtocol.buildRequest(
+            provider: .gemini,
+            baseURL: "",
+            model: "gemini-3-flash-custom",
+            apiKey: "test-gem-key",
+            systemInstruction: "Be concise.",
+            prompt: "Hi"
+        ))
+        let gemCustomJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(gemCustomReq.httpBody)) as? [String: Any])
+        let gemCustomCfg = try XCTUnwrap(gemCustomJSON["generationConfig"] as? [String: Any])
+        XCTAssertNil(gemCustomCfg["thinkingConfig"])
+
+        // Full custom Gemini URL overrides the model field when deciding thinkingConfig
+        let gemMismatchReq = try XCTUnwrap(AISecretaryProtocol.buildRequest(
+            provider: .gemini,
+            baseURL: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+            model: "gemini-3.6-flash",
+            apiKey: "test-gem-key",
+            systemInstruction: "Be concise.",
+            prompt: "Hi"
+        ))
+        let gemMismatchJSON = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(gemMismatchReq.httpBody)) as? [String: Any])
+        let gemMismatchCfg = try XCTUnwrap(gemMismatchJSON["generationConfig"] as? [String: Any])
+        XCTAssertNil(gemMismatchCfg["thinkingConfig"])
 
         // Older Gemini 2.0 omits thinkingConfig
         let gem20Req = try XCTUnwrap(AISecretaryProtocol.buildRequest(
@@ -185,9 +239,21 @@ final class AISecretaryProtocolTests: XCTestCase {
         """.data(using: .utf8)!
         let decoded = try JSONDecoder().decode(PersistedAppConfig.self, from: legacyJSON)
         XCTAssertEqual(decoded.buildingName, "My HQ")
+        XCTAssertTrue(decoded.antigravityQuotaPollingEnabled)
         XCTAssertTrue(decoded.aiSecretaryEnabled)
         XCTAssertEqual(decoded.aiProvider, .gemini)
         XCTAssertEqual(decoded.aiBaseURL, "")
         XCTAssertEqual(decoded.aiModelId, "gemini-2.0-flash-lite")
+
+        // Legacy DeepSeek config auto-migrates retired deepseek-chat -> deepseek-flash
+        let legacyDeepSeek = """
+        {
+          "aiProvider": "deepseek",
+          "aiModelId": "deepseek-chat"
+        }
+        """.data(using: .utf8)!
+        let decodedDS = try JSONDecoder().decode(PersistedAppConfig.self, from: legacyDeepSeek)
+        XCTAssertEqual(decodedDS.aiProvider, .deepseek)
+        XCTAssertEqual(decodedDS.aiModelId, "deepseek-flash")
     }
 }

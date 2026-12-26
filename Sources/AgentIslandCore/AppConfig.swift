@@ -88,6 +88,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
     public var language: AppLanguage
     public var harnessModes: [String: HarnessActivationMode]
     public var scanCodeBuddyCLI: Bool
+    public var antigravityQuotaPollingEnabled: Bool
     public var aiSecretaryEnabled: Bool
     public var aiProvider: AIProviderPreset
     public var aiBaseURL: String
@@ -106,6 +107,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
             HarnessKind.cursor.rawValue: .auto
         ],
         scanCodeBuddyCLI: Bool = true,
+        antigravityQuotaPollingEnabled: Bool = true,
         aiSecretaryEnabled: Bool = false,
         aiProvider: AIProviderPreset = .gemini,
         aiBaseURL: String = "",
@@ -117,6 +119,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         self.language = language
         self.harnessModes = harnessModes
         self.scanCodeBuddyCLI = scanCodeBuddyCLI
+        self.antigravityQuotaPollingEnabled = antigravityQuotaPollingEnabled
         self.aiSecretaryEnabled = aiSecretaryEnabled
         self.aiProvider = aiProvider
         self.aiBaseURL = aiBaseURL
@@ -126,7 +129,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case buildingName, language, harnessModes, scanCodeBuddyCLI, aiSecretaryEnabled, aiProvider, aiBaseURL, aiModelId, privacyBlockedKeywords, remoteGPU
+        case buildingName, language, harnessModes, scanCodeBuddyCLI, antigravityQuotaPollingEnabled, aiSecretaryEnabled, aiProvider, aiBaseURL, aiModelId, privacyBlockedKeywords, remoteGPU
     }
 
     public init(from decoder: Decoder) throws {
@@ -141,13 +144,27 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
             HarnessKind.cursor.rawValue: .auto
         ]
         self.scanCodeBuddyCLI = try c.decodeIfPresent(Bool.self, forKey: .scanCodeBuddyCLI) ?? true
+        self.antigravityQuotaPollingEnabled = try c.decodeIfPresent(Bool.self, forKey: .antigravityQuotaPollingEnabled) ?? true
         self.aiSecretaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiSecretaryEnabled) ?? false
         let provider = try c.decodeIfPresent(AIProviderPreset.self, forKey: .aiProvider) ?? .gemini
         self.aiProvider = provider
         self.aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? ""
-        self.aiModelId = try c.decodeIfPresent(String.self, forKey: .aiModelId) ?? provider.defaultModelId
+        let rawModel = try c.decodeIfPresent(String.self, forKey: .aiModelId) ?? ""
+        self.aiModelId = PersistedAppConfig.normalizeModelId(rawModel, for: provider)
         self.privacyBlockedKeywords = try c.decodeIfPresent([String].self, forKey: .privacyBlockedKeywords) ?? ["private", "personal", "secret"]
         self.remoteGPU = try c.decodeIfPresent(RemoteGPUConfig.self, forKey: .remoteGPU)
+    }
+
+    public static func normalizeModelId(_ raw: String, for provider: AIProviderPreset) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return provider.defaultModelId
+        }
+        // Auto-migrate retired DeepSeek model alias for upgraded configs.
+        if provider == .deepseek && trimmed.lowercased() == "deepseek-chat" {
+            return "deepseek-flash"
+        }
+        return trimmed
     }
 }
 
@@ -191,6 +208,11 @@ public final class AppConfig: @unchecked Sendable {
         set { update { $0.scanCodeBuddyCLI = newValue } }
     }
 
+    public var antigravityQuotaPollingEnabled: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return state.antigravityQuotaPollingEnabled }
+        set { update { $0.antigravityQuotaPollingEnabled = newValue } }
+    }
+
     public var aiSecretaryEnabled: Bool {
         get { lock.lock(); defer { lock.unlock() }; return state.aiSecretaryEnabled }
         set { update { $0.aiSecretaryEnabled = newValue } }
@@ -214,10 +236,12 @@ public final class AppConfig: @unchecked Sendable {
         get {
             lock.lock()
             defer { lock.unlock() }
-            let trimmed = state.aiModelId.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? state.aiProvider.defaultModelId : trimmed
+            return PersistedAppConfig.normalizeModelId(state.aiModelId, for: state.aiProvider)
         }
-        set { update { $0.aiModelId = newValue.trimmingCharacters(in: .whitespacesAndNewlines) } }
+        set {
+            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            update { $0.aiModelId = trimmed }
+        }
     }
 
     public var privacyBlockedKeywords: [String] {

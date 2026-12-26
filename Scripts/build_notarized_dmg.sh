@@ -45,7 +45,7 @@ echo "[1/6] Running privacy scan & unit tests..."
 swift test
 
 echo "[2/6] Building release app bundle..."
-BUNDLE_ID="$BUNDLE_ID" SIGN_IDENTITY="$SIGN_ID" ./Scripts/build_app.sh
+BUNDLE_ID="$BUNDLE_ID" VERSION="$VERSION" SIGN_IDENTITY="$SIGN_ID" ./Scripts/build_app.sh
 
 APP_DIR="$ROOT_DIR/build/$APP_NAME.app"
 APPEX_DIR="$APP_DIR/Contents/PlugIns/AgentIslandWidget.appex"

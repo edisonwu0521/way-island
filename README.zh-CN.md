@@ -71,17 +71,18 @@ brew install --cask edisonwu0521/tap/agent-island
 
 ## 可核验的纯只读信任清单
 
-Agent Island **绝不修改你的任何编码工具、不注入钩子、不常驻后台服务。**
+Agent Island **绝不修改你的任何编码工具数据、不注入钩子、不常驻后台服务。**
 
-- **仅严格只读以下本地路径：**
+- **仅只读打开以下本地路径（`SQLITE_OPEN_READONLY` + `PRAGMA query_only=ON`，不写任何表数据/结构，已关闭的 WAL 库零旁路文件创建；活跃中的 WAL 库按 SQLite 标准共享内存机制只读附着）：**
   - `~/.claude/`（`projects/`、`subagents/`、`teams/`、`tasks/`、`sessions/`）
   - `~/Library/Application Support/Cursor/User/`（`workspaceStorage/` 与 `globalStorage/state.vscdb` 按主键只读查询）
   - `~/.codex/`（`sqlite/state_5.sqlite` 或 `state_5.sqlite`、`sessions/`）
   - `~/.gemini/antigravity/` 与 `~/.gemini/antigravity-cli/`
   - `~/.workbuddy/`（`workbuddy.db`、`projects/`）与 `~/.codebuddy/`
 - **联网说明：**
-  - **零后台静默联网。**
-  - 唯一内置联网请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
+  - **零遥测。Claude Code、Cursor、Codex、WorkBuddy 全程纯本地读取，零后台联网。**
+  - **可选 Antigravity 额度查询：** 启用 Antigravity 时，会定期调用 `agy usage --json`（结果缓存 5 分钟）显示剩余额度；可在设置中关闭「Antigravity 自动查询剩余额度」切到纯离线模式（手动刷新仍可查询）。
+  - 唯一内置 HTTP 请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
   - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥仅存本机钥匙串）与远程 SSH GPU 监控**默认关闭**。
 
 ---

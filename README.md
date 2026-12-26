@@ -78,17 +78,18 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 
 ## Verifiable Read-Only Trust Sheet
 
-Agent Island **never modifies your coding tools, injects hooks, or runs a background server.**
+Agent Island **never modifies your coding tool data, injects hooks, or runs a background server.**
 
-- **Exact local paths read (strictly read-only):**
+- **Exact local paths read (read-only connections: `SQLITE_OPEN_READONLY` + `PRAGMA query_only=ON`; zero data/schema writes, zero sidecar creation on closed WAL DBs; live WAL DBs attach via standard SQLite shared-memory coordination):**
   - `~/.claude/` (`projects/`, `subagents/`, `teams/`, `tasks/`, `sessions/`)
   - `~/Library/Application Support/Cursor/User/` (`workspaceStorage/` & indexed PK lookups in `globalStorage/state.vscdb`)
   - `~/.codex/` (`sqlite/state_5.sqlite` or `state_5.sqlite`, `sessions/`)
   - `~/.gemini/antigravity/` & `~/.gemini/antigravity-cli/`
   - `~/.workbuddy/` (`workbuddy.db`, `projects/`) & `~/.codebuddy/`
 - **Network behavior:**
-  - **Zero background network calls.**
-  - The only built-in request is the **manual** menu item `Check for Updates…` (single GET to GitHub Releases API, never uploads local data).
+  - **Zero telemetry and zero background calls from Claude Code, Cursor, Codex, or WorkBuddy** (strictly local disk reads).
+  - **Optional Antigravity quota polling:** When Antigravity is enabled, Agent Island periodically invokes `agy usage --json` (cached 5 min) to display remaining quota; turn off **Antigravity auto-check quota** in Settings for strict offline mode (manual refresh still works).
+  - The only built-in HTTP request is the **manual** menu item `Check for Updates…` (single GET to GitHub Releases API, never uploads local data).
   - Optional AI Secretary (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or any Custom OpenAI-compatible endpoint; API keys stored only in macOS Keychain) and optional SSH remote GPU monitor are **disabled by default**.
 
 ---

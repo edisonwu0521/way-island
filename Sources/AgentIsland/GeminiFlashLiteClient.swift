@@ -86,6 +86,12 @@ enum PrivacyRedactor {
     }
 }
 
+enum AIKeySource: Equatable, Sendable {
+    case keychain
+    case environment(String)
+    case none
+}
+
 final class GeminiFlashLiteClient: @unchecked Sendable {
     static let modelId = AIProviderPreset.gemini.defaultModelId
     static let gcpProjectId = ""
@@ -96,7 +102,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
     private let ledgerURL: URL
     private let session: URLSession
     private var ledger: FlashLiteUsageLedger
-    private var cachedApiKeys: [AIProviderPreset: String] = [:]
+    private var cachedKeychainKeys: [AIProviderPreset: String] = [:]
     private var checkedKeychainAt: [AIProviderPreset: TimeInterval] = [:]
 
     private static func keychainAccount(for provider: AIProviderPreset) -> String {
@@ -118,7 +124,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         attrs[kSecValueData as String] = data
         SecItemAdd(attrs as CFDictionary, nil)
         lock.lock()
-        cachedApiKeys[provider] = trimmed
+        cachedKeychainKeys[provider] = trimmed
         checkedKeychainAt[provider] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
     }
@@ -131,7 +137,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         ]
         SecItemDelete(query as CFDictionary)
         lock.lock()
-        cachedApiKeys.removeValue(forKey: provider)
+        cachedKeychainKeys.removeValue(forKey: provider)
         checkedKeychainAt[provider] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
     }
@@ -148,14 +154,30 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
         self.ledger = Self.loadLedger(from: ledgerURL)
         let activeProvider = AppConfig.shared.aiProvider
-        if let initialKey = readApiKeyFromKeychainOrEnv(for: activeProvider) {
-            self.cachedApiKeys[activeProvider] = initialKey
+        if let initialKey = readKeychainKey(for: activeProvider) {
+            self.cachedKeychainKeys[activeProvider] = initialKey
         }
         self.checkedKeychainAt[activeProvider] = ProcessInfo.processInfo.systemUptime
     }
 
+    func hasKeychainKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
+        !(resolveKeychainKey(for: provider) ?? "").isEmpty
+    }
+
+    func keySource(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> AIKeySource {
+        if let kc = resolveKeychainKey(for: provider), !kc.isEmpty {
+            return .keychain
+        }
+        if let envName = provider.envVarName,
+           let envKey = ProcessInfo.processInfo.environment[envName]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !envKey.isEmpty {
+            return .environment(envName)
+        }
+        return .none
+    }
+
     func hasStoredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        !(resolveApiKey(for: provider) ?? "").isEmpty
+        hasKeychainKey(for: provider)
     }
 
     func hasConfiguredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
@@ -164,7 +186,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         guard AISecretaryProtocol.resolveEndpointURL(provider: provider, baseURL: baseURL, model: model) != nil else {
             return false
         }
-        if hasStoredKey(for: provider) {
+        if keySource(for: provider) != .none {
             return true
         }
         return !AISecretaryProtocol.requiresApiKey(for: provider, baseURL: baseURL)
@@ -334,30 +356,42 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return allowed
     }
 
-    private func resolveApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> String? {
+    private func resolveKeychainKey(for provider: AIProviderPreset) -> String? {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
-        let cur = cachedApiKeys[provider]
+        let cur = cachedKeychainKeys[provider]
         let lastChecked = checkedKeychainAt[provider] ?? 0
         let stale = (now - lastChecked) > 60.0
         lock.unlock()
 
-        if let cur, !cur.isEmpty, !stale {
+        if lastChecked > 0, !stale {
             return cur
         }
-        let fresh = readApiKeyFromKeychainOrEnv(for: provider)
+        let fresh = readKeychainKey(for: provider)
         lock.lock()
         if let fresh {
-            cachedApiKeys[provider] = fresh
+            cachedKeychainKeys[provider] = fresh
         } else {
-            cachedApiKeys.removeValue(forKey: provider)
+            cachedKeychainKeys.removeValue(forKey: provider)
         }
         checkedKeychainAt[provider] = now
         lock.unlock()
         return fresh
     }
 
-    private func readApiKeyFromKeychainOrEnv(for provider: AIProviderPreset) -> String? {
+    private func resolveApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> String? {
+        if let kc = resolveKeychainKey(for: provider), !kc.isEmpty {
+            return kc
+        }
+        if let envName = provider.envVarName,
+           let envKey = ProcessInfo.processInfo.environment[envName]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !envKey.isEmpty {
+            return envKey
+        }
+        return nil
+    }
+
+    private func readKeychainKey(for provider: AIProviderPreset) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
@@ -372,11 +406,6 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
            let str = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
            !str.isEmpty {
             return str
-        }
-        if let envName = provider.envVarName,
-           let envKey = ProcessInfo.processInfo.environment[envName]?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !envKey.isEmpty {
-            return envKey
         }
         return nil
     }

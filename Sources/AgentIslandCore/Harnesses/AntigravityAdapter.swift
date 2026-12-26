@@ -133,6 +133,17 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         if !force && lastAt > 0 && (nowMono - lastAt) < 300.0, let cached {
             return cached
         }
+        if !force && !AppConfig.shared.antigravityQuotaPollingEnabled {
+            return cached ?? HarnessQuotaSlot(
+                harness: .antigravity,
+                remainingPct: nil,
+                resetEpoch: nil,
+                resetLabel: L10n.t("手动刷新查额度", "Manual refresh only"),
+                plan: nil,
+                source: "manual_only",
+                available: false
+            )
+        }
         if !force && lastFail > 0 && (nowMono - lastFail) < 20.0 {
             return cached ?? HarnessQuotaSlot(
                 harness: .antigravity,
