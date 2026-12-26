@@ -102,7 +102,7 @@ flowchart LR
 curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
 ```
 
-会自动按你本机的 macOS SDK 本地编译（macOS 27.3+ 自动带上原生灵动岛小组件，macOS 15–26 自动启用刘海胶囊 / 菜单栏模式）并安装到 `/Applications/AgentIsland.app`。
+会自动按你本机的 macOS SDK 本地编译（macOS 27.3+ 自动带上原生灵动岛小组件，macOS 15.0–27.2 自动启用刘海胶囊 / 菜单栏模式）并安装到 `/Applications/AgentIsland.app`。
 
 ### 从源码编译 / 体验演示样板楼
 
@@ -121,7 +121,7 @@ make demo-zh    # 或：make demo-en
 make install
 ```
 
-预编译 `.zip` 包也会同步发布在 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases)。
+不想装 Xcode？可直接前往 [官方下载页](https://agentisland.waystudio.dev/#download) 获取 Developer ID 签名与苹果公证版 `.dmg` 安装包（\$9.90 一次买断）。源码版本发布记录见 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases)。
 
 ### 系统版本兼容性
 - **macOS 27.3+ SDK**：完整编译主程序 + 原生灵动岛小组件（`AgentIslandWidget.appex`）。

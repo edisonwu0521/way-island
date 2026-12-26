@@ -111,7 +111,7 @@ flowchart LR
 curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
 ```
 
-This builds locally against your exact macOS SDK (automatically enabling the native Dynamic Island widget on macOS 27.3+ or the notch pill / menu bar mode on macOS 15–26) and installs to `/Applications/AgentIsland.app`.
+This builds locally against your exact macOS SDK (automatically enabling the native Dynamic Island widget on macOS 27.3+ or the notch pill / menu bar mode on macOS 15.0–27.2) and installs to `/Applications/AgentIsland.app`.
 
 ### Build From Source / Try the Synthetic Demo
 
@@ -132,7 +132,7 @@ make demo-en   # or: make demo-zh
 make install
 ```
 
-Prebuilt `.zip` archives are also published on [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases).
+Want zero Xcode setup? Grab the Developer ID signed, Apple-notarized `.dmg` installer at [the official download page](https://agentisland.waystudio.dev/#download) (\$9.90 one-time). Source releases are tracked on [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases).
 
 ### macOS Version Support
 - **macOS 27.3+ SDK:** Builds host app **plus** the native `ActivityKit` / `WidgetKit` Dynamic Island extension (`AgentIslandWidget.appex`).

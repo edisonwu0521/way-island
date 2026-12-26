@@ -3,7 +3,7 @@ set -euo pipefail
 
 # One-line source installer for Agent Island on macOS.
 # Builds locally against your exact macOS SDK (so macOS 27.3+ gets the native Dynamic Island widget,
-# macOS 15-26 gets the notch pill / menu bar mode, and there is ZERO Gatekeeper quarantine warning).
+# macOS 15.0-27.2 gets the notch pill / menu bar mode, and there is ZERO Gatekeeper quarantine warning).
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
