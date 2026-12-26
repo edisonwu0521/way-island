@@ -239,7 +239,7 @@ final class AISecretaryProtocolTests: XCTestCase {
         """.data(using: .utf8)!
         let decoded = try JSONDecoder().decode(PersistedAppConfig.self, from: legacyJSON)
         XCTAssertEqual(decoded.buildingName, "My HQ")
-        XCTAssertTrue(decoded.antigravityQuotaPollingEnabled)
+        XCTAssertFalse(decoded.antigravityQuotaPollingEnabled)
         XCTAssertTrue(decoded.aiSecretaryEnabled)
         XCTAssertEqual(decoded.aiProvider, .gemini)
         XCTAssertEqual(decoded.aiBaseURL, "")

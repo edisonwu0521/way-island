@@ -3,36 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#F8F6F1" />
-  <title>Agent Island — Native macOS Dynamic Island &amp; Pixel HQ for AI Agents</title>
-  <meta name="description" content="Turn your Mac's notch into a ~3.2 MB notarized native Swift Dynamic Island &amp; Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. 0% idle CPU, 100% read-only." />
+  <meta name="theme-color" content="#07080A" />
+  <title>Agent Island — Native macOS Notch &amp; Pixel HQ for AI Agents</title>
+  <meta name="description" content="Turn your Mac's notch into a 3.3 MB notarized native Swift monitor &amp; Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. ~0% idle CPU, zero background calls by default." />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./assets/way-site.css" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://agentisland.waystudio.dev/" />
-  <meta property="og:title" content="Agent Island — Native macOS Dynamic Island &amp; Pixel HQ for AI Agents" />
-  <meta property="og:description" content="Turn your Mac's notch into a native Swift Dynamic Island &amp; Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. 0% idle CPU, 100% read-only." />
+  <meta property="og:title" content="Agent Island — Native macOS Notch &amp; Pixel HQ for AI Agents" />
+  <meta property="og:description" content="Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions from your Mac's notch. Native Swift, 3.3 MB notarized .dmg, zero telemetry." />
   <meta property="og:image" content="https://agentisland.waystudio.dev/assets/island-showcase.png" />
-  <meta property="og:image:alt" content="Agent Island macOS Dynamic Island 4 States" />
+  <meta property="og:image:alt" content="Agent Island macOS Notch and Dynamic Island States" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Agent Island — Native macOS Dynamic Island &amp; Pixel HQ for AI Agents" />
-  <meta name="twitter:description" content="Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions in one native Swift macOS app. 0% idle CPU, 100% read-only." />
+  <meta name="twitter:title" content="Agent Island — Native macOS Notch &amp; Pixel HQ for AI Agents" />
+  <meta name="twitter:description" content="Out-of-process, read-only macOS notch observer for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. 3.3 MB notarized .dmg." />
   <meta name="twitter:image" content="https://agentisland.waystudio.dev/assets/island-showcase.png" />
 </head>
 <body>
-  <header class="masthead">
-    <div class="shell masthead-inner">
-      <a class="brand-lockup" href="./" aria-label="Way Studio — Agent Island">
-        <img class="brand-wordmark" src="./assets/way-wordmark-ink.svg" alt="Way Studio" width="55" height="22" />
-        <span class="brand-divider" aria-hidden="true"></span>
-        <span class="brand-product">Agent Island</span>
-        <span class="brand-version way-num">v1.0</span>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="product-brand" href="/" aria-label="Agent Island Home">
+        <img class="product-icon" src="./assets/apple-touch-icon.png" alt="Agent Island" width="26" height="26" />
+        <span>Agent Island</span>
       </a>
       <nav class="nav-group" aria-label="Primary navigation">
-        <a class="nav-link" href="#gallery" data-en="Overview" data-zh="实景预览">Overview</a>
+        <a class="nav-link" href="#features" data-en="Features" data-zh="功能特性">Features</a>
         <a class="nav-link" href="#trust" data-en="Trust Sheet" data-zh="只读清单">Trust Sheet</a>
-        <a class="nav-link" href="#download" data-en="Install" data-zh="下载与支持">Install</a>
+        <a class="nav-link" href="#download" data-en="Download" data-zh="下载">Download</a>
         <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">中文</button>
       </nav>
     </div>
@@ -41,271 +39,206 @@
   <main>
     <div class="shell">
       <div class="thanks-banner" id="thanksBanner" role="status"
-           data-en="Thank you for supporting Agent Island. Check your email from Creem for your receipt and order details. Need help? Write to edison.wu0521@gmail.com."
-           data-zh="感谢支持 Agent Island。请查收 Creem 发送的邮件获取收据与订单信息。如需帮助请联系 edison.wu0521@gmail.com。">
-        Thank you for supporting Agent Island. Check your email from Creem for your receipt and order details. Need help? Write to edison.wu0521@gmail.com.
+           data-en="Thank you for backing Agent Island. Check your email from Creem for your receipt and order ID. Need help? Write to support@waystudio.dev."
+           data-zh="感谢支持 Agent Island。请查收 Creem 发送的邮件获取收据与订单号。如需帮助请联系 support@waystudio.dev。">
+        Thank you for backing Agent Island. Check your email from Creem for your receipt and order ID. Need help? Write to support@waystudio.dev.
       </div>
     </div>
 
-    <section class="hero-section">
-      <div class="shell hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">
-            <span data-en="macOS Utility" data-zh="macOS 原生工具">macOS Utility</span>
-            <span class="eyebrow-sep" aria-hidden="true">/</span>
-            <span data-en="MIT Open Source" data-zh="MIT 开源">MIT Open Source</span>
-            <span class="eyebrow-sep" aria-hidden="true">/</span>
-            <span data-en="Apple Notarized" data-zh="苹果公证签名">Apple Notarized</span>
-          </p>
-          <h1 class="hero-title"
-              data-en="Turn your Mac's notch into a live mission control for AI agents."
-              data-zh="把 Mac 刘海变成 AI 编码助手的实时像素指挥楼。">
-            Turn your Mac's notch into a live mission control for AI agents.
-          </h1>
-          <p class="hero-lead"
-             data-en="Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions in one quiet Pixel HQ. See who is running, who is waiting for your reply, and how much quota remains."
-             data-zh="在一个安静的像素办公室里同时盯住 Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy。谁还在跑、谁在等你拍板、额度还剩多少，抬眼即见。">
-            Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions in one quiet Pixel HQ. See who is running, who is waiting for your reply, and how much quota remains.
-          </p>
+    <section class="hero">
+      <div class="shell">
+        <h1 class="hero-title"
+            data-en="A quiet notch HQ for parallel AI agents."
+            data-zh="给并行 AI 编程助手建一座刘海指挥楼。">
+          A quiet notch HQ for parallel AI agents.
+        </h1>
+        <p class="hero-sub"
+           data-en="An out-of-process, read-only macOS monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. Same-repo sessions merge into one room—without taking over your terminal."
+           data-zh="独立于进程之外的只读 macOS 看台，同时盯住 Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy。同仓库会话自动合并成一间办公室，不接管你的终端。">
+          An out-of-process, read-only macOS monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. Same-repo sessions merge into one room—without taking over your terminal.
+        </p>
 
-          <div class="cta-row">
-            <a class="ed-btn ed-btn-ink" href="https://github.com/edisonwu0521/agent-island/releases/latest" target="_blank" rel="noopener"
-               data-en="Download Free .dmg (Notarized)"
-               data-zh="免费下载公证版 .dmg">Download Free .dmg (Notarized)</a>
-            <a class="ed-btn ed-btn-line" id="buyBtnTop" href="https://www.creem.io/product/prod_PHmH8FSQddCHXpXspNBIy" target="_blank" rel="noopener"
-               data-en="Early Supporter — $9.90"
-               data-zh="早鸟支持者 — $9.90">Early Supporter — $9.90</a>
-          </div>
-
-          <div class="brew-strip" aria-label="Homebrew install command">
-            <code id="brewCmdHero">brew install --cask edisonwu0521/tap/agent-island</code>
-            <button class="ed-btn-copy" type="button" data-copy="brew install --cask edisonwu0521/tap/agent-island"
+        <div class="hero-action">
+          <a class="btn-primary" href="https://github.com/edisonwu0521/agent-island/releases/latest" target="_blank" rel="noopener"
+             data-en="Download Free .dmg (Notarized)"
+             data-zh="免费下载公证版 .dmg">Download Free .dmg (Notarized)</a>
+          <div class="brew-inline" aria-label="Homebrew install command">
+            <code><span class="brew-prompt">$</span>brew install --cask edisonwu0521/tap/agent-island</code>
+            <button class="copy-btn" type="button" data-copy="brew install --cask edisonwu0521/tap/agent-island"
                     data-en="Copy" data-zh="复制">Copy</button>
           </div>
-
-          <p class="hero-fine"
-             data-en="Free &amp; MIT forever · Developer ID signed &amp; Apple notarized · Zero telemetry · Zero background network calls"
-             data-zh="永久免费 MIT 开源 · Developer ID 签名与苹果公证 · 零遥测 · 零后台静默联网">
-            Free &amp; MIT forever · Developer ID signed &amp; Apple notarized · Zero telemetry · Zero background network calls
-          </p>
         </div>
 
-        <div class="hero-divider" aria-hidden="true"></div>
-
-        <aside class="spec-ledger" aria-label="Field specification">
-          <div class="spec-ledger-head">
-            <span data-en="Field Specification" data-zh="实测规格">Field Specification</span>
-            <span class="way-num">ARM64</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label" data-en="Installer size" data-zh="安装包体积">Installer size</span>
-            <span class="spec-val way-num" data-en="3.2 MB .dmg" data-zh="3.2 MB .dmg">3.2 MB .dmg</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label" data-en="Runtime stack" data-zh="技术栈">Runtime stack</span>
-            <span class="spec-val" data-en="SwiftUI + SpriteKit" data-zh="纯原生 Swift">SwiftUI + SpriteKit</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label" data-en="Idle footprint" data-zh="静默占用">Idle footprint</span>
-            <span class="spec-val way-num" data-en="~0% CPU · Read-Only" data-zh="近 0% CPU · 只读">~0% CPU · Read-Only</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label" data-en="Supported tools" data-zh="支持工具">Supported tools</span>
-            <span class="spec-val way-num" data-en="5 AI Harnesses" data-zh="5 款主流工具">5 AI Harnesses</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label" data-en="Compatibility" data-zh="系统兼容">Compatibility</span>
-            <span class="spec-val way-num" data-en="macOS 15–27.2 / 27.3+" data-zh="macOS 15–27.2 / 27.3+">macOS 15–27.2 / 27.3+</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-label" data-en="Network activity" data-zh="后台联网">Network activity</span>
-            <span class="spec-val way-num" data-en="0 background calls" data-zh="0 次静默请求">0 background calls</span>
-          </div>
-          <p class="spec-note"
-             data-en="Designed by Way Studio as a lightweight, zero-Electron instrument. Click any exhibition plate below to inspect the interface at full resolution."
-             data-zh="由 Way Studio 以零 Electron、纯原生标准打造。点击下方展板可放大查看高清界面细节。">
-            Designed by Way Studio as a lightweight, zero-Electron instrument. Click any exhibition plate below to inspect the interface at full resolution.
-          </p>
-        </aside>
+        <p class="hero-meta way-num"
+           data-en="MIT Open Source · 3.3 MB arm64 .dmg · macOS 15.0+ · Zero telemetry · Zero background calls by default"
+           data-zh="MIT 开源 · 3.3 MB arm64 公证包 · macOS 15.0+ · 零遥测 · 默认零后台联网">
+          MIT Open Source · 3.3 MB arm64 .dmg · macOS 15.0+ · Zero telemetry · Zero background calls by default
+        </p>
       </div>
     </section>
 
-    <section class="gallery-band" id="gallery" aria-labelledby="galleryTitle">
+    <section class="showcase" id="showcase" aria-label="Product showcase">
       <div class="shell">
-        <div class="gallery-header">
-          <div>
-            <p class="gallery-kicker" data-en="Exhibition Plates · Click to Enlarge" data-zh="界面展板 · 点击放大检视">Exhibition Plates · Click to Enlarge</p>
-            <h2 class="gallery-title" id="galleryTitle"
-                data-en="One building for every active agent."
-                data-zh="五工具同楼办公，状态一目了然。">
-              One building for every active agent.
-            </h2>
-          </div>
-          <p class="gallery-desc"
-             data-en="Recessed against Prussian Indigo so the dark-mode Pixel HQ and native macOS Dynamic Island read with print-grade clarity."
-             data-zh="以普鲁士深靛蓝衬托深色像素办公楼与原生灵动岛，完整还原日常桌面里的真实观感。">
-            Recessed against Prussian Indigo so the dark-mode Pixel HQ and native macOS Dynamic Island read with print-grade clarity.
-          </p>
-        </div>
-
-        <figure class="plate">
-          <button class="plate-frame" type="button" data-lightbox-target="demoGif" aria-label="Enlarge 14s Pixel HQ demo">
+        <div class="mac-bezel">
+          <div class="mac-notch" aria-hidden="true"><span class="mac-camera"></span></div>
+          <button class="plate-btn" type="button" data-lightbox-target="demoGif" aria-label="Enlarge 14s Pixel HQ demo">
             <img id="demoGif" src="./assets/demo-en.gif"
                  alt="Agent Island 14-second Pixel Office HQ live demo"
-                 data-caption-en="FIG. 01 — 14-second live loop of the Pixel Office HQ with multi-tool rooms and lights-off idle mode."
-                 data-caption-zh="FIG. 01 — 像素办公楼 14 秒实景循环：多工具同项目合并房间与全员休眠关灯。" />
+                 data-caption-en="14-second live loop — multi-tool rooms, live status lights, reply badges, and automatic lights-off when idle."
+                 data-caption-zh="14 秒实景循环 — 多工具同室协作、工作状态灯效、待回复提醒与全员空闲自动关灯。" />
           </button>
-          <figcaption class="plate-caption">
-            <span class="plate-fig">FIG. 01</span>
-            <span class="plate-text"
-                  data-en="14-second live Pixel Office HQ — multi-agent rooms, active typing states, reply badges, and automatic lights-off when idle."
-                  data-zh="14 秒像素办公楼实景 — 多智能体同室协作、工作状态灯效、待回复提醒与全员空闲自动关灯。">
-              14-second live Pixel Office HQ — multi-agent rooms, active typing states, reply badges, and automatic lights-off when idle.
-            </span>
-          </figcaption>
-        </figure>
+        </div>
+        <div class="plate-caption">
+          <span class="plate-idx">01</span>
+          <span data-en="Pixel Office HQ — real 14-second capture inside a native SwiftUI + SpriteKit window. Click any screenshot to enlarge."
+                data-zh="像素办公楼 — 纯原生 SwiftUI + SpriteKit 14 秒实拍画面，点击任意截图可放大查看。">
+            Pixel Office HQ — real 14-second capture inside a native SwiftUI + SpriteKit window. Click any screenshot to enlarge.
+          </span>
+        </div>
 
-        <figure class="plate">
-          <button class="plate-frame" type="button" data-lightbox-target="islandImg" aria-label="Enlarge 4-state Dynamic Island showcase">
+        <figure class="island-plate">
+          <button class="plate-btn" type="button" data-lightbox-target="islandImg" aria-label="Enlarge four-state notch pill showcase">
             <img id="islandImg" src="./assets/island-showcase.png"
-                 alt="Agent Island macOS Dynamic Island four states"
-                 data-caption-en="FIG. 02 — Native macOS Dynamic Island (27.3+) and notch pill (15–27.2) across compact, expanded, alert, and pure quota states."
-                 data-caption-zh="FIG. 02 — 原生灵动岛（27.3+）与刘海胶囊（15–27.2）四种形态：收起、展开、提醒与纯额度环。" />
+                 alt="Agent Island four states across macOS notch pill and Live Activity"
+                 data-caption-en="Four states across the macOS 15–27.2 notch pill and macOS 27.3+ native Live Activity notch."
+                 data-caption-zh="macOS 15–27.2 刘海胶囊与 macOS 27.3+ 原生实时活动四种形态。" />
           </button>
           <figcaption class="plate-caption">
-            <span class="plate-fig">FIG. 02</span>
-            <span class="plate-text"
-                  data-en="Four states of the native notch pill &amp; macOS 27.3+ Dynamic Island — compact counters, live expansion, reply alert, and pure quota ring."
-                  data-zh="刘海状态胶囊与 macOS 27.3+ 原生灵动岛四态 — 极简计数、一级展开、待回复提醒与纯额度环模式。">
-              Four states of the native notch pill &amp; macOS 27.3+ Dynamic Island — compact counters, live expansion, reply alert, and pure quota ring.
+            <span class="plate-idx">02</span>
+            <span data-en="Notch Pill (macOS 15–27.2) &amp; Native Live Activity (macOS 27.3+) — compact, expanded, alert, and pure quota ring."
+                  data-zh="刘海状态胶囊（macOS 15–27.2）与原生实时活动（macOS 27.3+）— 收起、展开、待回复提醒与纯额度环。">
+              Notch Pill (macOS 15–27.2) &amp; Native Live Activity (macOS 27.3+) — compact, expanded, alert, and pure quota ring.
             </span>
           </figcaption>
         </figure>
 
-        <div class="plate-strip">
-          <figure class="plate">
-            <button class="plate-frame" type="button" data-lightbox-target="prevOverview" aria-label="Enlarge building overview">
+        <div class="preview-grid">
+          <figure class="preview-item">
+            <button class="plate-btn" type="button" data-lightbox-target="prevOverview" aria-label="Enlarge building overview">
               <img id="prevOverview" src="./assets/preview-overview-en.png"
-                   alt="Agent Island building overview panel"
-                   data-caption-en="FIG. 03 — Building overview grouping sessions by repository across all enabled harnesses."
-                   data-caption-zh="FIG. 03 — 办公楼总览视图：跨工具按项目仓库自动归并房间。" />
+                   alt="Agent Island building overview"
+                   data-caption-en="Building overview — sessions grouped by repository across all enabled harnesses."
+                   data-caption-zh="楼宇总览 — 跨工具按项目仓库自动归并房间。" />
             </button>
             <figcaption class="plate-caption">
-              <span class="plate-fig">FIG. 03</span>
-              <span class="plate-text" data-en="Building Overview" data-zh="楼宇总览">Building Overview</span>
+              <span class="plate-idx">03</span>
+              <span data-en="Building Overview" data-zh="楼宇总览">Building Overview</span>
             </figcaption>
           </figure>
-
-          <figure class="plate">
-            <button class="plate-frame" type="button" data-lightbox-target="prevInspector" aria-label="Enlarge session inspector">
+          <figure class="preview-item">
+            <button class="plate-btn" type="button" data-lightbox-target="prevInspector" aria-label="Enlarge session inspector">
               <img id="prevInspector" src="./assets/preview-inspector-en.png"
-                   alt="Agent Island session inspector panel"
-                   data-caption-en="FIG. 04 — Session inspector showing status, harness source, and sub-agent activity strictly read-only."
-                   data-caption-zh="FIG. 04 — 会话检查器：只读查看来源工具、运行状态与子分身进展。" />
+                   alt="Agent Island session inspector"
+                   data-caption-en="Session inspector — read-only status, harness source, and sub-agent activity."
+                   data-caption-zh="会话检查器 — 只读查看来源工具、运行状态与子分身进展。" />
             </button>
             <figcaption class="plate-caption">
-              <span class="plate-fig">FIG. 04</span>
-              <span class="plate-text" data-en="Session Inspector" data-zh="会话检查器">Session Inspector</span>
+              <span class="plate-idx">04</span>
+              <span data-en="Session Inspector" data-zh="会话检查器">Session Inspector</span>
             </figcaption>
           </figure>
-
-          <figure class="plate">
-            <button class="plate-frame" type="button" data-lightbox-target="prevSettings" aria-label="Enlarge settings panel">
+          <figure class="preview-item">
+            <button class="plate-btn" type="button" data-lightbox-target="prevSettings" aria-label="Enlarge settings panel">
               <img id="prevSettings" src="./assets/preview-settings-en.png"
                    alt="Agent Island settings panel"
-                   data-caption-en="FIG. 05 — Modular harness switches and pure quota mode controls; optional AI &amp; SSH off by default."
-                   data-caption-zh="FIG. 05 — 可插拔工具开关与纯额度模式设置，可选 AI 与 SSH 默认关闭。" />
+                   data-caption-en="Settings — harness toggles, optional quota polling, and 7-provider AI Secretary."
+                   data-caption-zh="设置面板 — 工具开关、可选额度轮询与 7 家 AI 秘书接口。" />
             </button>
             <figcaption class="plate-caption">
-              <span class="plate-fig">FIG. 05</span>
-              <span class="plate-text" data-en="Harness Switches" data-zh="工具与开关">Harness Switches</span>
+              <span class="plate-idx">05</span>
+              <span data-en="Harness Switches" data-zh="工具与开关">Harness Switches</span>
             </figcaption>
           </figure>
         </div>
       </div>
     </section>
 
-    <section class="paper-section" aria-labelledby="pillarsTitle">
+    <section class="section" id="features">
       <div class="shell">
         <div class="section-head">
-          <div>
-            <p class="section-eyebrow" data-en="Architecture" data-zh="核心设计">Architecture</p>
-            <h2 class="section-title" id="pillarsTitle"
-                data-en="Built like a quiet desk instrument."
-                data-zh="像桌面仪表一样克制、清晰、不打扰。">
-              Built like a quiet desk instrument.
-            </h2>
-          </div>
+          <h2 class="section-title" data-en="Built like a quiet desk instrument." data-zh="像桌面仪表一样克制、轻量。">
+            Built like a quiet desk instrument.
+          </h2>
           <p class="section-sub"
-             data-en="Every tool you run gets a unified presence without wrapping Electron, spinning up a local web server, or editing your config files."
-             data-zh="不套壳 Electron、不起本地网页服务、不改任何工具配置，把分散在各处的终端与编辑器会话统一收进刘海里。">
-            Every tool you run gets a unified presence without wrapping Electron, spinning up a local web server, or editing your config files.
+             data-en="Pixel Agents lives inside one editor. Claude Squad drives tmux. cmux replaces your terminal. Agent Island observes all five tools from outside without taking over your PTY."
+             data-zh="Pixel Agents 绑定单一编辑器，Claude Squad 托管 tmux，cmux 替代终端；Agent Island 从进程之外只读观察五款工具，不接管你的终端。">
+            Pixel Agents lives inside one editor. Claude Squad drives tmux. cmux replaces your terminal. Agent Island observes all five tools from outside without taking over your PTY.
           </p>
         </div>
 
-        <div class="pillars-grid">
-          <article class="pillar">
-            <p class="pillar-num way-num">01</p>
+        <div class="spec-strip">
+          <div class="spec-cell">
+            <p class="spec-val way-num">3.3 MB</p>
+            <p class="spec-lbl" data-en="Notarized arm64 .dmg (~6 MB app)" data-zh="公证版 .dmg（应用约 6 MB）">Notarized arm64 .dmg (~6 MB app)</p>
+          </div>
+          <div class="spec-cell">
+            <p class="spec-val way-num">~0%</p>
+            <p class="spec-lbl" data-en="Idle CPU (FSEvents driven)" data-zh="静默 CPU 占用">Idle CPU (FSEvents driven)</p>
+          </div>
+          <div class="spec-cell">
+            <p class="spec-val way-num">5</p>
+            <p class="spec-lbl" data-en="Supported AI coding tools" data-zh="同时支持的主流工具">Supported AI coding tools</p>
+          </div>
+          <div class="spec-cell">
+            <p class="spec-val way-num">0</p>
+            <p class="spec-lbl" data-en="Background calls by default" data-zh="默认后台联网请求">Background calls by default</p>
+          </div>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
             <h3 data-en="5 Tools, 1 Building" data-zh="五工具合一栋楼">5 Tools, 1 Building</h3>
-            <p data-en="Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions sharing the same repository automatically merge into one office room."
-               data-zh="Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy 只要在同一个仓库干活，就会自动合并到同一间办公室。">
-              Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions sharing the same repository automatically merge into one office room.
+            <p data-en="Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions sharing the same repo automatically merge into one office room with clear source badges."
+               data-zh="Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy 只要在同一个仓库干活，就会自动合并进同一间办公室并标明来源。">
+              Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions sharing the same repo automatically merge into one office room with clear source badges.
             </p>
           </article>
-          <article class="pillar">
-            <p class="pillar-num way-num">02</p>
+          <article class="feature-card">
             <h3 data-en="Zero Bloat" data-zh="零臃肿依赖">Zero Bloat</h3>
-            <p data-en="100% native SwiftUI + SpriteKit in a 3.2 MB notarized .dmg. No Electron runtime, no Node.js or Python sidecar, no background daemon."
-               data-zh="纯原生 SwiftUI + SpriteKit，公证安装包仅 3.2 MB。无 Electron、无 Python 或 Node 附属进程，无后台常驻服务。">
-              100% native SwiftUI + SpriteKit in a 3.2 MB notarized .dmg. No Electron runtime, no Node.js or Python sidecar, no background daemon.
+            <p data-en="100% native SwiftUI + SpriteKit in a 3.3 MB notarized .dmg (~6 MB installed). No Electron, no Node.js or Python sidecar, no local web server."
+               data-zh="纯原生 SwiftUI + SpriteKit，公证安装包 3.3 MB（安装后约 6 MB）。无 Electron、无 Python 或 Node 附属进程，无本地网页服务。">
+              100% native SwiftUI + SpriteKit in a 3.3 MB notarized .dmg (~6 MB installed). No Electron, no Node.js or Python sidecar, no local web server.
             </p>
           </article>
-          <article class="pillar">
-            <p class="pillar-num way-num">03</p>
-            <h3 data-en="Verifiably Read-Only" data-zh="可核验的只读">Verifiably Read-Only</h3>
-            <p data-en="Opens local SQLite and JSONL logs in strict read-only mode. Never patches tools, never injects prompts, and makes zero silent network requests."
-               data-zh="仅以严格只读方式读取本地数据库与日志，绝不修改工具文件、不注入提示词，也无任何后台静默联网。">
-              Opens local SQLite and JSONL logs in strict read-only mode. Never patches tools, never injects prompts, and makes zero silent network requests.
+          <article class="feature-card">
+            <h3 data-en="Read-Only &amp; Local-First" data-zh="只读与本地优先">Read-Only &amp; Local-First</h3>
+            <p data-en="Opens local SQLite databases and JSONL logs with SQLITE_OPEN_READONLY and PRAGMA query_only=ON. Never modifies tool data or injects hooks. Zero telemetry."
+               data-zh="以 SQLITE_OPEN_READONLY 与 PRAGMA query_only=ON 只读打开本地数据库与日志，绝不改数据、不注入钩子，零遥测。">
+              Opens local SQLite databases and JSONL logs with SQLITE_OPEN_READONLY and PRAGMA query_only=ON. Never modifies tool data or injects hooks. Zero telemetry.
             </p>
           </article>
-          <article class="pillar">
-            <p class="pillar-num way-num">04</p>
-            <h3 data-en="Lights Off When Idle" data-zh="空闲自动关灯">Lights Off When Idle</h3>
-            <p data-en="Flip one switch in the top island to enter pure quota-ring mode and completely release the Pixel HQ window and collection timers."
-               data-zh="右上角一键关闭「看台」即可切入纯额度环模式，彻底释放二级办公楼窗口与后台采集内存。">
-              Flip one switch in the top island to enter pure quota-ring mode and completely release the Pixel HQ window and collection timers.
+          <article class="feature-card">
+            <h3 data-en="Pure Quota Mode &amp; Auto Lights-Off" data-zh="纯额度模式与空闲关灯">Pure Quota Mode &amp; Auto Lights-Off</h3>
+            <p data-en="Rooms where every worker is idle turn their lights off automatically. Flip the top-level switch anytime to release the Pixel HQ window and keep only quota rings."
+               data-zh="房间全员空闲时自动关灯；右上角一键关闭「看台」即可彻底释放像素办公楼窗口，仅保留简洁额度环。">
+              Rooms where every worker is idle turn their lights off automatically. Flip the top-level switch anytime to release the Pixel HQ window and keep only quota rings.
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="paper-section" id="trust" aria-labelledby="trustTitle">
+    <section class="section" id="trust">
       <div class="shell">
         <div class="section-head">
-          <div>
-            <p class="section-eyebrow" data-en="Verifiable Trust Sheet" data-zh="可审计只读清单">Verifiable Trust Sheet</p>
-            <h2 class="section-title" id="trustTitle"
-                data-en="Exactly what we read — and nothing we write."
-                data-zh="只读哪些路径，一笔一划写清楚。">
-              Exactly what we read — and nothing we write.
-            </h2>
-          </div>
+          <h2 class="section-title" data-en="Verifiable Read-Only Trust Sheet" data-zh="可核验的只读信任清单">
+            Verifiable Read-Only Trust Sheet
+          </h2>
           <p class="section-sub"
-             data-en="Every adapter is open source under MIT. Inspect the exact local directories and network boundaries below."
-             data-zh="全部适配器均以 MIT 协议开源，下表列出了应用访问的本地目录与网络边界。">
-            Every adapter is open source under MIT. Inspect the exact local directories and network boundaries below.
+             data-en="Every adapter is MIT open source. Exact local directories, read methods, and optional network paths are listed below."
+             data-zh="全部适配器均按 MIT 协议开源，下表完整列出访问路径与可选联网边界。">
+            Every adapter is MIT open source. Exact local directories, read methods, and optional network paths are listed below.
           </p>
         </div>
 
         <div class="table-wrap">
-          <table class="book-table">
+          <table class="trust-table">
             <thead>
               <tr>
                 <th data-en="Harness" data-zh="接入工具">Harness</th>
-                <th data-en="Local Read Path" data-zh="本地只读路径">Local Read Path</th>
-                <th data-en="Data Format" data-zh="读取方式">Data Format</th>
-                <th data-en="Write Access" data-zh="写入权限">Write Access</th>
+                <th data-en="Local Read Path" data-zh="本地读取路径">Local Read Path</th>
+                <th data-en="Method" data-zh="读取方式">Method</th>
+                <th data-en="Data Writes" data-zh="数据写入">Data Writes</th>
                 <th data-en="Background Net" data-zh="后台联网">Background Net</th>
               </tr>
             </thead>
@@ -313,35 +246,35 @@
               <tr>
                 <td class="tool-name">Claude Code</td>
                 <td class="mono-cell">~/.claude</td>
-                <td data-en="JSONL logs (read-only)" data-zh="JSONL 日志只读">JSONL logs (read-only)</td>
+                <td data-en="JSONL logs (ro)" data-zh="JSONL 日志只读">JSONL logs (ro)</td>
                 <td data-en="None" data-zh="无">None</td>
                 <td class="way-num" data-en="0 requests" data-zh="0 次">0 requests</td>
               </tr>
               <tr>
                 <td class="tool-name">Cursor</td>
                 <td class="mono-cell" data-en="Workspace SQLite DBs" data-zh="本地工作区 SQLite">Workspace SQLite DBs</td>
-                <td data-en="SQLite mode=ro" data-zh="SQLite 只读查询">SQLite mode=ro</td>
+                <td data-en="SQLite ro (indexed PK)" data-zh="SQLite 主键只读">SQLite ro (indexed PK)</td>
                 <td data-en="None" data-zh="无">None</td>
                 <td class="way-num" data-en="0 requests" data-zh="0 次">0 requests</td>
               </tr>
               <tr>
                 <td class="tool-name">Codex</td>
                 <td class="mono-cell">~/.codex</td>
-                <td data-en="Rollout JSONL + SQLite (ro)" data-zh="会话日志与数据库只读">Rollout JSONL + SQLite (ro)</td>
+                <td data-en="SQLite ro + JSONL" data-zh="SQLite 只读 + 日志">SQLite ro + JSONL</td>
                 <td data-en="None" data-zh="无">None</td>
                 <td class="way-num" data-en="0 requests" data-zh="0 次">0 requests</td>
               </tr>
               <tr>
                 <td class="tool-name">Antigravity</td>
                 <td class="mono-cell">~/.gemini</td>
-                <td data-en="Session transcripts (ro)" data-zh="本地会话记录只读">Session transcripts (ro)</td>
+                <td data-en="SQLite ro + CLI" data-zh="SQLite 只读 + CLI">SQLite ro + CLI</td>
                 <td data-en="None" data-zh="无">None</td>
-                <td class="way-num" data-en="0 requests" data-zh="0 次">0 requests</td>
+                <td class="way-num" data-en="0 default (opt-in agy usage)" data-zh="默认 0 次（可手动开启）">0 default (opt-in agy usage)</td>
               </tr>
               <tr>
                 <td class="tool-name">WorkBuddy / CodeBuddy</td>
                 <td class="mono-cell">~/.workbuddy · ~/.codebuddy</td>
-                <td data-en="Local session metadata (ro)" data-zh="本地会话元数据只读">Local session metadata (ro)</td>
+                <td data-en="SQLite ro + JSONL" data-zh="SQLite 只读 + 日志">SQLite ro + JSONL</td>
                 <td data-en="None" data-zh="无">None</td>
                 <td class="way-num" data-en="0 requests" data-zh="0 次">0 requests</td>
               </tr>
@@ -349,76 +282,71 @@
           </table>
         </div>
 
-        <p class="trust-footnotes"
-           data-en="Manual Update Check: Zero background polling. Only when you click &quot;Check for Updates…&quot; in the menu does the app make a single GET request to the GitHub Releases API for the latest tag. Optional AI Secretary (your own Gemini API key in macOS Keychain) and Remote SSH GPU probe are both disabled by default."
-           data-zh="手动检查更新：无任何后台轮询，仅在你手动点击菜单中的「检查更新…」时向 GitHub Releases 接口发起一次版本号查询。可选的 AI 秘书（使用你自己存在钥匙串里的 Gemini API Key）与远程 SSH GPU 监控默认均处于关闭状态。">
-          Manual Update Check: Zero background polling. Only when you click "Check for Updates…" in the menu does the app make a single GET request to the GitHub Releases API for the latest tag. Optional AI Secretary (your own Gemini API key in macOS Keychain) and Remote SSH GPU probe are both disabled by default.
+        <p class="trust-note"
+           data-en="SQLite &amp; Network Details: Zero data/schema writes and zero sidecar creation on closed or unrecovered WAL databases (active live WAL databases attach via standard SQLite shared-memory coordination). Manual Update Check sends one GET to GitHub Releases only when clicked. Optional Antigravity quota polling (agy usage --json, off by default), optional 7-provider AI Secretary (Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or custom OpenAI-compatible; keys in macOS Keychain or local env vars; off by default), and optional SSH GPU monitor are all opt-in."
+           data-zh="SQLite 与联网说明：零表数据/结构写入，已关闭及未恢复的 WAL 库零旁路文件创建（活跃中的 WAL 库按 SQLite 标准共享内存机制附着）。手动检查更新仅在点击时查询一次 GitHub Releases 版本号。可选 Antigravity 自动额度查询（agy usage --json，默认关闭）、可选 7 家 AI 秘书接口（Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama、自定义兼容地址；密钥存钥匙串或读本地环境变量；默认关闭）与远程 SSH GPU 监控均默认关闭。">
+          SQLite &amp; Network Details: Zero data/schema writes and zero sidecar creation on closed or unrecovered WAL databases (active live WAL databases attach via standard SQLite shared-memory coordination). Manual Update Check sends one GET to GitHub Releases only when clicked. Optional Antigravity quota polling (agy usage --json, off by default), optional 7-provider AI Secretary (Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or custom OpenAI-compatible; keys in macOS Keychain or local env vars; off by default), and optional SSH GPU monitor are all opt-in.
         </p>
       </div>
     </section>
 
-    <section class="paper-section no-border" id="download" aria-labelledby="downloadTitle">
+    <section class="section" id="download">
       <div class="shell">
         <div class="section-head">
-          <div>
-            <p class="section-eyebrow" data-en="Download &amp; Support" data-zh="下载与支持">Download &amp; Support</p>
-            <h2 class="section-title" id="downloadTitle"
-                data-en="Free forever. Optional early backing."
-                data-zh="永久免费使用，自愿早鸟支持。">
-              Free forever. Optional early backing.
-            </h2>
-          </div>
+          <h2 class="section-title" data-en="Free forever. Optional backing." data-zh="永久免费，自愿早鸟支持。">
+            Free forever. Optional backing.
+          </h2>
           <p class="section-sub"
-             data-en="The complete local macOS app and Apple-notarized .dmg are permanently free under MIT. Zero feature locks in the open-source repo."
-             data-zh="完整本地 macOS 应用与苹果公证 .dmg 永久免费并按 MIT 协议开源，开源仓库里没有任何付费功能锁。">
-            The complete local macOS app and Apple-notarized .dmg are permanently free under MIT. Zero feature locks in the open-source repo.
+             data-en="The complete local macOS monitor and Apple-notarized .dmg are permanently free under MIT. Zero paywalls or license locks in source."
+             data-zh="完整本地 macOS 应用与苹果公证 .dmg 永久免费并按 MIT 开源，源码里没有任何付费锁。">
+            The complete local macOS monitor and Apple-notarized .dmg are permanently free under MIT. Zero paywalls or license locks in source.
           </p>
         </div>
 
         <div class="tiers-grid">
-          <div class="tier-card">
-            <p class="tier-kicker" data-en="Open Source · MIT License" data-zh="开源版本 · MIT 协议">Open Source · MIT License</p>
+          <div class="tier-card primary-tier">
+            <p class="tier-tag" data-en="MIT Open Source" data-zh="MIT 开源">MIT Open Source</p>
             <h3 class="tier-name" data-en="Free Forever" data-zh="永久免费版">Free Forever</h3>
             <div class="tier-price-row">
               <span class="tier-price way-num">$0</span>
-              <span class="tier-unit" data-en="notarized .dmg + Homebrew" data-zh="公证 .dmg + Homebrew">notarized .dmg + Homebrew</span>
+              <span class="tier-unit" data-en="3.3 MB notarized .dmg" data-zh="3.3 MB 公证版 .dmg">3.3 MB notarized .dmg</span>
             </div>
             <ul class="tier-list">
-              <li data-en="Free 3.2 MB Apple-notarized arm64 .dmg — no Xcode required" data-zh="免费 3.2 MB 苹果公证版安装包，免装 Xcode 双击即开">Free 3.2 MB Apple-notarized arm64 .dmg — no Xcode required</li>
-              <li data-en="All 5 harnesses + Pixel Office HQ + Dynamic Island" data-zh="五款工具全功能 + 像素办公楼 + 原生灵动岛">All 5 harnesses + Pixel Office HQ + Dynamic Island</li>
-              <li data-en="Works on macOS 15–27.2 (notch pill) &amp; 27.3+ (Dynamic Island)" data-zh="兼容 macOS 15–27.2 刘海胶囊与 27.3+ 原生灵动岛">Works on macOS 15–27.2 (notch pill) &amp; 27.3+ (Dynamic Island)</li>
-              <li data-en="Zero telemetry, zero background requests, manual update check" data-zh="零遥测、零后台静默联网，仅手动点击检查更新">Zero telemetry, zero background requests, manual update check</li>
+              <li data-en="Free Apple-notarized arm64 .dmg — no Xcode required" data-zh="免费苹果公证版安装包，免装 Xcode 双击即开">Free Apple-notarized arm64 .dmg — no Xcode required</li>
+              <li data-en="All 5 harnesses + Pixel Office HQ + notch monitor" data-zh="五款工具全功能 + 像素办公楼 + 刘海状态看台">All 5 harnesses + Pixel Office HQ + notch monitor</li>
+              <li data-en="macOS 15.0–27.2 (notch pill) &amp; 27.3+ (Live Activity)" data-zh="兼容 macOS 15.0–27.2 刘海胶囊与 27.3+ 实时活动">macOS 15.0–27.2 (notch pill) &amp; 27.3+ (Live Activity)</li>
+              <li data-en="Zero telemetry · zero background calls by default" data-zh="零遥测 · 默认零后台联网">Zero telemetry · zero background calls by default</li>
             </ul>
-            <a class="ed-btn ed-btn-ink ed-btn-full" href="https://github.com/edisonwu0521/agent-island/releases/latest" target="_blank" rel="noopener"
+            <a class="btn-primary btn-full" href="https://github.com/edisonwu0521/agent-island/releases/latest" target="_blank" rel="noopener"
                data-en="Download Free .dmg"
                data-zh="免费下载公证版 .dmg">Download Free .dmg</a>
-            <div class="brew-strip tier-brew" aria-label="Homebrew command">
-              <code>brew install --cask edisonwu0521/tap/agent-island</code>
-              <button class="ed-btn-copy" type="button" data-copy="brew install --cask edisonwu0521/tap/agent-island"
+            <div class="brew-inline tier-brew" aria-label="Homebrew command">
+              <code><span class="brew-prompt">$</span>brew install --cask edisonwu0521/tap/agent-island</code>
+              <button class="copy-btn" type="button" data-copy="brew install --cask edisonwu0521/tap/agent-island"
                       data-en="Copy" data-zh="复制">Copy</button>
             </div>
           </div>
 
-          <div class="tier-card supporter">
-            <p class="tier-kicker" data-en="Optional · One-Time Backing" data-zh="自愿支持 · 一次性付款">Optional · One-Time Backing</p>
+          <div class="tier-card">
+            <p class="tier-tag" data-en="Optional · One-Time" data-zh="自愿支持 · 一次性">Optional · One-Time</p>
             <h3 class="tier-name" data-en="Early Supporter" data-zh="早鸟支持者">Early Supporter</h3>
             <div class="tier-price-row">
               <span class="tier-price way-num">$9.90</span>
-              <span class="tier-unit" data-en="one-time · Pro 1.x lifetime" data-zh="一次付款 · 含 Pro 1.x 永久">one-time · Pro 1.x lifetime</span>
+              <span class="tier-unit" data-en="one-time · Pro 1.x lifetime" data-zh="一次付款 · 含 Pro 1.x">one-time · Pro 1.x lifetime</span>
             </div>
             <ul class="tier-list">
-              <li data-en="Directly funds ongoing maintenance and new harness adapters" data-zh="直接支持独立开发者长期维护与新工具适配">Directly funds ongoing maintenance and new harness adapters</li>
-              <li data-en="Lifetime license to planned Pro 1.x local features" data-zh="赠送规划中的 Pro 1.x 本地功能永久授权">Lifetime license to planned Pro 1.x local features</li>
-              <li data-en="Scope: cost caps, Bark / ntfy / Telegram alerts, LAN view, themes" data-zh="范围：费用上限预警、Bark / ntfy / Telegram 只读提醒、局域网总览、主题">Scope: cost caps, Bark / ntfy / Telegram alerts, LAN view, themes</li>
+              <li data-en="Directly funds ongoing development &amp; new adapters" data-zh="直接支持独立开发者持续更新与新工具适配">Directly funds ongoing development &amp; new adapters</li>
+              <li data-en="Lifetime access to planned Pro 1.x local feature set" data-zh="赠送规划中 Pro 1.x 本地功能集永久授权">Lifetime access to planned Pro 1.x local feature set</li>
+              <li data-en="Scope: cost caps, Bark/ntfy/TG alerts, LAN view, themes" data-zh="范围：费用上限预警、Bark/ntfy/TG 只读提醒、局域网总览、主题">Scope: cost caps, Bark/ntfy/TG alerts, LAN view, themes</li>
               <li data-en="Excludes future hosted cloud · tax-inclusive via Creem" data-zh="不含未来云托管服务 · 通过 Creem 含税结算">Excludes future hosted cloud · tax-inclusive via Creem</li>
             </ul>
-            <a class="ed-btn ed-btn-line ed-btn-full" id="buyBtnCard" href="https://www.creem.io/product/prod_PHmH8FSQddCHXpXspNBIy" target="_blank" rel="noopener"
-               data-en="Become an Early Supporter — $9.90"
-               data-zh="成为早鸟支持者 — $9.90">Become an Early Supporter — $9.90</a>
+            <a class="btn-secondary btn-full" id="buyBtnCard" href="https://www.creem.io/product/prod_PHmH8FSQddCHXpXspNBIy" target="_blank" rel="noopener"
+               data-en="Support Agent Island — $9.90"
+               data-zh="成为早鸟支持者 — $9.90">Support Agent Island — $9.90</a>
             <p class="tier-fine"
-               data-en="14-day no-questions-asked refund, plus a 100% refund guarantee if Pro 1.x does not ship within 6 months."
-               data-zh="支持 14 天无理由全额退款；若 6 个月内 Pro 1.x 仍未发布，邮件联系即可全额退款。">
-              14-day no-questions-asked refund, plus a 100% refund guarantee if Pro 1.x does not ship within 6 months.
+               data-en="14-day refund on any order, plus a 100% refund guarantee if the planned Pro 1.x local feature set does not ship within 6 months."
+               data-zh="所有订单支持 14 天无理由全额退款；若规划的 Pro 1.x 本地功能集 6 个月内未发布，邮件联系即可全额退款。">
+              14-day refund on any order, plus a 100% refund guarantee if the planned Pro 1.x local feature set does not ship within 6 months.
             </p>
           </div>
         </div>
@@ -429,19 +357,21 @@
   <footer class="site-footer">
     <div class="shell footer-inner">
       <div class="footer-brand">
-        <img class="footer-wordmark" src="./assets/way-wordmark-ink.svg" alt="Way Studio" width="43" height="17" />
-        <span data-en="MIT Licensed · Native Swift" data-zh="MIT 开源协议 · 纯原生 Swift">MIT Licensed · Native Swift</span>
+        <img class="footer-wordmark" src="./assets/way-wordmark-sm-paper.svg" alt="Way Studio" width="46" height="15" />
+        <span class="footer-branch">01</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span data-en="MIT Licensed · Native Swift" data-zh="MIT 开源 · 纯原生 Swift">MIT Licensed · Native Swift</span>
       </div>
       <div class="footer-links">
-        <a href="./privacy.html" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</a>
-        <a href="./terms.html" data-en="Terms &amp; Refund" data-zh="服务与退款">Terms &amp; Refund</a>
-        <a href="mailto:edison.wu0521@gmail.com">edison.wu0521@gmail.com</a>
+        <a href="/privacy" data-en="Privacy" data-zh="隐私政策">Privacy</a>
+        <a href="/terms" data-en="Terms &amp; Refund" data-zh="服务与退款">Terms &amp; Refund</a>
+        <a href="mailto:support@waystudio.dev">support@waystudio.dev</a>
         <a href="https://github.com/edisonwu0521/agent-island" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </footer>
 
-  <dialog class="lightbox" id="lightbox" aria-label="Image preview">
+  <dialog class="lightbox" id="lightbox" aria-label="Screenshot preview">
     <div class="lightbox-inner">
       <div class="lightbox-bar">
         <span class="lightbox-caption" id="lightboxCaption"></span>
@@ -452,7 +382,6 @@
   </dialog>
 
   <script>
-    const CHECKOUT_URL = "https://www.creem.io/product/prod_PHmH8FSQddCHXpXspNBIy";
     const LANG_KEY = "agent-island-lang";
     const langBtn = document.getElementById("langBtn");
 
@@ -472,13 +401,6 @@
 
     if (new URLSearchParams(window.location.search).get("thanks") === "1") {
       document.getElementById("thanksBanner").classList.add("show");
-    }
-
-    if (CHECKOUT_URL) {
-      ["buyBtnTop", "buyBtnCard"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.href = CHECKOUT_URL;
-      });
     }
 
     function applyLang() {

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07080A" />
+  <title>Page Not Found — Agent Island</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/assets/way-site.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="product-brand" href="/" aria-label="Agent Island Home">
+        <img class="product-icon" src="/assets/apple-touch-icon.png" alt="Agent Island" width="26" height="26" />
+        <span>Agent Island</span>
+      </a>
+      <nav class="nav-group" aria-label="Primary navigation">
+        <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">中文</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="error-wrap">
+    <p class="error-code">404</p>
+    <h1 class="error-title" data-en="Page not found." data-zh="页面不存在。">Page not found.</h1>
+    <p class="error-desc" data-en="The page you requested does not exist on this site."
+       data-zh="你访问的页面不存在，可以返回首页继续浏览。">
+      The page you requested does not exist on this site.
+    </p>
+    <a class="btn-primary" href="/" data-en="Back to Home" data-zh="返回首页">Back to Home</a>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand">
+        <img class="footer-wordmark" src="/assets/way-wordmark-sm-paper.svg" alt="Way Studio" width="46" height="15" />
+        <span class="footer-branch">01</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span data-en="MIT Licensed · Native Swift" data-zh="MIT 开源 · 纯原生 Swift">MIT Licensed · Native Swift</span>
+      </div>
+      <div class="footer-links">
+        <a href="/privacy" data-en="Privacy" data-zh="隐私政策">Privacy</a>
+        <a href="/terms" data-en="Terms &amp; Refund" data-zh="服务与退款">Terms &amp; Refund</a>
+        <a href="mailto:support@waystudio.dev">support@waystudio.dev</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const LANG_KEY = "agent-island-lang";
+    const langBtn = document.getElementById("langBtn");
+    let lang = "en";
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      lang = (saved === "zh" || saved === "en") ? saved : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
+    } catch (_) {}
+    function applyLang() {
+      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
+      langBtn.textContent = lang === "en" ? "中文" : "EN";
+      document.querySelectorAll("[data-en]").forEach((el) => {
+        el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+      });
+    }
+    langBtn.addEventListener("click", () => {
+      lang = lang === "en" ? "zh" : "en";
+      try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+      applyLang();
+    });
+    applyLang();
+  </script>
+</body>
+</html>

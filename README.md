@@ -10,7 +10,7 @@ Native Swift macOS Dynamic Island & Pixel Office HQ for **Claude Code (`cc`)**, 
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20Notch-000000?logo=apple&logoColor=white)
 ![Bundle Size](https://img.shields.io/badge/Bundle-~6%20MB-2ea44f)
-![Idle CPU](https://img.shields.io/badge/Idle%20CPU-0%25-0ea5e9)
+![Idle CPU](https://img.shields.io/badge/Idle%20CPU-~0%25-0ea5e9)
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 
 **[中文说明 (README.zh-CN.md)](./README.zh-CN.md)** · **[Quick Start](#quick-start)** · **[Add a Harness](./docs/ADDING_A_HARNESS.md)** · **[Signing Guide](./docs/SIGNING_AND_INSTALL.md)**
@@ -25,7 +25,7 @@ Native Swift macOS Dynamic Island & Pixel Office HQ for **Claude Code (`cc`)**, 
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-**Free Apple-notarized `.dmg` (3.2 MB, Apple Silicon):** [Download Latest Release](https://github.com/edisonwu0521/agent-island/releases/latest) · **Try 100% synthetic demo:** `make demo-en`
+**Free Apple-notarized `.dmg` (3.3 MB, Apple Silicon):** [Download Latest Release](https://github.com/edisonwu0521/agent-island/releases/latest) · **Try 100% synthetic demo:** `make demo-en`
 
 ![Native macOS Dynamic Island — All 4 States](./docs/assets/island-showcase.png)
 
@@ -48,10 +48,12 @@ brew install --cask edisonwu0521/tap/agent-island
 
 If you run multiple AI coding agents in parallel across terminals and editors, you constantly lose track of **who is still running, who is waiting on your reply, whose context is about to overflow, and how much weekly quota is left**.
 
+> **How it differs from Pixel Agents, Claude Squad, and cmux:** Pixel Agents lives inside one editor, Claude Squad drives tmux sessions, and cmux replaces your terminal. Agent Island is an **out-of-process, read-only macOS notch observer** across five harnesses that merges same-repo sessions into one room — without taking over your PTY.
+
 | | **Agent Island** | Typical Electron / Web Dashboards |
 | --- | --- | --- |
-| **App Size** | **~6 MB** (100% Native Swift + SpriteKit) | 180–400 MB |
-| **Idle CPU** | **0%** (FSEvents + Pure Quota Mode) | 2–8% constant polling |
+| **App Size** | **~6 MB** app bundle (`3.3 MB` `.dmg`) | 180–400 MB |
+| **Idle CPU** | **~0%** (FSEvents + Pure Quota Mode) | 2–8% constant polling |
 | **Runtime Deps** | **Zero** (no Python, Node, or local server) | Node / Python sidecars |
 | **Data Access** | **100% Read-Only SQLite & JSONL** | Often requires hooks or daemons |
 | **Privacy** | **Local-first** (AI secretary & SSH GPU off by default) | Telemetry / cloud logins |
@@ -87,10 +89,10 @@ Agent Island **never modifies your coding tool data, injects hooks, or runs a ba
   - `~/.gemini/antigravity/` & `~/.gemini/antigravity-cli/`
   - `~/.workbuddy/` (`workbuddy.db`, `projects/`) & `~/.codebuddy/`
 - **Network behavior:**
-  - **Zero telemetry and zero background calls from Claude Code, Cursor, Codex, or WorkBuddy** (strictly local disk reads).
-  - **Optional Antigravity quota polling:** When Antigravity is enabled, Agent Island periodically invokes `agy usage --json` (cached 5 min) to display remaining quota; turn off **Antigravity auto-check quota** in Settings for strict offline mode (manual refresh still works).
+  - **Zero telemetry and zero background network calls by default.** Claude Code, Cursor, Codex, and WorkBuddy are strictly local disk reads.
+  - **Optional Antigravity quota polling (off by default):** Turn on **Antigravity auto-check quota** in Settings to invoke `agy usage --json` every 5 min (contacts Google via your own `agy` CLI). Manual Refresh still works when off.
   - The only built-in HTTP request is the **manual** menu item `Check for Updates…` (single GET to GitHub Releases API, never uploads local data).
-  - Optional AI Secretary (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or any Custom OpenAI-compatible endpoint; API keys stored only in macOS Keychain) and optional SSH remote GPU monitor are **disabled by default**.
+  - Optional AI Secretary (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or any Custom OpenAI-compatible endpoint; keys stored in macOS Keychain or read from local env vars) and optional SSH remote GPU monitor are **disabled by default**.
 
 ---
 
@@ -103,7 +105,7 @@ Use one tool or all five together. Agent Island auto-detects what's installed on
 | **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`, `subagents/`, `teams/`, `tasks/` | Optional `statusLine` bridge (`5h`/`7d`) | Copies `claude --resume <id>` + opens dir |
 | **Cursor (`cur`)** | `CUR` | `~/Library/Application Support/Cursor/User/` (indexed PK reads only) | `--` (no local quota file yet) | Activates `Cursor.app` + opens workspace |
 | **Codex** | `CDX` | `~/.codex/sqlite/state_5.sqlite` or `state_5.sqlite` (internal `guardian` filtered) + `sessions/` | Auto from rollout `rate_limits` | Copies `codex resume <id>` + opens dir |
-| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` & `antigravity-cli/` | Auto via `agy usage --json` | Activates app + optional AX jump |
+| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` & `antigravity-cli/` | Optional `agy usage --json` (off by default) | Activates app + optional AX jump |
 | **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/` (+ `~/.codebuddy/` CLI) | `--` (no local quota file yet) | Activates `WorkBuddy.app` or CLI resume |
 
 > **Note:** Same-workspace sessions across different harnesses automatically merge into **one shared room**, color-coded by `CC / CUR / CDX / AGY / WB` badges. Rooms where every worker is idle **turn their lights off automatically**.
@@ -133,7 +135,7 @@ flowchart LR
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-Or download the free notarized `.dmg` (`arm64`, 3.2 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest).
+Or download the free notarized `.dmg` (`arm64`, 3.3 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest).
 
 ### Build From Source (Alternative)
 
@@ -162,7 +164,7 @@ make demo-en   # or: make demo-zh
 make install
 ```
 
-Want zero Xcode setup? Grab the Developer ID signed, Apple-notarized `.dmg` installer at [the official download page](https://agentisland.waystudio.dev/#download) (\$9.90 one-time). Source releases are tracked on [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases).
+Want zero Xcode setup? Download the **free** Developer ID signed, Apple-notarized `.dmg` (`arm64`, 3.3 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) or install via `brew install --cask edisonwu0521/tap/agent-island`. See also [the official website](https://agentisland.waystudio.dev/#download).
 
 ### macOS Version Support
 - **macOS 27.3+ SDK:** Builds host app **plus** the native `ActivityKit` / `WidgetKit` Dynamic Island extension (`AgentIslandWidget.appex`).

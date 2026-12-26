@@ -131,23 +131,31 @@ struct SettingsPopoverView: View {
                             store.forceRefresh(refreshQuotas: false)
                         }
 
-                    Toggle(L10n.t("Antigravity 自动查询剩余额度（调用 agy usage）", "Antigravity auto-check quota (calls agy usage)"), isOn: $agyQuotaPolling)
-                        .font(.system(size: 11))
-                        .onChange(of: agyQuotaPolling) { _, v in
-                            AppConfig.shared.antigravityQuotaPollingEnabled = v
-                            if v {
-                                store.forceRefresh()
-                            }
+                    if AppConfig.shared.mode(for: .antigravity) != .disabled {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Toggle(L10n.t("Antigravity 自动查询剩余额度", "Antigravity auto-check quota"), isOn: $agyQuotaPolling)
+                                .font(.system(size: 11))
+                                .onChange(of: agyQuotaPolling) { _, v in
+                                    AppConfig.shared.antigravityQuotaPollingEnabled = v
+                                    if v {
+                                        store.forceRefresh()
+                                    }
+                                }
+                            Text(L10n.t("默认关闭。开启后每 5 分钟通过 agy usage 向 Google 查询额度；关闭时仍可点菜单手动刷新。", "Off by default. When on, runs agy usage every 5 min (contacts Google). Manual Refresh still works when off."))
+                                .font(.system(size: 9))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                    }
                 }
 
                 Divider()
 
                 // Optional AI Secretary enhancement (off by default)
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle(L10n.t("可选 AI 秘书增强（默认纯本地）", "Optional AI Secretary (Local by default)"), isOn: $flashLite.isEnabled)
+                    Toggle(L10n.t("AI 秘书增强（关闭 = 纯本地规则简报）", "AI Secretary (off = rule-based local summaries)"), isOn: $flashLite.isEnabled)
                         .font(.system(size: 11, weight: .semibold))
-                    Text(L10n.t("开启后将把脱敏后的会话摘要发往所选接口（支持 Gemini / OpenAI / Claude / DeepSeek / OpenRouter / 本地 Ollama，隐私项目默认隔离）", "When enabled, sends redacted summaries to your chosen provider (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, or local Ollama; private projects excluded)."))
+                    Text(L10n.t("开启后将把脱敏后的会话摘要发往所选接口（支持 Gemini / OpenAI / Claude / DeepSeek / OpenRouter / 本地 Ollama / 自定义兼容地址）。可通过 config.json 的 privacyBlockedKeywords 隔离敏感项目。", "When enabled, sends redacted summaries to your chosen provider (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, local Ollama, or custom endpoint). Filter sensitive projects via privacyBlockedKeywords in config.json."))
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -187,6 +195,7 @@ struct SettingsPopoverView: View {
                             TextField(aiProvider.defaultModelId, text: $aiModelId)
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(size: 11))
+                                .onSubmit { saveAIConfig(saveKeyIfPresent: false, silent: true) }
                         }
 
                         HStack(spacing: 6) {
@@ -197,6 +206,7 @@ struct SettingsPopoverView: View {
                             TextField(aiProvider.defaultBaseURL, text: $aiBaseURL)
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(size: 10.5))
+                                .onSubmit { saveAIConfig(saveKeyIfPresent: false, silent: true) }
                         }
 
                         HStack(spacing: 6) {
@@ -208,12 +218,9 @@ struct SettingsPopoverView: View {
                             )
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11))
-                            Button(L10n.t("保存", "Save")) {
-                                saveAIConfig(saveKeyIfPresent: true)
-                            }
-                            .controlSize(.small)
+                            .onSubmit { saveAIConfig(saveKeyIfPresent: true) }
                             if store.flashLite.hasKeychainKey(for: aiProvider) {
-                                Button(L10n.t("清除", "Clear")) {
+                                Button(L10n.t("清除 Key", "Clear Key")) {
                                     store.flashLite.clearCustomApiKey(for: aiProvider)
                                     aiTestGeneration += 1
                                     isTestingAI = false
@@ -224,18 +231,23 @@ struct SettingsPopoverView: View {
                             }
                         }
 
-                        HStack(spacing: 8) {
-                            Text(aiStatusText)
-                                .font(.system(size: 9.5))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                            Spacer()
+                        HStack(spacing: 6) {
+                            Button(L10n.t("保存配置", "Save Config")) {
+                                saveAIConfig(saveKeyIfPresent: true)
+                            }
+                            .controlSize(.small)
                             Button(isTestingAI ? L10n.t("测试中…", "Testing…") : L10n.t("测试连接", "Test")) {
                                 runAIConnectionTest()
                             }
                             .controlSize(.small)
                             .disabled(isTestingAI)
+                            Spacer()
                         }
+
+                        Text(aiStatusText)
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
 
                         if !aiTestStatus.isEmpty {
                             Text(aiTestStatus)
@@ -295,7 +307,10 @@ struct SettingsPopoverView: View {
             }
             .padding(14)
         }
-        .frame(width: 356, height: 480)
+        .frame(width: 356, height: 500)
+        .onDisappear {
+            saveAIConfig(saveKeyIfPresent: false, silent: true)
+        }
     }
 
     private var aiStatusText: String {
@@ -322,12 +337,14 @@ struct SettingsPopoverView: View {
         }
     }
 
-    private func saveAIConfig(saveKeyIfPresent: Bool) {
+    private func saveAIConfig(saveKeyIfPresent: Bool, silent: Bool = false) {
         let trimmedURL = aiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedURL.isEmpty,
            AISecretaryProtocol.resolveEndpointURL(provider: aiProvider, baseURL: trimmedURL, model: aiModelId) == nil {
-            aiTestFailed = true
-            aiTestStatus = L10n.t("地址无效：公网仅允许 HTTPS，HTTP 仅限本机或局域网", "Invalid URL: HTTPS required except localhost/LAN")
+            if !silent {
+                aiTestFailed = true
+                aiTestStatus = L10n.t("地址无效：公网仅允许 HTTPS，HTTP 仅限本机或局域网", "Invalid URL: HTTPS required except localhost/LAN")
+            }
             return
         }
         AppConfig.shared.aiProvider = aiProvider
@@ -346,10 +363,12 @@ struct SettingsPopoverView: View {
             }
         }
         store.flashLite.refreshUsageSummary()
-        aiTestStatus = ""
-        flashHint(savedKey
-                  ? L10n.t("配置与 Key 已保存", "Config & key saved")
-                  : L10n.t("接口配置已保存", "Provider config saved"))
+        if !silent {
+            aiTestStatus = ""
+            flashHint(savedKey
+                      ? L10n.t("配置与 Key 已保存", "Config & key saved")
+                      : L10n.t("接口配置已保存", "Provider config saved"))
+        }
     }
 
     private func runAIConnectionTest() {

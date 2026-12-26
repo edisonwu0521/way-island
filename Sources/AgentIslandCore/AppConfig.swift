@@ -107,7 +107,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
             HarnessKind.cursor.rawValue: .auto
         ],
         scanCodeBuddyCLI: Bool = true,
-        antigravityQuotaPollingEnabled: Bool = true,
+        antigravityQuotaPollingEnabled: Bool = false,
         aiSecretaryEnabled: Bool = false,
         aiProvider: AIProviderPreset = .gemini,
         aiBaseURL: String = "",
@@ -144,7 +144,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
             HarnessKind.cursor.rawValue: .auto
         ]
         self.scanCodeBuddyCLI = try c.decodeIfPresent(Bool.self, forKey: .scanCodeBuddyCLI) ?? true
-        self.antigravityQuotaPollingEnabled = try c.decodeIfPresent(Bool.self, forKey: .antigravityQuotaPollingEnabled) ?? true
+        self.antigravityQuotaPollingEnabled = try c.decodeIfPresent(Bool.self, forKey: .antigravityQuotaPollingEnabled) ?? false
         self.aiSecretaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiSecretaryEnabled) ?? false
         let provider = try c.decodeIfPresent(AIProviderPreset.self, forKey: .aiProvider) ?? .gemini
         self.aiProvider = provider

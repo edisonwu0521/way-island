@@ -10,7 +10,7 @@
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20灵动岛-000000?logo=apple&logoColor=white)
 ![包体积](https://img.shields.io/badge/包体积-~6%20MB-2ea44f)
-![静默 CPU](https://img.shields.io/badge/静默%20CPU-0%25-0ea5e9)
+![静默 CPU](https://img.shields.io/badge/静默%20CPU-~0%25-0ea5e9)
 ![开源协议](https://img.shields.io/badge/License-MIT-blue.svg)
 
 **[English README](./README.md)** · **[快速开始](#快速开始)** · **[接入新工具](./docs/ADDING_A_HARNESS.md)** · **[签名指南](./docs/SIGNING_AND_INSTALL.md)**
@@ -25,7 +25,7 @@
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-**免费苹果公证版 `.dmg`（3.2 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **纯假数据演示楼：** `make demo-zh`
+**免费苹果公证版 `.dmg`（3.3 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **纯假数据演示楼：** `make demo-zh`
 
 ![原生 macOS 灵动岛四态演示](./docs/assets/island-showcase.png)
 
@@ -41,10 +41,12 @@ brew install --cask edisonwu0521/tap/agent-island
 
 同时开好几个 AI 编程工具并行干活时，最头疼的就是：**谁还在跑、谁在等我拍板、谁的上下文快爆了、各家本周额度还剩多少**。
 
+> **与 Pixel Agents、Claude Squad、cmux 的区别：** Pixel Agents 绑定单一编辑器，Claude Squad 负责托管 tmux 会话，cmux 是替代终端的播放器；Agent Island 是**独立于进程之外的只读 macOS 刘海看台**，跨五款工具把同仓库会话合并成一间办公室，不接管你的终端 PTY。
+
 | 对比项 | **Agent Island** | 常见 Electron / 网页看板 |
 | --- | --- | --- |
-| **安装包体积** | **约 6 MB**（100% 原生 Swift + SpriteKit） | 180–400 MB |
-| **静默 CPU** | **0%**（文件事件驱动 + 纯用量模式） | 持续轮询 2–8% |
+| **应用体积** | **约 6 MB**（公证 `.dmg` 为 `3.3 MB`） | 180–400 MB |
+| **静默 CPU** | **~0%**（文件事件驱动 + 纯用量模式） | 持续轮询 2–8% |
 | **运行时依赖** | **零依赖**（无 Python / Node / 后台服务） | 需要常驻脚本或服务 |
 | **数据安全性** | **100% 只读访问**本地数据库与日志 | 常需注入钩子或常驻守护 |
 | **隐私设计** | **纯本地优先**（AI 秘书与远程 GPU 默认关闭） | 需云端登录或外发数据 |
@@ -80,10 +82,10 @@ Agent Island **绝不修改你的任何编码工具数据、不注入钩子、�
   - `~/.gemini/antigravity/` 与 `~/.gemini/antigravity-cli/`
   - `~/.workbuddy/`（`workbuddy.db`、`projects/`）与 `~/.codebuddy/`
 - **联网说明：**
-  - **零遥测。Claude Code、Cursor、Codex、WorkBuddy 全程纯本地读取，零后台联网。**
-  - **可选 Antigravity 额度查询：** 启用 Antigravity 时，会定期调用 `agy usage --json`（结果缓存 5 分钟）显示剩余额度；可在设置中关闭「Antigravity 自动查询剩余额度」切到纯离线模式（手动刷新仍可查询）。
+  - **零遥测，默认零后台联网。** Claude Code、Cursor、Codex、WorkBuddy 全程纯本地读取。
+  - **可选 Antigravity 额度查询（默认关闭）：** 在设置中开启「Antigravity 自动查询剩余额度」后，才会每 5 分钟调用 `agy usage --json`（通过你的 `agy` CLI 联系 Google）；关闭状态下仍可点击菜单手动刷新。
   - 唯一内置 HTTP 请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
-  - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥仅存本机钥匙串）与远程 SSH GPU 监控**默认关闭**。
+  - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥存本机钥匙串或读取本地环境变量）与远程 SSH GPU 监控**默认关闭**。
 
 ---
 
@@ -96,7 +98,7 @@ Agent Island **绝不修改你的任何编码工具数据、不注入钩子、�
 | **Claude Code (`cc`)** | `CC` | `~/.claude/projects/`、`subagents/`、`teams/`、`tasks/` | 可选 `statusLine` 桥接（`5h`/`7d`） | 复制 `claude --resume <id>` 并打开目录 |
 | **Cursor (`cur`)** | `CUR` | `~/Library/Application Support/Cursor/User/`（仅主键只读查询） | 显示 `--`（本机暂无额度文件） | 唤醒 `Cursor.app` 并打开项目目录 |
 | **Codex** | `CDX` | `~/.codex/sqlite/state_5.sqlite` 或 `state_5.sqlite`（已过滤内部 `guardian` 记录）与 `sessions/` | 自动读取日志 `rate_limits` | 复制 `codex resume <id>` 并打开目录 |
-| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` 与 `antigravity-cli/` | 自动执行 `agy usage --json` | 唤醒应用 + 可选侧边栏直达 |
+| **Antigravity (`agy`)** | `AGY` | `~/.gemini/antigravity/` 与 `antigravity-cli/` | 可选 `agy usage --json`（默认关闭） | 唤醒应用 + 可选侧边栏直达 |
 | **WorkBuddy / CodeBuddy** | `WB` | `~/.workbuddy/workbuddy.db` + `projects/`（兼容 `~/.codebuddy/`） | 显示 `--`（本机暂无额度文件） | 唤醒 `WorkBuddy.app` 或复制恢复命令 |
 
 > 同一个代码项目里的多工具会话会**自动合并到同一间办公室**，用 `CC / CUR / CDX / AGY / WB` 来源角标清晰区分；房间全员空闲时**自动关灯**。
@@ -126,7 +128,7 @@ flowchart LR
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-也可直接从 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) 免费下载苹果公证版 `.dmg`（`arm64`，3.2 MB）。
+也可直接从 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) 免费下载苹果公证版 `.dmg`（`arm64`，3.3 MB）。
 
 ### 一行源码编译（备选）
 
@@ -153,7 +155,7 @@ make demo-zh    # 或：make demo-en
 make install
 ```
 
-不想装 Xcode？可直接前往 [官方下载页](https://agentisland.waystudio.dev/#download) 获取 Developer ID 签名与苹果公证版 `.dmg` 安装包（\$9.90 一次买断）。源码版本发布记录见 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases)。
+不想装 Xcode？可直接前往 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) **免费**下载 Developer ID 签名与苹果公证版 `.dmg`（`arm64`，3.3 MB），或通过 `brew install --cask edisonwu0521/tap/agent-island` 安装。详见 [官网](https://agentisland.waystudio.dev/#download)。
 
 ### 系统版本兼容性
 - **macOS 27.3+ SDK**：完整编译主程序 + 原生灵动岛小组件（`AgentIslandWidget.appex`）。

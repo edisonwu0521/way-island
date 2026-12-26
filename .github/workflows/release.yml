@@ -45,7 +45,8 @@ jobs:
             ```bash
             brew install --cask edisonwu0521/tap/agent-island
             ```
-            Or download the attached `.dmg` below.
+            # Maintainer note: attach the locally notarized build/AgentIsland-<ver>-macos-arm64.dmg after tag release.
+            If attached below, download the notarized `.dmg` directly, or install via Homebrew above.
 
             ### Support Independent Development (Optional — \$9.90 Early Supporter)
             The local monitor is 100% free & MIT forever. Early Supporters help fund ongoing work and receive a lifetime license to planned Agent Island Pro 1.x local features (excludes future hosted cloud; 100% refund if Pro 1.x doesn't ship within 6 months):
