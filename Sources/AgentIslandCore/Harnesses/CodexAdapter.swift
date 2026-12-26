@@ -116,8 +116,11 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             return cachedSlot
         }
         var scanState = quotaScanState
-        let extraRollouts = recentRolloutPaths
+        var extraRollouts = recentRolloutPaths
         lock.unlock()
+        if extraRollouts.isEmpty {
+            extraRollouts = readRecentRolloutPathsFromDB(limit: 8)
+        }
 
         let (rem, rst, plan) = CodexQuotaScanner.scanSessionsDir(
             sessionsDir,
@@ -286,9 +289,11 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
                     isRunning = false
                 } else if tail?.lastEventType == "task_started" {
                     isRunning = mtimeFresh
+                } else if let tail {
+                    // Long-running turn streamed >512 KB (or a single oversized >512 KB record) without completing yet.
+                    isRunning = (tail.hasActivityEvents || tail.size > 512 * 1024) && (nowEpoch - effectiveUpdated) < 45
                 } else {
-                    // Long-running turn may stream >512 KB after task_started without completing yet.
-                    isRunning = (tail?.hasActivityEvents == true) && (nowEpoch - effectiveUpdated) < 45
+                    isRunning = false
                 }
                 let isUnread = !isRunning && (tail?.lastEventType == "task_complete") && (nowEpoch - effectiveUpdated) < 86400
                 let bgTasks = goalsByThread[r.id] ?? []
@@ -464,6 +469,28 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
             copyText: cmd,
             toastMessage: L10n.t("已复制 \(cmd)（可切到 Codex 终端继续）", "Copied \(cmd) (paste in Codex terminal to resume)")
         )
+    }
+
+    private func readRecentRolloutPathsFromDB(limit: Int = 8) -> [String] {
+        guard FileManager.default.fileExists(atPath: stateDB.path),
+              let db = SQLiteReadOnly.open(path: stateDB.path) else {
+            return []
+        }
+        defer { sqlite3_close(db) }
+        var paths: [String] = []
+        var stmt: OpaquePointer?
+        let sql = "SELECT rollout_path FROM threads WHERE archived = 0 AND rollout_path != '' ORDER BY updated_at DESC LIMIT ?"
+        if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+            defer { sqlite3_finalize(stmt) }
+            sqlite3_bind_int(stmt, 1, Int32(limit))
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                let p = SQLiteReadOnly.columnText(stmt, 0)
+                if !p.isEmpty {
+                    paths.append(p)
+                }
+            }
+        }
+        return paths
     }
 
     private func readThreadGoals() -> [String: [BackgroundTaskItem]] {

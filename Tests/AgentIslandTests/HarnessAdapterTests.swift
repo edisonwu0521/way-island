@@ -740,4 +740,81 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertFalse(doneRes.projects[0].conversations[0].isRunning)
         XCTAssertTrue(doneRes.projects[0].conversations[0].isUnread)
     }
+
+    func testCodexQuotaPureQuotaModeFindsOlderMonthResumedSession() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let isoOld = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 3600)))
+        let isoNew = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 10)))
+
+        let sessionsDir = dir.appendingPathComponent("sessions")
+        for ym in ["09/05", "10/01", "11/01", "12/01"] {
+            try FileManager.default.createDirectory(at: sessionsDir.appendingPathComponent("2026/\(ym)"), withIntermediateDirectories: true)
+        }
+        for ym in ["10/01", "11/01", "12/01"] {
+            let f = sessionsDir.appendingPathComponent("2026/\(ym)/rollout-m.jsonl")
+            let line = #"{"timestamp":"\#(isoOld)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":25.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+            try line.write(to: f, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 3600))], ofItemAtPath: f.path)
+        }
+
+        let sepFile = sessionsDir.appendingPathComponent("2026/09/05/rollout-sep.jsonl")
+        let sepLine = #"{"timestamp":"\#(isoNew)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":82.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+        try sepLine.write(to: sepFile, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 10))], ofItemAtPath: sepFile.path)
+
+        let dbURL = dir.appendingPathComponent("state_5.sqlite")
+        try execSQL(dbURL.path, """
+            CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+            CREATE TABLE threads (
+                id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, updated_at INTEGER NOT NULL,
+                source TEXT NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL, preview TEXT NOT NULL,
+                model TEXT, agent_nickname TEXT, is_pinned INTEGER DEFAULT 0, project_id TEXT,
+                tokens_used INTEGER DEFAULT 0, archived INTEGER DEFAULT 0
+            );
+            CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT PRIMARY KEY, status TEXT);
+            INSERT INTO threads VALUES ('t-sep', '\(sepFile.path)', \(now - 10), 'vscode', '/tmp/sep', 'Resumed Sep', '', 'codex', '', 0, '', 0, 0);
+            """)
+
+        // Simulate Pure Quota Mode: call probeQuota WITHOUT ever calling collectConversations()
+        let adapter = CodexAdapter(codexDir: dir)
+        let slot = adapter.probeQuota(force: true)
+        XCTAssertTrue(slot.available)
+        XCTAssertEqual(slot.remainingPct ?? -1, 18.0, accuracy: 0.1)
+    }
+
+    func testCodexAdapterSingleOversizedRecordBeyond512KBStaysRunning() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let isoStart = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 30)))
+        let dbURL = dir.appendingPathComponent("state_5.sqlite")
+        let rolloutURL = dir.appendingPathComponent("rollout-huge-single.jsonl")
+
+        let startLine = #"{"timestamp":"\#(isoStart)","type":"event_msg","payload":{"type":"task_started"}}"# + "\n"
+        let hugeBlob = String(repeating: "A", count: 600_000)
+        let hugeLine = #"{"timestamp":"\#(isoStart)","type":"response_item","payload":{"type":"output","data":"\#(hugeBlob)"}}"# + "\n"
+        try (startLine + hugeLine).write(to: rolloutURL, atomically: true, encoding: .utf8)
+
+        try execSQL(dbURL.path, """
+            CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+            INSERT INTO projects VALUES ('p1', 'demo-huge');
+            CREATE TABLE threads (
+                id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, updated_at INTEGER NOT NULL,
+                source TEXT NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL, preview TEXT NOT NULL,
+                model TEXT, agent_nickname TEXT, is_pinned INTEGER DEFAULT 0, project_id TEXT,
+                tokens_used INTEGER DEFAULT 0, archived INTEGER DEFAULT 0
+            );
+            CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT PRIMARY KEY, status TEXT);
+            INSERT INTO threads VALUES ('t-huge', '\(rolloutURL.path)', \(now), 'vscode', '/tmp/demo-huge', 'Huge output', 'Image payload', 'codex-model', '', 0, 'p1', 0, 0);
+            """)
+
+        let adapter = CodexAdapter(codexDir: dir)
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        XCTAssertEqual(res.projects.count, 1)
+        XCTAssertTrue(res.projects[0].conversations[0].isRunning)
+    }
 }

@@ -320,7 +320,6 @@ public enum CodexQuotaScanner {
                         && url.lastPathComponent.allSatisfy(\.isNumber)
                 }
                 .sorted { $0.lastPathComponent > $1.lastPathComponent }
-                .prefix(3)
             for mDir in monthDirs {
                 let dayDirs = ((try? fm.contentsOfDirectory(at: mDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? [])
                     .filter { url in
