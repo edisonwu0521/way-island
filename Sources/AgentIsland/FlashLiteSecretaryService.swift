@@ -159,9 +159,24 @@ final class FlashLiteSecretaryService: ObservableObject {
         usageSummary = client.currentSummary()
     }
 
-    func saveCustomApiKey(_ key: String) {
-        client.saveApiKey(key)
+    func saveCustomApiKey(_ key: String, for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
+        client.saveApiKey(key, for: provider)
         refreshUsageSummary()
+    }
+
+    func clearCustomApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
+        client.deleteApiKey(for: provider)
+        refreshUsageSummary()
+    }
+
+    func hasStoredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
+        client.hasStoredKey(for: provider)
+    }
+
+    func testConnection() async -> Result<String, Error> {
+        let result = await client.testConnection()
+        refreshUsageSummary()
+        return result
     }
 
     // MARK: - Main Event Entrypoints
@@ -733,7 +748,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             return
         }
         guard usageSummary.hasKey else {
-            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("未检测到 Gemini API Key，请先在设置中配置后再试。", "No Gemini API key configured. Add one in Settings first."), timestamp: Date()))
+            chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("当前 AI 秘书接口尚未配置完成，请先在设置中选择接口（或本地 Ollama）并填写密钥后再试。", "AI Secretary provider is not configured yet. Choose a provider (or local Ollama) in Settings first."), timestamp: Date()))
             return
         }
         guard !usageSummary.fuseTripped else {
@@ -766,6 +781,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             ) {
                 self.chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: res.text, timestamp: Date()))
             } else {
+                self.refreshUsageSummary()
                 let err = self.usageSummary.lastError
                 let msg = err.isEmpty
                     ? L10n.t("刚才网络开小差了，请稍后再问。", "Network request failed. Please try again.")

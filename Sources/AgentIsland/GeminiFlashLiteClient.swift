@@ -87,42 +87,52 @@ enum PrivacyRedactor {
 }
 
 final class GeminiFlashLiteClient: @unchecked Sendable {
-    static let modelId = "gemini-2.5-flash-lite"
+    static let modelId = AIProviderPreset.gemini.defaultModelId
     static let gcpProjectId = ""
-    private static var endpointURL: URL {
-        let model = AppConfig.shared.aiModelId
-        return URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent")!
-    }
-
-    // Standard pricing estimate (per 1M tokens in USD)
-    private static let inputUsdPerMillion: Double = 0.10
-    private static let outputUsdPerMillion: Double = 0.40
 
     private static let keychainService = AppConstants.keychainService
-    private static let keychainAccount = AppConstants.keychainAccount
 
     private let lock = NSLock()
     private let ledgerURL: URL
     private let session: URLSession
     private var ledger: FlashLiteUsageLedger
-    private var cachedApiKey: String?
-    private var checkedKeychainAt: TimeInterval = 0
+    private var cachedApiKeys: [AIProviderPreset: String] = [:]
+    private var checkedKeychainAt: [AIProviderPreset: TimeInterval] = [:]
 
-    func saveApiKey(_ key: String) {
+    private static func keychainAccount(for provider: AIProviderPreset) -> String {
+        provider == .gemini
+            ? AppConstants.keychainAccount
+            : "\(AppConstants.keychainAccount).\(provider.rawValue)"
+    }
+
+    func saveApiKey(_ key: String, for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
-            kSecAttrAccount as String: Self.keychainAccount
+            kSecAttrAccount as String: Self.keychainAccount(for: provider)
         ]
         SecItemDelete(query as CFDictionary)
         var attrs = query
         attrs[kSecValueData as String] = data
         SecItemAdd(attrs as CFDictionary, nil)
         lock.lock()
-        cachedApiKey = trimmed
-        checkedKeychainAt = ProcessInfo.processInfo.systemUptime
+        cachedApiKeys[provider] = trimmed
+        checkedKeychainAt[provider] = ProcessInfo.processInfo.systemUptime
+        lock.unlock()
+    }
+
+    func deleteApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Self.keychainService,
+            kSecAttrAccount as String: Self.keychainAccount(for: provider)
+        ]
+        SecItemDelete(query as CFDictionary)
+        lock.lock()
+        cachedApiKeys.removeValue(forKey: provider)
+        checkedKeychainAt[provider] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
     }
 
@@ -132,17 +142,32 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         self.ledgerURL = cacheDir.appendingPathComponent("flash_lite_usage.json")
 
         let cfg = URLSessionConfiguration.ephemeral
-        cfg.timeoutIntervalForRequest = 10.0
-        cfg.timeoutIntervalForResource = 12.0
+        cfg.timeoutIntervalForRequest = 15.0
+        cfg.timeoutIntervalForResource = 18.0
         self.session = URLSession(configuration: cfg)
 
         self.ledger = Self.loadLedger(from: ledgerURL)
-        self.cachedApiKey = readApiKeyFromKeychainOrEnv()
-        self.checkedKeychainAt = ProcessInfo.processInfo.systemUptime
+        let activeProvider = AppConfig.shared.aiProvider
+        if let initialKey = readApiKeyFromKeychainOrEnv(for: activeProvider) {
+            self.cachedApiKeys[activeProvider] = initialKey
+        }
+        self.checkedKeychainAt[activeProvider] = ProcessInfo.processInfo.systemUptime
     }
 
-    func hasConfiguredKey() -> Bool {
-        !(resolveApiKey() ?? "").isEmpty
+    func hasStoredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
+        !(resolveApiKey(for: provider) ?? "").isEmpty
+    }
+
+    func hasConfiguredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
+        let baseURL = AppConfig.shared.aiBaseURL
+        let model = AppConfig.shared.aiModelId
+        guard AISecretaryProtocol.resolveEndpointURL(provider: provider, baseURL: baseURL, model: model) != nil else {
+            return false
+        }
+        if hasStoredKey(for: provider) {
+            return true
+        }
+        return !AISecretaryProtocol.requiresApiKey(for: provider, baseURL: baseURL)
     }
 
     func currentSummary() -> FlashLiteUsageSummary {
@@ -163,6 +188,61 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         )
     }
 
+    func testConnection() async -> Result<String, Error> {
+        let provider = AppConfig.shared.aiProvider
+        let baseURL = AppConfig.shared.aiBaseURL
+        let model = AppConfig.shared.aiModelId
+        let apiKey = resolveApiKey(for: provider)
+
+        guard AISecretaryProtocol.resolveEndpointURL(provider: provider, baseURL: baseURL, model: model) != nil else {
+            let msg = L10n.t("接口地址无效（仅允许 HTTPS，或本机/局域网 HTTP）", "Invalid endpoint URL (HTTPS required, or local/LAN HTTP)")
+            return .failure(NSError(domain: "AgentIsland.AI", code: -1, userInfo: [NSLocalizedDescriptionKey: msg]))
+        }
+        if AISecretaryProtocol.requiresApiKey(for: provider, baseURL: baseURL), (apiKey ?? "").isEmpty {
+            let msg = L10n.t("请先配置 API Key", "API key required for \(provider.displayName)")
+            return .failure(NSError(domain: "AgentIsland.AI", code: -2, userInfo: [NSLocalizedDescriptionKey: msg]))
+        }
+        guard let req = AISecretaryProtocol.buildRequest(
+            provider: provider,
+            baseURL: baseURL,
+            model: model,
+            apiKey: apiKey,
+            systemInstruction: "You are a connectivity check. Reply concisely with OK.",
+            prompt: "Reply with OK.",
+            jsonMode: false,
+            maxOutputTokens: 16,
+            temperature: 0.0,
+            timeout: 12.0
+        ) else {
+            let msg = L10n.t("无法构建请求，请检查模型名与地址", "Could not build request. Check model and Base URL.")
+            return .failure(NSError(domain: "AgentIsland.AI", code: -3, userInfo: [NSLocalizedDescriptionKey: msg]))
+        }
+
+        do {
+            let (data, response) = try await session.data(for: req)
+            guard let http = response as? HTTPURLResponse else {
+                let msg = L10n.t("无效网络响应", "Invalid network response")
+                recordFailure(msg)
+                return .failure(NSError(domain: "AgentIsland.AI", code: -4, userInfo: [NSLocalizedDescriptionKey: msg]))
+            }
+            guard (200...299).contains(http.statusCode) else {
+                let errPreview = AISecretaryProtocol.extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
+                recordFailure(errPreview)
+                return .failure(NSError(domain: "AgentIsland.AI", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: errPreview]))
+            }
+            guard let parsed = AISecretaryProtocol.parseResponse(data: data, provider: provider) else {
+                let msg = L10n.t("响应解析失败，请检查协议与模型", "Failed to parse response for \(provider.displayName)")
+                recordFailure(msg)
+                return .failure(NSError(domain: "AgentIsland.AI", code: -5, userInfo: [NSLocalizedDescriptionKey: msg]))
+            }
+            let preview = String(parsed.text.prefix(40))
+            return .success(L10n.t("连接成功（\(model)：\(preview)）", "Connected (\(model): \(preview))"))
+        } catch {
+            recordFailure(error.localizedDescription)
+            return .failure(error)
+        }
+    }
+
     func generateText(
         feature: String,
         systemInstruction: String,
@@ -171,7 +251,12 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         maxOutputTokens: Int = 512,
         temperature: Double = 0.25
     ) async -> (text: String, meta: FlashLiteResponseMetadata)? {
-        guard let apiKey = resolveApiKey(), !apiKey.isEmpty else {
+        let provider = AppConfig.shared.aiProvider
+        let baseURL = AppConfig.shared.aiBaseURL
+        let model = AppConfig.shared.aiModelId
+        let apiKey = resolveApiKey(for: provider)
+
+        guard hasConfiguredKey(for: provider) else {
             return nil
         }
 
@@ -179,40 +264,21 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             return nil
         }
 
-        var genConfig: [String: Any] = [
-            "temperature": temperature,
-            "maxOutputTokens": maxOutputTokens,
-            "thinkingConfig": [
-                "thinkingLevel": "minimal"
-            ]
-        ]
-        if jsonMode {
-            genConfig["responseMimeType"] = "application/json"
-        }
-
-        let bodyDict: [String: Any] = [
-            "systemInstruction": [
-                "parts": [["text": systemInstruction]]
-            ],
-            "contents": [
-                [
-                    "role": "user",
-                    "parts": [["text": prompt]]
-                ]
-            ],
-            "generationConfig": genConfig
-        ]
-
-        guard let bodyData = try? JSONSerialization.data(withJSONObject: bodyDict) else {
+        guard let req = AISecretaryProtocol.buildRequest(
+            provider: provider,
+            baseURL: baseURL,
+            model: model,
+            apiKey: apiKey,
+            systemInstruction: systemInstruction,
+            prompt: prompt,
+            jsonMode: jsonMode,
+            maxOutputTokens: maxOutputTokens,
+            temperature: temperature,
+            timeout: 15.0
+        ) else {
+            recordFailure(L10n.t("接口地址或模型配置无效", "Invalid AI endpoint or model configuration"))
             return nil
         }
-
-        var req = URLRequest(url: Self.endpointURL)
-        req.httpMethod = "POST"
-        req.httpBody = bodyData
-        req.timeoutInterval = 10.0
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
 
         do {
             let (data, response) = try await session.data(for: req)
@@ -221,47 +287,25 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
                 return nil
             }
             guard (200...299).contains(http.statusCode) else {
-                let errPreview = extractApiError(from: data) ?? "HTTP \(http.statusCode)"
+                let errPreview = AISecretaryProtocol.extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
                 recordFailure(errPreview)
                 return nil
             }
-            guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                recordFailure(L10n.t("响应 JSON 解析失败", "Failed to parse JSON response"))
+            guard let parsed = AISecretaryProtocol.parseResponse(data: data, provider: provider) else {
+                recordFailure(L10n.t("响应格式解析失败", "Failed to parse AI response"))
                 return nil
             }
 
-            guard let candidates = obj["candidates"] as? [[String: Any]],
-                  let first = candidates.first,
-                  let content = first["content"] as? [String: Any],
-                  let parts = content["parts"] as? [[String: Any]] else {
-                recordFailure(L10n.t("响应缺少候选文本", "No candidate text in response"))
-                return nil
-            }
-
-            let textParts = parts.compactMap { part -> String? in
-                if let isThought = part["thought"] as? Bool, isThought { return nil }
-                return part["text"] as? String
-            }
-            let fullText = textParts.joined().trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !fullText.isEmpty else {
-                recordFailure(L10n.t("返回文本为空", "Empty response text"))
-                return nil
-            }
-
-            let usage = obj["usageMetadata"] as? [String: Any]
-            let promptTok = (usage?["promptTokenCount"] as? NSNumber)?.intValue ?? 0
-            let candTok = (usage?["candidatesTokenCount"] as? NSNumber)?.intValue ?? 0
-            let thoughtTok = (usage?["thoughtsTokenCount"] as? NSNumber)?.intValue ?? 0
-
-            let costUsd = (Double(promptTok) * Self.inputUsdPerMillion + Double(candTok + thoughtTok) * Self.outputUsdPerMillion) / 1_000_000.0
+            let costUsd = (Double(parsed.promptTokens) * provider.estimatedInputUsdPerMillion
+                + Double(parsed.completionTokens + parsed.thoughtTokens) * provider.estimatedOutputUsdPerMillion) / 1_000_000.0
             let meta = FlashLiteResponseMetadata(
-                promptTokens: promptTok,
-                candidatesTokens: candTok,
-                thoughtTokens: thoughtTok,
+                promptTokens: parsed.promptTokens,
+                candidatesTokens: parsed.completionTokens,
+                thoughtTokens: parsed.thoughtTokens,
                 estimatedUsd: costUsd
             )
-            recordSuccess(feature: feature, meta: meta)
-            return (fullText, meta)
+            recordSuccess(feature: feature, model: model, meta: meta)
+            return (parsed.text, meta)
         } catch {
             recordFailure(error.localizedDescription)
             return nil
@@ -290,29 +334,34 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return allowed
     }
 
-    private func resolveApiKey() -> String? {
+    private func resolveApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> String? {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
-        let cur = cachedApiKey
-        let stale = (now - checkedKeychainAt) > 60.0
+        let cur = cachedApiKeys[provider]
+        let lastChecked = checkedKeychainAt[provider] ?? 0
+        let stale = (now - lastChecked) > 60.0
         lock.unlock()
 
         if let cur, !cur.isEmpty, !stale {
             return cur
         }
-        let fresh = readApiKeyFromKeychainOrEnv()
+        let fresh = readApiKeyFromKeychainOrEnv(for: provider)
         lock.lock()
-        cachedApiKey = fresh
-        checkedKeychainAt = now
+        if let fresh {
+            cachedApiKeys[provider] = fresh
+        } else {
+            cachedApiKeys.removeValue(forKey: provider)
+        }
+        checkedKeychainAt[provider] = now
         lock.unlock()
         return fresh
     }
 
-    private func readApiKeyFromKeychainOrEnv() -> String? {
+    private func readApiKeyFromKeychainOrEnv(for provider: AIProviderPreset) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
-            kSecAttrAccount as String: Self.keychainAccount,
+            kSecAttrAccount as String: Self.keychainAccount(for: provider),
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
@@ -324,29 +373,18 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
            !str.isEmpty {
             return str
         }
-        if let envKey = ProcessInfo.processInfo.environment["GEMINI_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+        if let envName = provider.envVarName,
+           let envKey = ProcessInfo.processInfo.environment[envName]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !envKey.isEmpty {
             return envKey
         }
         return nil
     }
 
-    private func extractApiError(from data: Data) -> String? {
-        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let err = obj["error"] as? [String: Any] else {
-            return nil
-        }
-        let code = (err["code"] as? NSNumber)?.intValue
-        let msg = (err["message"] as? String) ?? ""
-        if let code {
-            return "HTTP \(code): \(String(msg.prefix(100)))"
-        }
-        return msg.isEmpty ? nil : String(msg.prefix(100))
-    }
-
-    private func recordSuccess(feature: String, meta: FlashLiteResponseMetadata) {
+    private func recordSuccess(feature: String, model: String, meta: FlashLiteResponseMetadata) {
         lock.lock()
         rollDatesLocked()
+        ledger.model = model
         ledger.todayCalls += 1
         ledger.todayInputTokens += meta.promptTokens
         ledger.todayOutputTokens += meta.candidatesTokens

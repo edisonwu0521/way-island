@@ -82,7 +82,7 @@ Agent Island **绝不修改你的任何编码工具、不注入钩子、不常�
 - **联网说明：**
   - **零后台静默联网。**
   - 唯一内置联网请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
-  - 可选 AI 秘书（Google Gemini API，用户自带 Key 仅存本机钥匙串）与远程 SSH GPU 监控**默认关闭**。
+  - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥仅存本机钥匙串）与远程 SSH GPU 监控**默认关闭**。
 
 ---
 
@@ -183,7 +183,7 @@ Claude Code 默认不把订阅剩余额度写入静态文件。如需显示 `5h`
 
 - **欢迎 Claude Code 用户实测反馈**：目前适配器已通过模拟数据单测与桥接脚本 CI 验证，欢迎真机用户反馈边界情况。
 - **WorkBuddy 额度**：目前本地不存储剩余额度百分比，因此如实显示 `--`。
-- **计划支持更多工具**：OpenCode、Cline、Cursor、Windsurf、Gemini CLI、Aider —— 每个只需一个约 150 行的 Swift 文件，详见 **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**。
+- **计划支持更多工具**：OpenCode、Cline、Windsurf、Gemini CLI、Aider —— 每个只需一个约 150 行的 Swift 文件，详见 **[docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md)**。
 
 ## 参与贡献与开源协议
 

@@ -89,7 +89,7 @@ Agent Island **never modifies your coding tools, injects hooks, or runs a backgr
 - **Network behavior:**
   - **Zero background network calls.**
   - The only built-in request is the **manual** menu item `Check for Updates…` (single GET to GitHub Releases API, never uploads local data).
-  - Optional AI Secretary (Google Gemini API, Keychain-stored user key) and optional SSH remote GPU monitor are **disabled by default**.
+  - Optional AI Secretary (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or any Custom OpenAI-compatible endpoint; API keys stored only in macOS Keychain) and optional SSH remote GPU monitor are **disabled by default**.
 
 ---
 

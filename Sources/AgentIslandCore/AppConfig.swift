@@ -89,6 +89,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
     public var harnessModes: [String: HarnessActivationMode]
     public var scanCodeBuddyCLI: Bool
     public var aiSecretaryEnabled: Bool
+    public var aiProvider: AIProviderPreset
+    public var aiBaseURL: String
     public var aiModelId: String
     public var privacyBlockedKeywords: [String]
     public var remoteGPU: RemoteGPUConfig?
@@ -105,6 +107,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         ],
         scanCodeBuddyCLI: Bool = true,
         aiSecretaryEnabled: Bool = false,
+        aiProvider: AIProviderPreset = .gemini,
+        aiBaseURL: String = "",
         aiModelId: String = "gemini-2.5-flash-lite",
         privacyBlockedKeywords: [String] = ["private", "personal", "secret", "私人", "个人", "健康"],
         remoteGPU: RemoteGPUConfig? = nil
@@ -114,13 +118,15 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         self.harnessModes = harnessModes
         self.scanCodeBuddyCLI = scanCodeBuddyCLI
         self.aiSecretaryEnabled = aiSecretaryEnabled
+        self.aiProvider = aiProvider
+        self.aiBaseURL = aiBaseURL
         self.aiModelId = aiModelId
         self.privacyBlockedKeywords = privacyBlockedKeywords
         self.remoteGPU = remoteGPU
     }
 
     private enum CodingKeys: String, CodingKey {
-        case buildingName, language, harnessModes, scanCodeBuddyCLI, aiSecretaryEnabled, aiModelId, privacyBlockedKeywords, remoteGPU
+        case buildingName, language, harnessModes, scanCodeBuddyCLI, aiSecretaryEnabled, aiProvider, aiBaseURL, aiModelId, privacyBlockedKeywords, remoteGPU
     }
 
     public init(from decoder: Decoder) throws {
@@ -136,7 +142,10 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         ]
         self.scanCodeBuddyCLI = try c.decodeIfPresent(Bool.self, forKey: .scanCodeBuddyCLI) ?? true
         self.aiSecretaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiSecretaryEnabled) ?? false
-        self.aiModelId = try c.decodeIfPresent(String.self, forKey: .aiModelId) ?? "gemini-2.5-flash-lite"
+        let provider = try c.decodeIfPresent(AIProviderPreset.self, forKey: .aiProvider) ?? .gemini
+        self.aiProvider = provider
+        self.aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? ""
+        self.aiModelId = try c.decodeIfPresent(String.self, forKey: .aiModelId) ?? provider.defaultModelId
         self.privacyBlockedKeywords = try c.decodeIfPresent([String].self, forKey: .privacyBlockedKeywords) ?? ["private", "personal", "secret"]
         self.remoteGPU = try c.decodeIfPresent(RemoteGPUConfig.self, forKey: .remoteGPU)
     }
@@ -187,14 +196,28 @@ public final class AppConfig: @unchecked Sendable {
         set { update { $0.aiSecretaryEnabled = newValue } }
     }
 
+    public var aiProvider: AIProviderPreset {
+        get { lock.lock(); defer { lock.unlock() }; return state.aiProvider }
+        set { update { $0.aiProvider = newValue } }
+    }
+
+    public var aiBaseURL: String {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return state.aiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        set { update { $0.aiBaseURL = newValue.trimmingCharacters(in: .whitespacesAndNewlines) } }
+    }
+
     public var aiModelId: String {
         get {
             lock.lock()
             defer { lock.unlock() }
             let trimmed = state.aiModelId.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? "gemini-2.5-flash-lite" : trimmed
+            return trimmed.isEmpty ? state.aiProvider.defaultModelId : trimmed
         }
-        set { update { $0.aiModelId = newValue } }
+        set { update { $0.aiModelId = newValue.trimmingCharacters(in: .whitespacesAndNewlines) } }
     }
 
     public var privacyBlockedKeywords: [String] {

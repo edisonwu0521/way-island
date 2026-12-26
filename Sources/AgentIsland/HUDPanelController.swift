@@ -705,39 +705,41 @@ final class HUDPanelController {
     private func triggerManualUpdateCheck() {
         let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
         UpdateChecker.checkLatestRelease(currentVersion: currentVersion) { outcome in
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.alertStyle = .informational
-            switch outcome {
-            case let .updateAvailable(latestTag, releaseURL):
-                alert.messageText = L10n.t("发现新版本 \(latestTag)", "Update Available: \(latestTag)")
-                alert.informativeText = L10n.t(
-                    "当前版本：\(currentVersion)。点击下载前往 GitHub Releases 获取最新公证安装包。",
-                    "Current version: \(currentVersion). Open GitHub Releases to download the latest notarized build."
-                )
-                alert.addButton(withTitle: L10n.t("前往下载", "Open Releases"))
-                alert.addButton(withTitle: L10n.t("稍后", "Later"))
-                if alert.runModal() == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(releaseURL)
-                }
-            case let .upToDate(version):
-                alert.messageText = L10n.t("已是最新版本", "You're Up to Date")
-                alert.informativeText = L10n.t(
-                    "Agent Island \(version) 已是当前最新正式版本。",
-                    "Agent Island \(version) is the latest release."
-                )
-                alert.addButton(withTitle: L10n.t("好", "OK"))
-                alert.runModal()
-            case .unavailable:
-                alert.messageText = L10n.t("暂时无法连接 GitHub", "Could Not Check for Updates")
-                alert.informativeText = L10n.t(
-                    "网络异常或尚无公开发布版本。你也可以手动打开 Releases 页面查看。",
-                    "Could not reach GitHub Releases right now. You can open the Releases page manually."
-                )
-                alert.addButton(withTitle: L10n.t("打开 Releases", "Open Releases"))
-                alert.addButton(withTitle: L10n.t("关闭", "Close"))
-                if alert.runModal() == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(UpdateChecker.releasesPageURL)
+            Task { @MainActor in
+                NSApp.activate(ignoringOtherApps: true)
+                let alert = NSAlert()
+                alert.alertStyle = .informational
+                switch outcome {
+                case let .updateAvailable(latestTag, releaseURL):
+                    alert.messageText = L10n.t("发现新版本 \(latestTag)", "Update Available: \(latestTag)")
+                    alert.informativeText = L10n.t(
+                        "当前版本：\(currentVersion)。点击下载前往 GitHub Releases 获取最新公证安装包。",
+                        "Current version: \(currentVersion). Open GitHub Releases to download the latest notarized build."
+                    )
+                    alert.addButton(withTitle: L10n.t("前往下载", "Open Releases"))
+                    alert.addButton(withTitle: L10n.t("稍后", "Later"))
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        NSWorkspace.shared.open(releaseURL)
+                    }
+                case let .upToDate(version):
+                    alert.messageText = L10n.t("已是最新版本", "You're Up to Date")
+                    alert.informativeText = L10n.t(
+                        "Agent Island \(version) 已是当前最新正式版本。",
+                        "Agent Island \(version) is the latest release."
+                    )
+                    alert.addButton(withTitle: L10n.t("好", "OK"))
+                    alert.runModal()
+                case .unavailable:
+                    alert.messageText = L10n.t("暂时无法连接 GitHub", "Could Not Check for Updates")
+                    alert.informativeText = L10n.t(
+                        "网络异常或尚无公开发布版本。你也可以手动打开 Releases 页面查看。",
+                        "Could not reach GitHub Releases right now. You can open the Releases page manually."
+                    )
+                    alert.addButton(withTitle: L10n.t("打开 Releases", "Open Releases"))
+                    alert.addButton(withTitle: L10n.t("关闭", "Close"))
+                    if alert.runModal() == .alertFirstButtonReturn {
+                        NSWorkspace.shared.open(UpdateChecker.releasesPageURL)
+                    }
                 }
             }
         }
