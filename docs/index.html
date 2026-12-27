@@ -4,15 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#07080A" />
-  <title>Agent Island — Native macOS Notch &amp; Pixel HQ for AI Agents</title>
-  <meta name="description" content="Turn your Mac's notch into a 3.3 MB notarized native Swift monitor &amp; Pixel Office HQ for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. ~0% idle CPU, zero background calls by default." />
+  <title>Agent Island — 3.3 MB macOS Notch Quota Monitor &amp; Pixel HQ</title>
+  <meta name="description" content="A 3.3 MB notarized native Swift macOS notch monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. ~0% idle CPU in quota-only mode; expand a living Pixel Office HQ on demand." />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./assets/way-site.css" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://agentisland.waystudio.dev/" />
-  <meta property="og:title" content="Agent Island — Native macOS Notch &amp; Pixel HQ for AI Agents" />
-  <meta property="og:description" content="Monitor parallel Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy sessions from your Mac's notch. Native Swift, 3.3 MB notarized .dmg, zero telemetry." />
+  <meta property="og:title" content="Agent Island — 3.3 MB macOS Notch Quota Monitor &amp; Pixel HQ" />
+  <meta property="og:description" content="Quiet AI quota rings in your Mac's notch at ~0% idle CPU. Flip one switch to expand or release the living Pixel Office HQ." />
   <meta property="og:image" content="https://agentisland.waystudio.dev/assets/island-showcase.png" />
   <meta property="og:image:alt" content="Agent Island macOS Notch Pill and Live Activity States" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -51,13 +51,13 @@
     <section class="hero">
       <div class="shell">
         <h1 class="hero-title">
-          <span class="hero-line" data-en="See which AI agent is stuck—" data-zh="哪个 AI 助手卡住了，">See which AI agent is stuck—</span>
-          <span class="hero-line" data-en="without leaving your code." data-zh="抬头看一眼刘海就知道。">without leaving your code.</span>
+          <span class="hero-line" data-en="Quiet AI quota rings in your notch." data-zh="3.3 MB 驻守 Mac 刘海看额度，">Quiet AI quota rings in your notch.</span>
+          <span class="hero-line" data-en="Expand a living Pixel HQ anytime." data-zh="想看进展，随时展开像素办公楼。">Expand a living Pixel HQ anytime.</span>
         </h1>
         <p class="hero-sub"
-           data-en="A read-only macOS notch monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. Same-repo sessions share one room."
-           data-zh="纯只读 macOS 刘海看台，同时盯住 Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy；同仓库会话自动归进同一间办公室。">
-          A read-only macOS notch monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. Same-repo sessions share one room.
+           data-en="A native Swift notch monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. ~0% idle CPU in quota-only mode—flip one switch to open or release the full Pixel Office."
+           data-zh="专为 Claude Code、Cursor、Codex、Antigravity 与 WorkBuddy 打造的纯原生刘海看台。平时静默 ~0% CPU 只留简洁额度环，拨一下开关即可展开或释放像素办公楼。">
+          A native Swift notch monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. ~0% idle CPU in quota-only mode—flip one switch to open or release the full Pixel Office.
         </p>
 
         <div class="hero-action">
@@ -112,21 +112,17 @@
           </button>
         </div>
 
-        <div class="showcase-meta-row">
-          <button class="trailer-btn" type="button" id="trailerOpenBtn" data-en="▶ Watch 20s Launch Trailer" data-zh="▶ 观看 20 秒发布预告片">▶ Watch 20s Launch Trailer</button>
-        </div>
-
         <section class="notch-stage reveal" id="notchStage" aria-label="Interactive Notch Pill and Live Activity simulator">
           <div class="notch-stage-head">
             <h2 class="notch-stage-title"
-                data-en="Try the macOS Notch Pill &amp; Live Activity"
-                data-zh="点点看：macOS 刘海胶囊与实时活动">
-              Try the macOS Notch Pill &amp; Live Activity
+                data-en="Quiet quota rings by default. Full Pixel HQ on demand."
+                data-zh="平时只看剩余额度，需要时一键展开像素看台">
+              Quiet quota rings by default. Full Pixel HQ on demand.
             </h2>
             <p class="notch-stage-sub"
-               data-en="Switch states below, or click the Office switch right inside the notch."
-               data-zh="切换下方状态，或直接拨动刘海里的「看台」开关体验形变。">
-              Switch states below, or click the Office switch right inside the notch.
+               data-en="Flip the Office switch inside the notch—or switch states below—to release or expand the Pixel Office."
+               data-zh="直接拨动刘海里的「看台」开关，体验纯额度零负担模式与一级看台之间的切换。">
+              Flip the Office switch inside the notch—or switch states below—to release or expand the Pixel Office.
             </p>
           </div>
 
@@ -152,7 +148,7 @@
             </div>
 
             <div class="live-notch-anchor">
-              <div class="live-notch" id="liveNotch" data-state="office">
+              <div class="live-notch" id="liveNotch" data-state="quota">
                 <!-- State 1: Collapsed -->
                 <div class="notch-view" data-view="collapsed" role="button" tabindex="0" aria-label="Expand notch pill">
                   <div class="notch-collapsed-inner">
@@ -262,10 +258,10 @@
 
           <div class="notch-tabs" role="tablist" aria-label="Notch states">
             <button class="notch-tab" type="button" role="tab" data-notch-state="collapsed" aria-selected="false" data-en="Collapsed" data-zh="收起态">Collapsed</button>
-            <button class="notch-tab is-active" type="button" role="tab" data-notch-state="office" aria-selected="true" data-en="Office Mode" data-zh="一级看台">Office Mode</button>
-            <button class="notch-tab" type="button" role="tab" data-notch-state="quota" aria-selected="false" data-en="Pure Quota" data-zh="纯额度模式">Pure Quota</button>
+            <button class="notch-tab is-active" type="button" role="tab" data-notch-state="quota" aria-selected="true" data-en="Pure Quota" data-zh="纯额度模式">Pure Quota</button>
+            <button class="notch-tab" type="button" role="tab" data-notch-state="office" aria-selected="false" data-en="Office Mode" data-zh="一级看台">Office Mode</button>
             <button class="notch-tab" type="button" role="tab" data-notch-state="reply" aria-selected="false" data-en="Reply Alert" data-zh="待回复提醒">Reply Alert</button>
-            <button class="notch-tab notch-sim-alert" type="button" id="simStuckBtn"><span class="sim-alert-dot" aria-hidden="true"></span><span data-en="Simulate Stuck Agent" data-zh="模拟 AI 卡住">Simulate Stuck Agent</span></button>
+            <button class="notch-tab notch-office-cta" type="button" id="toggleOfficeBtn" data-en="Expand Pixel Office" data-zh="展开像素看台">Expand Pixel Office</button>
           </div>
         </section>
 
@@ -283,19 +279,6 @@
             </div>
           </button>
 
-          <button class="story-card" type="button" data-story-key="alert">
-            <div class="story-media">
-              <img src="./assets/closeup-alert-en.png" width="680" height="510" loading="lazy"
-                   alt="Stalled agent alert and check-in"
-                   data-caption-en="Secretary check-in &amp; red alert — stalled agents surface clearly before you lose minutes waiting."
-                   data-caption-zh="红灯预警与碰头问询 — AI 卡住等待拍板时立刻冒红灯提示，不再白等。" />
-            </div>
-            <div class="story-body">
-              <span class="story-title" data-en="Secretary walk-over check-in" data-zh="卡住红灯与问询">Secretary walk-over check-in</span>
-              <span class="story-desc" data-en="Stalled agents trigger a live check-in with clear prompt status." data-zh="AI 卡住等待拍板时，红灯提醒与秘书问询一眼看清。">Stalled agents trigger a live check-in with clear prompt status.</span>
-            </div>
-          </button>
-
           <button class="story-card" type="button" data-story-key="sleep">
             <div class="story-media">
               <img src="./assets/closeup-sleep-en.png" width="680" height="510" loading="lazy"
@@ -306,6 +289,19 @@
             <div class="story-body">
               <span class="story-title" data-en="Idle rooms turn lights off" data-zh="空闲自动关灯睡觉">Idle rooms turn lights off</span>
               <span class="story-desc" data-en="Quiet projects dim out automatically with sleeping zzz employees." data-zh="项目全员空闲时房间自动熄灯，小人趴桌打盹绝不打扰。">Quiet projects dim out automatically with sleeping zzz employees.</span>
+            </div>
+          </button>
+
+          <button class="story-card" type="button" data-story-key="alert">
+            <div class="story-media">
+              <img src="./assets/closeup-alert-en.png" width="680" height="510" loading="lazy"
+                   alt="Heads-up only when confirmation is needed"
+                   data-caption-en="Heads-up only when needed — quiet while agents run; surfaces only when a prompt waits for you."
+                   data-caption-zh="需要拍板时才提醒 — 平时安静不打扰，只有需要你确认拍板时才给出红灯提示。" />
+            </div>
+            <div class="story-body">
+              <span class="story-title" data-en="Heads-up only when needed" data-zh="需要拍板时才提醒">Heads-up only when needed</span>
+              <span class="story-desc" data-en="Quiet while agents run; surfaces only when a prompt waits for you." data-zh="平时安静不打扰，只有需要你确认拍板时才给出红灯提示。">Quiet while agents run; surfaces only when a prompt waits for you.</span>
             </div>
           </button>
         </div>
@@ -378,25 +374,25 @@
 
         <div class="features-split">
           <article class="feature-lead">
-            <h3 data-en="One room per repository." data-zh="一个仓库，一间办公室。">One room per repository.</h3>
-            <p data-en="When Claude Code writes tests in one terminal while Codex reviews a PR in another and Cursor stays open on the side, they all land in the same room with clear source badges—no more tab hunting to remember what's running where."
-               data-zh="当你在终端开着 Claude Code 跑测试、旁边用 Codex 审 PR、后台还挂着 Cursor，只要指向同一个代码仓库，它们就会归进同一间办公室并标明来源，不用再逐个窗口翻找谁在干活。">
-              When Claude Code writes tests in one terminal while Codex reviews a PR in another and Cursor stays open on the side, they all land in the same room with clear source badges—no more tab hunting to remember what's running where.
+            <h3 data-en="Quota rings when idle. Pixel HQ when you want it." data-zh="平时只留额度环，想看全楼随时展开。">Quota rings when idle. Pixel HQ when you want it.</h3>
+            <p data-en="Agent Island stays ultra-light in your notch with quiet remaining-quota rings at ~0% idle CPU. Flip the Office switch whenever you want the full multi-tool Pixel HQ—and flip it back to immediately release the window and background memory."
+               data-zh="Agent Island 平时只在刘海里留一排简洁的剩余额度环，静默几乎不占 CPU。想看多工具实时进度时拨开「看台」开关展开整栋像素办公楼；关掉后立刻释放窗口与后台采集内存。">
+              Agent Island stays ultra-light in your notch with quiet remaining-quota rings at ~0% idle CPU. Flip the Office switch whenever you want the full multi-tool Pixel HQ—and flip it back to immediately release the window and background memory.
             </p>
           </article>
           <div class="feature-list">
             <article class="feature-row">
-              <h3 data-en="Know who's waiting on you" data-zh="一眼看清谁在等你回复">Know who's waiting on you</h3>
-              <p data-en="Stalled prompts, unread completions, and high context usage surface right inside your notch before you burn minutes waiting on a paused agent."
-                 data-zh="卡住等拍板的提问、跑完未读的结果和偏高的上下文占用直接浮在刘海上，不再白等一个早已暂停的对话。">
-                Stalled prompts, unread completions, and high context usage surface right inside your notch before you burn minutes waiting on a paused agent.
+              <h3 data-en="One room per repository" data-zh="一个仓库，一间办公室">One room per repository</h3>
+              <p data-en="Claude Code, Codex, Cursor, Antigravity, and WorkBuddy sessions pointing to the same repo automatically share one room with clear source badges."
+                 data-zh="当你在不同终端和编辑器里同时跑多个工具，只要指向同一个代码仓库，就会归进同一间办公室并标明来源，不用逐个切窗口翻找。">
+                Claude Code, Codex, Cursor, Antigravity, and WorkBuddy sessions pointing to the same repo automatically share one room with clear source badges.
               </p>
             </article>
             <article class="feature-row">
-              <h3 data-en="Quiet when you don't need it" data-zh="空闲自动关灯，随时收起">Quiet when you don't need it</h3>
-              <p data-en="Idle rooms turn their lights off automatically. Flip one switch to release the Pixel HQ window and keep only the compact quota rings."
-                 data-zh="房间全员空闲时自动关灯；右上角拨一下开关就能释放像素办公楼窗口，只留安静的额度环。">
-                Idle rooms turn their lights off automatically. Flip one switch to release the Pixel HQ window and keep only the compact quota rings.
+              <h3 data-en="Idle rooms turn lights off" data-zh="空闲自动关灯，零打扰">Idle rooms turn lights off</h3>
+              <p data-en="Quiet projects dim their lights automatically with sleeping employees. Urgent prompts surface cleanly only when your input is actually needed."
+                 data-zh="房间全员空闲时自动熄灯打盹；平时安静不弹窗，只在确实需要你确认拍板时给出清晰的提示。">
+                Quiet projects dim their lights automatically with sleeping employees. Urgent prompts surface cleanly only when your input is actually needed.
               </p>
             </article>
             <article class="feature-row">
@@ -572,16 +568,6 @@
     </div>
   </dialog>
 
-  <dialog class="lightbox trailer-dialog" id="trailerModal" aria-label="20-second launch trailer">
-    <div class="lightbox-inner">
-      <div class="lightbox-bar">
-        <span class="lightbox-caption" data-en="Agent Island — 20s Launch Trailer (1080p)" data-zh="Agent Island — 20 秒发布预告片 (1080p)">Agent Island — 20s Launch Trailer (1080p)</span>
-        <button class="lightbox-close" id="trailerClose" type="button" data-en="Close (Esc)" data-zh="关闭 (Esc)">Close (Esc)</button>
-      </div>
-      <video id="trailerVideo" class="trailer-video" controls playsinline preload="none" poster="./assets/preview-overview-en.png"></video>
-    </div>
-  </dialog>
-
   <script>
     const LANG_KEY = "agent-island-lang";
     const langSegs = document.querySelectorAll("[data-set-lang]");
@@ -705,12 +691,23 @@
       });
     });
 
-    const NOTCH_ORDER = ["collapsed", "office", "quota", "reply"];
+    const NOTCH_ORDER = ["collapsed", "quota", "office", "reply"];
     const liveNotch = document.getElementById("liveNotch");
     const notchTabs = document.querySelectorAll("[data-notch-state]");
+    const toggleOfficeBtn = document.getElementById("toggleOfficeBtn");
     const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let notchAutoPaused = reducedMotion;
     let notchTimer = null;
+
+    function syncOfficeToggleLabel() {
+      if (!toggleOfficeBtn || !liveNotch) return;
+      const inOffice = liveNotch.getAttribute("data-state") === "office";
+      const en = inOffice ? "Switch to Pure Quota" : "Expand Pixel Office";
+      const zh = inOffice ? "收起回纯额度" : "展开像素看台";
+      toggleOfficeBtn.setAttribute("data-en", en);
+      toggleOfficeBtn.setAttribute("data-zh", zh);
+      toggleOfficeBtn.textContent = lang === "en" ? en : zh;
+    }
 
     function setNotchState(state, userTriggered) {
       if (!liveNotch || !NOTCH_ORDER.includes(state)) return;
@@ -720,6 +717,7 @@
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-selected", active ? "true" : "false");
       });
+      syncOfficeToggleLabel();
       if (userTriggered) {
         notchAutoPaused = true;
         if (notchTimer) {
@@ -736,14 +734,10 @@
       }
     });
 
-    const simStuckBtn = document.getElementById("simStuckBtn");
-    if (simStuckBtn && liveNotch) {
-      simStuckBtn.addEventListener("click", () => {
-        setNotchState("reply", true);
-        liveNotch.classList.remove("is-alert-pulse");
-        void liveNotch.offsetWidth;
-        liveNotch.classList.add("is-alert-pulse");
-        window.setTimeout(() => liveNotch.classList.remove("is-alert-pulse"), 700);
+    if (toggleOfficeBtn && liveNotch) {
+      toggleOfficeBtn.addEventListener("click", () => {
+        const next = liveNotch.getAttribute("data-state") === "office" ? "quota" : "office";
+        setNotchState(next, true);
       });
     }
 
@@ -814,20 +808,10 @@
         if (img.getAttribute("src") !== nextSrc) img.src = nextSrc;
       });
 
-      const trailerVid = document.getElementById("trailerVideo");
-      if (trailerVid) {
-        trailerVid.poster = "./assets/preview-overview-" + lang + ".png";
-        const expected = "./assets/trailer-" + lang + ".mp4";
-        if (trailerVid.dataset.loadedSrc && trailerVid.dataset.loadedSrc !== expected) {
-          trailerVid.src = expected;
-          trailerVid.dataset.loadedSrc = expected;
-          trailerVid.load();
-        }
-      }
-
       document.querySelectorAll("[data-en]").forEach((el) => {
         el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
       });
+      syncOfficeToggleLabel();
       renderGallery(false);
     }
 
@@ -916,41 +900,6 @@
         lightbox.showModal();
       });
     });
-
-    const trailerOpenBtn = document.getElementById("trailerOpenBtn");
-    const trailerModal = document.getElementById("trailerModal");
-    const trailerClose = document.getElementById("trailerClose");
-    const trailerVideo = document.getElementById("trailerVideo");
-
-    function closeTrailer() {
-      if (trailerVideo) {
-        trailerVideo.pause();
-        trailerVideo.currentTime = 0;
-      }
-      if (trailerModal && trailerModal.open) trailerModal.close();
-    }
-
-    if (trailerOpenBtn && trailerModal && trailerVideo) {
-      trailerOpenBtn.addEventListener("click", () => {
-        const src = "./assets/trailer-" + lang + ".mp4";
-        if (trailerVideo.dataset.loadedSrc !== src) {
-          trailerVideo.src = src;
-          trailerVideo.dataset.loadedSrc = src;
-          trailerVideo.load();
-        }
-        if (typeof trailerModal.showModal === "function") {
-          trailerModal.showModal();
-          trailerVideo.play().catch(() => {});
-        }
-      });
-      trailerClose.addEventListener("click", closeTrailer);
-      trailerModal.addEventListener("click", (e) => {
-        if (e.target === trailerModal) closeTrailer();
-      });
-      trailerModal.addEventListener("cancel", () => {
-        if (trailerVideo) { trailerVideo.pause(); trailerVideo.currentTime = 0; }
-      });
-    }
 
     const revealEls = document.querySelectorAll(".reveal");
     if (reducedMotion || !("IntersectionObserver" in window)) {
