@@ -85,7 +85,7 @@ Agent Island **绝不修改你的任何编码工具数据、不注入钩子、�
   - **零遥测，默认零后台联网。** Claude Code、Cursor、Codex、WorkBuddy 全程纯本地读取。
   - **可选 Antigravity 额度查询（默认关闭）：** 在设置中开启「Antigravity 自动查询剩余额度」后，才会每 5 分钟调用 `agy usage --json`（通过你的 `agy` CLI 联系 Google）；关闭状态下仍可点击菜单手动刷新。
   - 唯一内置 HTTP 请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
-  - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥存本机钥匙串或读取本地环境变量）与远程 SSH GPU 监控**默认关闭**。
+  - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥按接口与域名隔离存本机钥匙串，或仅限官方默认域名读取本地环境变量）与远程 SSH GPU 监控**默认关闭**。
 
 ---
 

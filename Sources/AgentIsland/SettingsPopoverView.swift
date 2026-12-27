@@ -160,7 +160,10 @@ struct SettingsPopoverView: View {
                             get: { flashLite.isEnabled },
                             set: { newValue in
                                 if newValue {
-                                    guard saveAIConfig(saveKeyIfPresent: true, silent: false) else { return }
+                                    guard saveAIConfig(saveKeyIfPresent: true, silent: false) else {
+                                        showAIConfigFields = true
+                                        return
+                                    }
                                 }
                                 flashLite.isEnabled = newValue
                             }
@@ -236,7 +239,7 @@ struct SettingsPopoverView: View {
 
                         HStack(spacing: 6) {
                             SecureField(
-                                AISecretaryProtocol.requiresApiKey(for: aiProvider, baseURL: aiBaseURL)
+                                AISecretaryProtocol.requiresApiKey(for: aiProvider, baseURL: effectiveAIBaseURL)
                                     ? L10n.t("API Key（仅存钥匙串）", "API Key (Keychain only)")
                                     : L10n.t("API Key（本地可留空）", "API Key (optional locally)"),
                                 text: $apiKeyInput
@@ -244,10 +247,10 @@ struct SettingsPopoverView: View {
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11))
                             .onSubmit { saveAIConfig(saveKeyIfPresent: true, silent: false) }
-                            if store.flashLite.hasKeychainKey(for: aiProvider, baseURL: aiBaseURL) {
+                            if store.flashLite.hasKeychainKey(for: aiProvider, baseURL: effectiveAIBaseURL) {
                                 Button(L10n.t("清除 Key", "Clear Key")) {
                                     apiKeyInput = ""
-                                    store.flashLite.clearCustomApiKey(for: aiProvider, baseURL: aiBaseURL)
+                                    store.flashLite.clearCustomApiKey(for: aiProvider, baseURL: effectiveAIBaseURL)
                                     aiTestGeneration += 1
                                     isTestingAI = false
                                     aiTestStatus = ""
@@ -339,9 +342,13 @@ struct SettingsPopoverView: View {
         }
     }
 
+    private var effectiveAIBaseURL: String {
+        let trimmed = aiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? aiProvider.defaultBaseURL : trimmed
+    }
+
     private var aiStatusText: String {
-        let trimmedURL = aiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        let effectiveURL = trimmedURL.isEmpty ? aiProvider.defaultBaseURL : trimmedURL
+        let effectiveURL = effectiveAIBaseURL
         let validEndpoint = AISecretaryProtocol.resolveEndpointURL(
             provider: aiProvider,
             baseURL: effectiveURL,

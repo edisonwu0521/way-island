@@ -92,7 +92,7 @@ Agent Island **never modifies your coding tool data, injects hooks, or runs a ba
   - **Zero telemetry and zero background network calls by default.** Claude Code, Cursor, Codex, and WorkBuddy are strictly local disk reads.
   - **Optional Antigravity quota polling (off by default):** Turn on **Antigravity auto-check quota** in Settings to invoke `agy usage --json` every 5 min (contacts Google via your own `agy` CLI). Manual Refresh still works when off.
   - The only built-in HTTP request is the **manual** menu item `Check for Updates…` (single GET to GitHub Releases API, never uploads local data).
-  - Optional AI Secretary (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or any Custom OpenAI-compatible endpoint; keys stored in macOS Keychain or read from local env vars) and optional SSH remote GPU monitor are **disabled by default**.
+  - Optional AI Secretary (Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, or any Custom OpenAI-compatible endpoint; keys stored in macOS Keychain scoped by provider + endpoint origin, or read from local env vars for official default origins only) and optional SSH remote GPU monitor are **disabled by default**.
 
 ---
 
