@@ -152,13 +152,25 @@
             <div class="stage-office-window sim-window" id="stageOfficeWindow">
               <div class="sim-toolbar">
                 <div class="sim-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                <span class="sim-title" data-en="Agent HQ · Click any room or approve Red-Light" data-zh="Agent HQ · 点任意房间，试试红灯拍板">Agent HQ · Click any room or approve Red-Light</span>
+                <span class="sim-title" data-en="Agent HQ · Real macOS app preview — click ml-pipeline to approve" data-zh="Agent HQ · 真实 Mac 应用画面 — 点击 ml-pipeline 试试拍板">Agent HQ · Real macOS app preview — click ml-pipeline to approve</span>
                 <div class="sim-actions">
                   <button class="sim-btn is-urgent" id="simApproveBtn" type="button" data-en="Approve Red-Light" data-zh="拍板放行">Approve Red-Light</button>
                   <button class="sim-btn" id="simPauseBtn" type="button" data-en="Pause" data-zh="暂停">Pause</button>
                 </div>
               </div>
-              <canvas id="officeSimCanvas" class="sim-canvas" width="960" height="440" aria-label="Interactive mini Pixel Office simulator"></canvas>
+              <div class="hero-real-stage" id="heroRealStage">
+                <video id="heroAppVideo" class="hero-app-video" autoplay loop muted playsinline preload="metadata" poster="./assets/preview-overview-en.png" aria-label="Agent Island real macOS Pixel Office recording">
+                  <source id="heroAppSource" src="./assets/demo-en.mp4" type="video/mp4" />
+                </video>
+                <button class="sim-hotspot-ml" id="simMlHotspot" type="button" aria-label="Approve ml-pipeline Red-Light alert" title="Click to approve ml-pipeline"></button>
+                <div class="hero-fx-layer" id="heroFxLayer" aria-hidden="true">
+                  <div class="hero-approve-toast" id="heroApproveToast"></div>
+                  <svg class="hero-plane-svg" id="heroPlaneSvg" viewBox="0 0 28 20" fill="none">
+                    <path d="M2 9.5L26 2L17 18L12.5 11.5L2 9.5Z" fill="#FF4757" stroke="#161520" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M26 2L12.5 11.5" stroke="#FFF1F2" stroke-width="1.2"/>
+                  </svg>
+                </div>
+              </div>
             </div>
             <p class="stage-quota-caption"
                data-en="Office closed. Just the rings."
@@ -188,10 +200,10 @@
         <div class="story-editorial">
           <figure class="story-card story-lead">
             <button class="story-media-btn story-media story-media-collab" type="button" data-story-key="collab" aria-label="Enlarge collaboration screenshot">
-              <img src="./assets/closeup-collab-en.png" width="362" height="502" loading="lazy"
+              <img src="./assets/closeup-collab-en.png" width="380" height="496" loading="lazy"
                    alt="AGY and Codex sharing the web-platform room"
-                   data-caption-en="Same repo? Same room — different tools merge into one office automatically."
-                   data-caption-zh="同一仓库自动住进同一间屋，谁是谁一目了然。" />
+                   data-caption-en="Same repo? Same room — cropped directly from the live app above."
+                   data-caption-zh="同一仓库自动住进同一间屋，与上方实机画面同帧裁剪。" />
             </button>
             <figcaption class="story-copy">
               <h3 data-en="Same repo? Same room." data-zh="同一仓库，自动同屋协作。">Same repo? Same room.</h3>
@@ -204,11 +216,11 @@
 
           <div class="story-side">
             <figure class="story-card">
-              <button class="story-media-btn story-media story-media-sq" type="button" data-story-key="sleep" aria-label="Enlarge lights-off room screenshot">
-                <img src="./assets/closeup-sleep-en.png" width="362" height="360" loading="lazy"
+              <button class="story-media-btn story-media story-media-room" type="button" data-story-key="sleep" aria-label="Enlarge lights-off room screenshot">
+                <img src="./assets/closeup-sleep-en.png" width="380" height="380" loading="lazy"
                      alt="Idle docs-archive room with lights turned off"
-                     data-caption-en="No work left? Lights go out — idle rooms dim out automatically."
-                     data-caption-zh="没活干了自动关灯趴桌睡，不抢注意力。" />
+                     data-caption-en="No work left? Lights go out — cropped directly from the live app above."
+                     data-caption-zh="没活干了自动关灯趴桌睡，与上方实机画面同帧裁剪。" />
               </button>
               <figcaption class="story-copy">
                 <h3 data-en="No work left? Lights go out." data-zh="没活干了，自动关灯趴桌睡。">No work left? Lights go out.</h3>
@@ -220,11 +232,11 @@
             </figure>
 
             <figure class="story-card">
-              <button class="story-media-btn story-media story-media-sq" type="button" data-story-key="alert" aria-label="Enlarge approval alert screenshot">
-                <img src="./assets/closeup-alert-en.png" width="362" height="362" loading="lazy"
-                     alt="ml-pipeline room waiting for confirmation with red exclamation mark"
-                     data-caption-en="Only pings you when it's your turn — red alert catches your eye right away."
-                     data-caption-zh="需要你拍板时亮起红灯，不再白等二十分钟。" />
+              <button class="story-media-btn story-media story-media-room" type="button" data-story-key="alert" aria-label="Enlarge approval alert screenshot">
+                <img src="./assets/closeup-alert-en.png" width="380" height="380" loading="lazy"
+                     alt="ml-pipeline room waiting for confirmation with red halo and timer pill"
+                     data-caption-en="Only pings you when it's your turn — red halo &amp; timer pill from the live app above."
+                     data-caption-zh="需要你拍板时亮起红灯与计时条，与上方实机画面同帧裁剪。" />
               </button>
               <figcaption class="story-copy">
                 <h3 data-en="Only pings you when it's your turn." data-zh="需要你拍板时，才亮红灯出声。">Only pings you when it's your turn.</h3>

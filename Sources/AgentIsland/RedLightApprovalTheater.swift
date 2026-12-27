@@ -20,7 +20,7 @@ final class RedLightApprovalTheater {
     private let dimNode = SKSpriteNode(color: NSColor(calibratedRed: 0.02, green: 0.03, blue: 0.05, alpha: 0.24), size: .zero)
     private let haloNode = SKShapeNode()
     private let badgeNode = SKNode()
-    private let badgeLabel = SKLabelNode(fontNamed: "SFMono-Bold")
+    private let badgeLabel = SKLabelNode(fontNamed: "Menlo-Bold")
 
     init() {
         layer.zPosition = 920
@@ -90,7 +90,7 @@ final class RedLightApprovalTheater {
             haloNode.run(SKAction.repeatForever(pulse), withKey: "pulse")
         }
 
-        badgeNode.position = CGPoint(x: roomRect.midX, y: roomRect.maxY - 14)
+        badgeNode.position = CGPoint(x: roomRect.midX, y: roomRect.maxY - 40)
         badgeNode.isHidden = false
         refreshTimerLabel(source: source, projectName: projectName)
 
