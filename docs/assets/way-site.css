@@ -432,7 +432,7 @@ a:focus-visible,
   border: 1px solid var(--sw-bezel-rim);
   border-top-color: rgba(255, 255, 255, 0.24);
   border-radius: 16px;
-  padding: 18px 14px 14px;
+  padding: 10px;
 }
 
 .mac-notch {
@@ -2130,7 +2130,7 @@ dialog.lightbox::backdrop {
   }
 
   .mac-bezel {
-    padding: 14px 8px 8px;
+    padding: 6px;
     border-radius: 12px;
   }
 

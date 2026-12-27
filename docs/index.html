@@ -82,33 +82,32 @@
     <section class="showcase" id="showcase" aria-label="Product showcase">
       <div class="shell">
         <div class="mac-bezel">
-          <div class="mac-notch" aria-hidden="true"><span class="mac-camera"></span></div>
           <div class="mac-screen">
-            <video id="demoVideo" class="hero-video" autoplay loop muted playsinline preload="metadata" poster="./assets/preview-overview-en.png" aria-label="Agent Island 14-second native Pixel Office HQ demo">
-              <source id="demoVideoSrc" src="./assets/demo-en.mp4" type="video/mp4" />
+            <video id="demoVideo" class="hero-video" autoplay loop muted playsinline preload="metadata" poster="./assets/hero-poster-en.jpg" aria-label="Agent Island 17-second native notch unfold and Pixel Office HQ demo">
+              <source id="demoVideoSrc" src="./assets/hero-en.mp4" type="video/mp4" />
             </video>
           </div>
         </div>
         <div class="video-chapters" role="group" aria-label="Demo chapters">
-          <button class="chap-btn is-active" type="button" data-chap-start="0" data-chap-end="3.0">
+          <button class="chap-btn is-active" type="button" data-chap-start="0" data-chap-end="2.5">
             <span class="chap-track"><span class="chap-fill"></span></span>
-            <span class="chap-title" data-en="Building Overview" data-zh="全楼总览">Building Overview</span>
+            <span class="chap-title" data-en="Quiet Quota Rings" data-zh="纯额度刘海">Quiet Quota Rings</span>
             <span class="chap-time">0:00</span>
           </button>
-          <button class="chap-btn" type="button" data-chap-start="3.0" data-chap-end="6.0">
+          <button class="chap-btn" type="button" data-chap-start="2.5" data-chap-end="8.2">
             <span class="chap-track"><span class="chap-fill"></span></span>
-            <span class="chap-title" data-en="Secretary Check-In" data-zh="秘书碰头询问">Secretary Check-In</span>
-            <span class="chap-time">0:03</span>
+            <span class="chap-title" data-en="Expand Pixel HQ" data-zh="一键展开看台">Expand Pixel HQ</span>
+            <span class="chap-time">0:02</span>
           </button>
-          <button class="chap-btn" type="button" data-chap-start="6.0" data-chap-end="11.8">
+          <button class="chap-btn" type="button" data-chap-start="8.2" data-chap-end="14.8">
             <span class="chap-track"><span class="chap-fill"></span></span>
-            <span class="chap-title" data-en="Single-Repo Focus" data-zh="同仓库聚焦">Single-Repo Focus</span>
-            <span class="chap-time">0:06</span>
+            <span class="chap-title" data-en="Single-Repo &amp; Settings" data-zh="同仓库与设置">Single-Repo &amp; Settings</span>
+            <span class="chap-time">0:08</span>
           </button>
-          <button class="chap-btn" type="button" data-chap-start="11.8" data-chap-end="14.5">
+          <button class="chap-btn" type="button" data-chap-start="14.8" data-chap-end="17.0">
             <span class="chap-track"><span class="chap-fill"></span></span>
-            <span class="chap-title" data-en="Harness Settings" data-zh="五工具设置">Harness Settings</span>
-            <span class="chap-time">0:11</span>
+            <span class="chap-title" data-en="Collapse to ~0% CPU" data-zh="收起释放内存">Collapse to ~0% CPU</span>
+            <span class="chap-time">0:14</span>
           </button>
         </div>
 
@@ -657,7 +656,7 @@
 
     function updateVideoChapters() {
       if (!demoVideo || !chapBtns.length) return;
-      const dur = Number.isFinite(demoVideo.duration) && demoVideo.duration > 0 ? demoVideo.duration : 14.0;
+      const dur = Number.isFinite(demoVideo.duration) && demoVideo.duration > 0 ? demoVideo.duration : 17.0;
       const t = demoVideo.currentTime || 0;
       chapBtns.forEach((btn, idx) => {
         const start = parseFloat(btn.getAttribute("data-chap-start")) || 0;
@@ -792,8 +791,8 @@
       });
 
       if (demoVideo && demoVideoSrc) {
-        const nextSrc = "./assets/demo-" + lang + ".mp4";
-        demoVideo.poster = "./assets/preview-overview-" + lang + ".png";
+        const nextSrc = "./assets/hero-" + lang + ".mp4";
+        demoVideo.poster = "./assets/hero-poster-" + lang + ".jpg";
         if (demoVideoSrc.getAttribute("src") !== nextSrc) {
           demoVideoSrc.setAttribute("src", nextSrc);
           demoVideo.load();
