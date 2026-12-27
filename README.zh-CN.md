@@ -138,7 +138,7 @@ curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scri
 
 会自动按你本机的 macOS SDK 本地编译（macOS 27.3+ 自动带上原生实时活动小组件，macOS 15.0–27.2 自动启用刘海胶囊 / 菜单栏模式）并安装到 `/Applications/AgentIsland.app`。
 
-### 从源码编译 / 体验演示样板楼
+### 本地编译与纯假数据样板楼
 
 ```bash
 git clone https://github.com/edisonwu0521/agent-island.git
@@ -154,8 +154,6 @@ make demo-zh    # 或：make demo-en
 # （可选）安装到 /Applications/AgentIsland.app
 make install
 ```
-
-不想装 Xcode？可直接前往 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) **免费**下载 Developer ID 签名与苹果公证版 `.dmg`（`arm64`，3.3 MB），或通过 `brew install --cask edisonwu0521/tap/agent-island` 安装。详见 [官网](https://agentisland.waystudio.dev/#download)。
 
 ### 系统版本兼容性
 - **macOS 27.3+ SDK**：完整编译主程序 + 原生实时活动小组件（`AgentIslandWidget.appex`）。

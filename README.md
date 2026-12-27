@@ -137,7 +137,7 @@ brew install --cask edisonwu0521/tap/agent-island
 
 Or download the free notarized `.dmg` (`arm64`, 3.3 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest).
 
-### Build From Source (Alternative)
+### One-Line Source Install (Alternative)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
@@ -145,7 +145,7 @@ curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scri
 
 This builds locally against your exact macOS SDK (automatically enabling the native Live Activity widget on macOS 27.3+ or the notch pill / menu bar mode on macOS 15.0–27.2) and installs to `/Applications/AgentIsland.app`.
 
-### Build From Source / Try the Synthetic Demo
+### Clone, Test & Try Synthetic Demo
 
 ```bash
 # Clone
@@ -163,8 +163,6 @@ make demo-en   # or: make demo-zh
 # Install to /Applications/AgentIsland.app (optional)
 make install
 ```
-
-Want zero Xcode setup? Download the **free** Developer ID signed, Apple-notarized `.dmg` (`arm64`, 3.3 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) or install via `brew install --cask edisonwu0521/tap/agent-island`. See also [the official website](https://agentisland.waystudio.dev/#download).
 
 ### macOS Version Support
 - **macOS 27.3+ SDK:** Builds host app **plus** the native `ActivityKit` / `WidgetKit` Live Activity extension (`AgentIslandWidget.appex`).
