@@ -39,13 +39,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+          # Maintainer note: attach the locally notarized build/AgentIsland-<ver>-macos-arm64.dmg after tag release.
           body: |
             ### Free Apple-Notarized `.dmg` (Apple Silicon, macOS 15.0+)
             Double-click install · Developer ID signed & Apple notarized · Zero Xcode required.
             ```bash
             brew install --cask edisonwu0521/tap/agent-island
             ```
-            # Maintainer note: attach the locally notarized build/AgentIsland-<ver>-macos-arm64.dmg after tag release.
             If attached below, download the notarized `.dmg` directly, or install via Homebrew above.
 
             ### Support Independent Development (Optional — \$9.90 Early Supporter)

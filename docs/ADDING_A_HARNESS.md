@@ -65,4 +65,4 @@ swift test
 ## Rules
 - **Strictly read-only** — never modify or delete files inside any tool's data directory.
 - **No heavy dependencies** — Foundation + `sqlite3` only in `AgentIslandCore`.
-- **Keep idle CPU at 0%** — use `TailFileReader` and `mtime+size` caching instead of re-reading full logs.
+- **Keep idle CPU at ~0%** — use `TailFileReader` and `mtime+size` caching instead of re-reading full logs.

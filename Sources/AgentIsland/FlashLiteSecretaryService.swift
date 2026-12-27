@@ -172,26 +172,42 @@ final class FlashLiteSecretaryService: ObservableObject {
         usageSummary = client.currentSummary()
     }
 
-    func saveCustomApiKey(_ key: String, for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
-        client.saveApiKey(key, for: provider)
+    func saveCustomApiKey(
+        _ key: String,
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) {
+        client.saveApiKey(key, for: provider, baseURL: baseURL)
         refreshUsageSummary()
     }
 
-    func clearCustomApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
-        client.deleteApiKey(for: provider)
+    func clearCustomApiKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) {
+        client.deleteApiKey(for: provider, baseURL: baseURL)
         refreshUsageSummary()
     }
 
-    func hasStoredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        client.hasKeychainKey(for: provider)
+    func hasStoredKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> Bool {
+        client.hasKeychainKey(for: provider, baseURL: baseURL)
     }
 
-    func hasKeychainKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        client.hasKeychainKey(for: provider)
+    func hasKeychainKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> Bool {
+        client.hasKeychainKey(for: provider, baseURL: baseURL)
     }
 
-    func keySource(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> AIKeySource {
-        client.keySource(for: provider)
+    func keySource(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> AIKeySource {
+        client.keySource(for: provider, baseURL: baseURL)
     }
 
     func testConnection() async -> Result<String, Error> {
@@ -267,11 +283,13 @@ final class FlashLiteSecretaryService: ObservableObject {
         }
 
         var candidates: [Candidate] = []
+        var seenConvIds = Set<String>()
         for p in snapshot.projects {
             if PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: privacyExcludePersonal) {
                 continue
             }
             for c in p.conversations where (c.isUnread || c.isWaitingInput) {
+                if seenConvIds.contains(c.id) { continue }
                 let latestPost = c.workers.first(where: { $0.isMain })?.latestPost ?? c.workers.first?.latestPost ?? ""
                 let telAct = c.telemetry?.lastActivity ?? ""
                 let rawBody = [c.waitingInputReason, telAct, latestPost, c.preview]
@@ -282,6 +300,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                 if decisionInsights[c.id]?.inputHash == hash { continue }
                 if inFlightDecisionHashes[c.id] == hash { continue }
 
+                seenConvIds.insert(c.id)
                 candidates.append(Candidate(
                     convId: c.id,
                     projectName: PrivacyRedactor.sanitize(p.name, maxChars: 40),
@@ -303,9 +322,12 @@ final class FlashLiteSecretaryService: ObservableObject {
             inFlightDecisionHashes[cand.convId] = cand.hash
         }
 
-        let payloadRows: [[String: Any]] = candidates.map { c in
-            [
-                "convId": c.convId,
+        var slotToCandidate: [String: Candidate] = [:]
+        let payloadRows: [[String: Any]] = candidates.enumerated().map { idx, c in
+            let slotId = "c\(idx)"
+            slotToCandidate[slotId] = c
+            return [
+                "convId": slotId,
                 "project": c.projectName,
                 "title": c.title,
                 "waitingInput": c.isWaitingInput,
@@ -348,11 +370,10 @@ final class FlashLiteSecretaryService: ObservableObject {
             }
 
             let nowEpoch = Int(Date().timeIntervalSince1970)
-            let hashMap = Dictionary(uniqueKeysWithValues: candidates.map { ($0.convId, $0.hash) })
             var updated = false
             for item in items {
-                guard let cid = item["convId"] as? String,
-                      let hash = hashMap[cid],
+                guard let slotId = item["convId"] as? String,
+                      let cand = slotToCandidate[slotId],
                       let summary = (item["summary"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
                       !summary.isEmpty else {
                     continue
@@ -363,9 +384,9 @@ final class FlashLiteSecretaryService: ObservableObject {
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }
                     .prefix(2)
-                self.decisionInsights[cid] = DecisionInsight(
-                    convId: cid,
-                    inputHash: hash,
+                self.decisionInsights[cand.convId] = DecisionInsight(
+                    convId: cand.convId,
+                    inputHash: cand.hash,
                     category: cat,
                     summary: String(summary.prefix(40)),
                     quickReplies: Array(replies),
@@ -605,7 +626,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                     projectName: "远程 GPU 主机",
                     convId: nil,
                     title: "远程 GPU 疑似显存占位空转",
-                    evidence: String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟，活跃进程：%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), desk.activeProcesses.joined(separator: ", "))
+                    evidence: String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟，活跃进程：%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), PrivacyRedactor.sanitize(desk.activeProcesses.joined(separator: ", "), maxChars: 160))
                 )
             }
         }
@@ -680,9 +701,12 @@ final class FlashLiteSecretaryService: ObservableObject {
                     w.status == "working" || w.status == "unread" || w.status == "waiting" || w.isWaitingInput || w.callingCodex ||
                     (!(w.telemetry?.compacted ?? false) && (w.telemetry?.alertLevel == "warn" || w.telemetry?.alertLevel == "danger"))
                 ) {
+                    let safeProject = PrivacyRedactor.sanitize(p.name, maxChars: 40)
+                    let safeTitle = PrivacyRedactor.sanitize(c.title, maxChars: 60)
+                    let safeRole = PrivacyRedactor.sanitize(w.role, maxChars: 40)
                     let post = PrivacyRedactor.sanitize(w.latestPost, maxChars: 80)
-                    let desc = "\(p.name) · \(c.title) | 角色:\(w.role) | 动作:\(Formatters.poseLabel(w.actionPose)) | Codex:\(w.callingCodex) | 近况:\(post)"
-                    targets.append(Target(id: w.id, label: "\(p.name)-\(w.role)", stateDesc: desc))
+                    let desc = "\(safeProject) · \(safeTitle) | 角色:\(safeRole) | 动作:\(Formatters.poseLabel(w.actionPose)) | Codex:\(w.callingCodex) | 近况:\(post)"
+                    targets.append(Target(id: w.id, label: "\(safeProject)-\(safeRole)", stateDesc: desc))
                     if targets.count >= 8 { break }
                 }
                 if targets.count >= 8 { break }
@@ -691,7 +715,8 @@ final class FlashLiteSecretaryService: ObservableObject {
         }
 
         if let desk = snapshot.desktop, desk.online {
-            let dDesc = String(format: "远程 GPU 主机 | %@ | GPU %.0f%% VRAM %.1f/%.0fG", desk.workloadLabel, desk.gpuUtilPct, desk.vramUsedGb, desk.vramTotalGb)
+            let safeWorkload = PrivacyRedactor.sanitize(desk.workloadLabel, maxChars: 80)
+            let dDesc = String(format: "远程 GPU 主机 | %@ | GPU %.0f%% VRAM %.1f/%.0fG", safeWorkload, desk.gpuUtilPct, desk.vramUsedGb, desk.vramTotalGb)
             targets.append(Target(id: "desktop", label: "远程 GPU 主机", stateDesc: dDesc))
         }
 
@@ -711,7 +736,12 @@ final class FlashLiteSecretaryService: ObservableObject {
         lastTheaterAt = Date()
         lastTheaterWorkerSignature = sig
 
-        let rows: [[String: String]] = targets.map { ["id": $0.id, "desc": $0.stateDesc] }
+        var slotToTargetId: [String: String] = [:]
+        let rows: [[String: String]] = targets.enumerated().map { idx, t in
+            let slotId = (t.id == "desktop") ? "desktop" : "w\(idx)"
+            slotToTargetId[slotId] = t.id
+            return ["id": slotId, "desc": t.stateDesc]
+        }
         guard let data = try? JSONSerialization.data(withJSONObject: rows),
               let jsonStr = String(data: data, encoding: .utf8) else {
             isTheaterInFlight = false
@@ -743,10 +773,11 @@ final class FlashLiteSecretaryService: ObservableObject {
             }
 
             var cleaned: [String: String] = [:]
-            for (k, v) in rawBubbles {
+            for (slotId, v) in rawBubbles {
+                guard let realId = slotToTargetId[slotId] else { continue }
                 let s = v.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !s.isEmpty {
-                    cleaned[k] = String(s.prefix(16))
+                    cleaned[realId] = String(s.prefix(16))
                 }
             }
             self.theaterBubbles = cleaned
@@ -871,16 +902,19 @@ final class FlashLiteSecretaryService: ObservableObject {
 
         let bgDesc = (conversation.telemetry?.backgroundTasks ?? []).prefix(2).map { t in
             let log = PrivacyRedactor.sanitize(t.logTail, maxChars: 70)
-            return "\(PrivacyRedactor.sanitize(t.title, maxChars: 45))(\(t.status)) \(log)"
+            let safeTaskStatus = PrivacyRedactor.sanitize(t.status, maxChars: 24)
+            return "\(PrivacyRedactor.sanitize(t.title, maxChars: 45))(\(safeTaskStatus)) \(log)"
         }.joined(separator: "；")
 
+        let safeModel = PrivacyRedactor.sanitize(worker.model, maxChars: 40)
+        let safeStatus = PrivacyRedactor.sanitize(worker.status, maxChars: 24)
         let stateDesc = [
             "部门:\(safeProject)",
             "小组对话:\(safeConvTitle)",
             safeGoal.isEmpty ? "" : "团队目标:\(safeGoal)",
             "员工角色:\(safeRole)",
-            "模型:\(worker.model)",
-            "状态:\(worker.status) · 动作:\(Formatters.poseLabel(worker.actionPose))",
+            "模型:\(safeModel)",
+            "状态:\(safeStatus) · 动作:\(Formatters.poseLabel(worker.actionPose))",
             "步数:\(worker.stepCount)",
             worker.isWaitingInput ? "需要老板回复:\(safeWaitReason)" : "",
             worker.callingCodex ? "正在调用Codex:\(safeCodexTask)" : "",
@@ -1079,7 +1113,9 @@ final class FlashLiteSecretaryService: ObservableObject {
 
         if let d = snapshot.desktop {
             if d.online {
-                lines.append(String(format: "远程 GPU 主机：在线·%@，GPU %.1f%%，显存 %.1f/%.0fGB，CPU %.1f%%，进程：%@", d.workloadLabel, d.gpuUtilPct, d.vramUsedGb, d.vramTotalGb, d.cpuUtilPct, d.activeProcesses.joined(separator: ",")))
+                let safeWorkload = PrivacyRedactor.sanitize(d.workloadLabel, maxChars: 80)
+                let safeProcesses = PrivacyRedactor.sanitize(d.activeProcesses.joined(separator: ","), maxChars: 160)
+                lines.append(String(format: "远程 GPU 主机：在线·%@，GPU %.1f%%，显存 %.1f/%.0fGB，CPU %.1f%%，进程：%@", safeWorkload, d.gpuUtilPct, d.vramUsedGb, d.vramTotalGb, d.cpuUtilPct, safeProcesses))
             } else {
                 lines.append("远程 GPU 主机：离线或休眠。")
             }

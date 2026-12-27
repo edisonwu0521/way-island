@@ -68,8 +68,7 @@ public enum AIProviderPreset: String, Codable, CaseIterable, Identifiable, Senda
         case .anthropic: return "ANTHROPIC_API_KEY"
         case .deepseek: return "DEEPSEEK_API_KEY"
         case .openrouter: return "OPENROUTER_API_KEY"
-        case .ollama: return nil
-        case .customOpenAI: return "OPENAI_API_KEY"
+        case .ollama, .customOpenAI: return nil
         }
     }
 
@@ -125,6 +124,40 @@ public enum AISecretaryProtocol {
         pattern: #"<think>[\s\S]*?</think>"#,
         options: [.caseInsensitive]
     )
+
+    public static func normalizedOrigin(for rawURL: String, defaultBaseURL: String) -> String? {
+        let trimmed = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effective = trimmed.isEmpty ? defaultBaseURL.trimmingCharacters(in: .whitespacesAndNewlines) : trimmed
+        guard let comps = URLComponents(string: effective),
+              let scheme = comps.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = comps.host?.lowercased().trimmingCharacters(in: .whitespacesAndNewlines),
+              !host.isEmpty else {
+            return nil
+        }
+        let port = comps.port ?? (scheme == "https" ? 443 : 80)
+        return "\(scheme)://\(host):\(port)"
+    }
+
+    public static func allowsEnvironmentKey(for provider: AIProviderPreset, baseURL: String) -> Bool {
+        guard provider.envVarName != nil else { return false }
+        guard let effectiveOrigin = normalizedOrigin(for: baseURL, defaultBaseURL: provider.defaultBaseURL),
+              let defaultOrigin = normalizedOrigin(for: "", defaultBaseURL: provider.defaultBaseURL) else {
+            return false
+        }
+        return effectiveOrigin == defaultOrigin
+    }
+
+    public static func keychainAccount(
+        baseAccount: String,
+        provider: AIProviderPreset,
+        baseURL: String
+    ) -> String? {
+        guard let effectiveOrigin = normalizedOrigin(for: baseURL, defaultBaseURL: provider.defaultBaseURL) else {
+            return nil
+        }
+        return "\(baseAccount).\(provider.rawValue).\(effectiveOrigin)"
+    }
 
     public static func isAllowedEndpointURL(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(),

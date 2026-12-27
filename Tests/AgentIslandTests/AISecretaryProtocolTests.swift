@@ -256,4 +256,80 @@ final class AISecretaryProtocolTests: XCTestCase {
         XCTAssertEqual(decodedDS.aiProvider, .deepseek)
         XCTAssertEqual(decodedDS.aiModelId, "deepseek-flash")
     }
+
+    func testNormalizedOriginHandlesDefaultPortsAndFallback() {
+        XCTAssertEqual(
+            AISecretaryProtocol.normalizedOrigin(for: "https://api.openai.com/v1", defaultBaseURL: "https://api.openai.com/v1"),
+            "https://api.openai.com:443"
+        )
+        XCTAssertEqual(
+            AISecretaryProtocol.normalizedOrigin(for: "HTTPS://API.OPENAI.COM:443/v1/chat/completions", defaultBaseURL: "https://api.openai.com/v1"),
+            "https://api.openai.com:443"
+        )
+        XCTAssertEqual(
+            AISecretaryProtocol.normalizedOrigin(for: "http://127.0.0.1/v1", defaultBaseURL: "http://127.0.0.1:11434/v1"),
+            "http://127.0.0.1:80"
+        )
+        XCTAssertEqual(
+            AISecretaryProtocol.normalizedOrigin(for: "  ", defaultBaseURL: "http://127.0.0.1:11434/v1"),
+            "http://127.0.0.1:11434"
+        )
+        XCTAssertNotEqual(
+            AISecretaryProtocol.normalizedOrigin(for: "https://api.openai.com/v1", defaultBaseURL: "https://api.openai.com/v1"),
+            AISecretaryProtocol.normalizedOrigin(for: "https://other.example.com/v1", defaultBaseURL: "https://api.openai.com/v1")
+        )
+        XCTAssertNotEqual(
+            AISecretaryProtocol.normalizedOrigin(for: "https://api.openai.com:8443/v1", defaultBaseURL: "https://api.openai.com/v1"),
+            AISecretaryProtocol.normalizedOrigin(for: "https://api.openai.com/v1", defaultBaseURL: "https://api.openai.com/v1")
+        )
+    }
+
+    func testMergeDiskPrivacyKeywordsUnionsCaseInsensitively() {
+        var existing = PersistedAppConfig()
+        existing.privacyBlockedKeywords = ["ClientA", "secret"]
+
+        var disk = PersistedAppConfig()
+        disk.privacyBlockedKeywords = ["clienta", " Internal-Repo ", "", "SECRET", "Payroll"]
+
+        let merged = AppConfig.mergeDiskPrivacyKeywords(into: existing, diskConfig: disk)
+        XCTAssertEqual(merged.privacyBlockedKeywords, ["ClientA", "secret", "Internal-Repo", "Payroll"])
+
+        let unchanged = AppConfig.mergeDiskPrivacyKeywords(into: existing, diskConfig: nil)
+        XCTAssertEqual(unchanged.privacyBlockedKeywords, ["ClientA", "secret"])
+    }
+
+    func testAllowsEnvironmentKeyRestrictedToDefaultOrigin() {
+        XCTAssertTrue(AISecretaryProtocol.allowsEnvironmentKey(for: .openai, baseURL: ""))
+        XCTAssertTrue(AISecretaryProtocol.allowsEnvironmentKey(for: .openai, baseURL: "https://api.openai.com/v1"))
+        XCTAssertTrue(AISecretaryProtocol.allowsEnvironmentKey(for: .openai, baseURL: "https://api.openai.com:443/v1"))
+        XCTAssertFalse(AISecretaryProtocol.allowsEnvironmentKey(for: .openai, baseURL: "https://proxy.example.com/v1"))
+        XCTAssertFalse(AISecretaryProtocol.allowsEnvironmentKey(for: .customOpenAI, baseURL: ""))
+        XCTAssertFalse(AISecretaryProtocol.allowsEnvironmentKey(for: .customOpenAI, baseURL: "https://gateway.example.com/v1"))
+        XCTAssertFalse(AISecretaryProtocol.allowsEnvironmentKey(for: .ollama, baseURL: ""))
+    }
+
+    func testKeychainAccountIsolatesCustomOrigins() {
+        let base = "io.github.agent-island.llm"
+        XCTAssertEqual(
+            AISecretaryProtocol.keychainAccount(baseAccount: base, provider: .gemini, baseURL: ""),
+            "\(base).gemini.https://generativelanguage.googleapis.com:443"
+        )
+        XCTAssertNotEqual(
+            AISecretaryProtocol.keychainAccount(baseAccount: base, provider: .gemini, baseURL: ""),
+            base
+        )
+        XCTAssertEqual(
+            AISecretaryProtocol.keychainAccount(baseAccount: base, provider: .openai, baseURL: "https://api.openai.com:443/v1"),
+            "\(base).openai.https://api.openai.com:443"
+        )
+        let customAcct = AISecretaryProtocol.keychainAccount(
+            baseAccount: base,
+            provider: .openai,
+            baseURL: "https://gateway.example.com/v1"
+        )
+        XCTAssertEqual(customAcct, "\(base).openai.https://gateway.example.com:443")
+        XCTAssertNotEqual(customAcct, "\(base).openai.https://api.openai.com:443")
+        XCTAssertNotEqual(customAcct, "\(base).openai")
+        XCTAssertNil(AISecretaryProtocol.keychainAccount(baseAccount: base, provider: .openai, baseURL: "not a url"))
+    }
 }

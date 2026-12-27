@@ -26,6 +26,7 @@ struct SettingsPopoverView: View {
     @State private var gpuSSHHost: String = AppConfig.shared.remoteGPU?.sshHost ?? ""
     @State private var gpuVRAMText: String = String(Int(AppConfig.shared.remoteGPU?.vramTotalGb ?? 24))
     @State private var apiKeyInput: String = ""
+    @State private var showAIConfigFields: Bool = false
     @State private var savedHint: String = ""
 
     var body: some View {
@@ -153,40 +154,64 @@ struct SettingsPopoverView: View {
 
                 // Optional AI Secretary enhancement (off by default)
                 VStack(alignment: .leading, spacing: 6) {
-                    Toggle(L10n.t("AI 秘书增强（关闭 = 纯本地规则简报）", "AI Secretary (off = rule-based local summaries)"), isOn: $flashLite.isEnabled)
+                    Toggle(
+                        L10n.t("AI 秘书增强（关闭 = 纯本地规则简报）", "AI Secretary (off = rule-based local summaries)"),
+                        isOn: Binding(
+                            get: { flashLite.isEnabled },
+                            set: { newValue in
+                                if newValue {
+                                    guard saveAIConfig(saveKeyIfPresent: true, silent: false) else { return }
+                                }
+                                flashLite.isEnabled = newValue
+                            }
+                        )
+                    )
                         .font(.system(size: 11, weight: .semibold))
                     Text(L10n.t("开启后将把脱敏后的会话摘要发往所选接口（支持 Gemini / OpenAI / Claude / DeepSeek / OpenRouter / 本地 Ollama / 自定义兼容地址）。可通过 config.json 的 privacyBlockedKeywords 隔离敏感项目。", "When enabled, sends redacted summaries to your chosen provider (Gemini, OpenAI, Claude, DeepSeek, OpenRouter, local Ollama, or custom endpoint). Filter sensitive projects via privacyBlockedKeywords in config.json."))
                         .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if flashLite.isEnabled {
-                        HStack(spacing: 6) {
-                            Text(L10n.t("接口", "Provider"))
-                                .font(.system(size: 10.5, weight: .medium))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 48, alignment: .leading)
-                            Picker("", selection: $aiProvider) {
-                                ForEach(AIProviderPreset.allCases) { preset in
-                                    Text(preset.displayName).tag(preset)
-                                }
+                    HStack(spacing: 6) {
+                        Text(L10n.t("接口", "Provider"))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 48, alignment: .leading)
+                        Picker("", selection: $aiProvider) {
+                            ForEach(AIProviderPreset.allCases) { preset in
+                                Text(preset.displayName).tag(preset)
                             }
-                            .labelsHidden()
-                            .controlSize(.small)
+                        }
+                        .labelsHidden()
+                        .controlSize(.small)
                             .onChange(of: aiProvider) { _, newProvider in
                                 aiTestGeneration += 1
                                 isTestingAI = false
-                                AppConfig.shared.aiProvider = newProvider
-                                AppConfig.shared.aiModelId = newProvider.defaultModelId
-                                AppConfig.shared.aiBaseURL = ""
+                                AppConfig.shared.update { cfg in
+                                    cfg.aiProvider = newProvider
+                                    cfg.aiModelId = newProvider.defaultModelId
+                                    cfg.aiBaseURL = ""
+                                }
                                 aiModelId = newProvider.defaultModelId
                                 aiBaseURL = ""
                                 apiKeyInput = ""
                                 aiTestStatus = ""
                                 store.flashLite.refreshUsageSummary()
                             }
-                        }
+                    }
 
+                    if !flashLite.isEnabled {
+                        Button(showAIConfigFields
+                               ? L10n.t("收起模型与密钥 ▾", "Hide endpoint & key ▾")
+                               : L10n.t("配置模型与密钥 ▸", "Configure endpoint & key ▸")) {
+                            showAIConfigFields.toggle()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Color.accentColor)
+                    }
+
+                    if flashLite.isEnabled || showAIConfigFields {
                         HStack(spacing: 6) {
                             Text(L10n.t("模型", "Model"))
                                 .font(.system(size: 10.5, weight: .medium))
@@ -195,7 +220,7 @@ struct SettingsPopoverView: View {
                             TextField(aiProvider.defaultModelId, text: $aiModelId)
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(size: 11))
-                                .onSubmit { saveAIConfig(saveKeyIfPresent: false, silent: true) }
+                                .onSubmit { saveAIConfig(saveKeyIfPresent: true, silent: false) }
                         }
 
                         HStack(spacing: 6) {
@@ -206,7 +231,7 @@ struct SettingsPopoverView: View {
                             TextField(aiProvider.defaultBaseURL, text: $aiBaseURL)
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(size: 10.5))
-                                .onSubmit { saveAIConfig(saveKeyIfPresent: false, silent: true) }
+                                .onSubmit { saveAIConfig(saveKeyIfPresent: true, silent: false) }
                         }
 
                         HStack(spacing: 6) {
@@ -218,10 +243,11 @@ struct SettingsPopoverView: View {
                             )
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11))
-                            .onSubmit { saveAIConfig(saveKeyIfPresent: true) }
-                            if store.flashLite.hasKeychainKey(for: aiProvider) {
+                            .onSubmit { saveAIConfig(saveKeyIfPresent: true, silent: false) }
+                            if store.flashLite.hasKeychainKey(for: aiProvider, baseURL: aiBaseURL) {
                                 Button(L10n.t("清除 Key", "Clear Key")) {
-                                    store.flashLite.clearCustomApiKey(for: aiProvider)
+                                    apiKeyInput = ""
+                                    store.flashLite.clearCustomApiKey(for: aiProvider, baseURL: aiBaseURL)
                                     aiTestGeneration += 1
                                     isTestingAI = false
                                     aiTestStatus = ""
@@ -324,7 +350,7 @@ struct SettingsPopoverView: View {
         if !validEndpoint {
             return L10n.t("状态：Base URL 无效（仅限 HTTPS 或本机/局域网 HTTP）", "Status: Invalid URL (HTTPS or local HTTP only)")
         }
-        switch store.flashLite.keySource(for: aiProvider) {
+        switch store.flashLite.keySource(for: aiProvider, baseURL: effectiveURL) {
         case .keychain:
             return L10n.t("状态：已存钥匙串 Key（\(aiProvider.displayName)）", "Status: Keychain key ready (\(aiProvider.displayName))")
         case let .environment(envName):
@@ -337,43 +363,47 @@ struct SettingsPopoverView: View {
         }
     }
 
-    private func saveAIConfig(saveKeyIfPresent: Bool, silent: Bool = false) {
+    @discardableResult
+    private func saveAIConfig(saveKeyIfPresent: Bool, silent: Bool = false) -> Bool {
         let trimmedURL = aiBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedURL.isEmpty,
            AISecretaryProtocol.resolveEndpointURL(provider: aiProvider, baseURL: trimmedURL, model: aiModelId) == nil {
+            store.flashLite.refreshUsageSummary()
             if !silent {
                 aiTestFailed = true
                 aiTestStatus = L10n.t("地址无效：公网仅允许 HTTPS，HTTP 仅限本机或局域网", "Invalid URL: HTTPS required except localhost/LAN")
             }
-            return
+            return false
         }
-        AppConfig.shared.aiProvider = aiProvider
-        AppConfig.shared.aiModelId = aiModelId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? aiProvider.defaultModelId
-            : aiModelId
-        AppConfig.shared.aiBaseURL = trimmedURL
+
+        let trimmedModel = aiModelId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedModel = trimmedModel.isEmpty ? aiProvider.defaultModelId : trimmedModel
+        AppConfig.shared.update { cfg in
+            cfg.aiProvider = aiProvider
+            cfg.aiModelId = resolvedModel
+            cfg.aiBaseURL = trimmedURL
+        }
 
         var savedKey = false
-        if saveKeyIfPresent {
-            let trimmedKey = apiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedKey.isEmpty {
-                store.flashLite.saveCustomApiKey(trimmedKey, for: aiProvider)
-                apiKeyInput = ""
-                savedKey = true
-            }
+        let trimmedKey = apiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        if saveKeyIfPresent && !trimmedKey.isEmpty {
+            store.flashLite.saveCustomApiKey(trimmedKey, for: aiProvider, baseURL: trimmedURL)
+            apiKeyInput = ""
+            savedKey = true
         }
         store.flashLite.refreshUsageSummary()
         if !silent {
             aiTestStatus = ""
+            aiTestFailed = false
             flashHint(savedKey
                       ? L10n.t("配置与 Key 已保存", "Config & key saved")
                       : L10n.t("接口配置已保存", "Provider config saved"))
         }
+        return true
     }
 
     private func runAIConnectionTest() {
-        saveAIConfig(saveKeyIfPresent: true)
-        if !aiTestStatus.isEmpty && aiTestFailed { return }
+        guard saveAIConfig(saveKeyIfPresent: true) else { return }
         aiTestGeneration += 1
         let gen = aiTestGeneration
         isTestingAI = true

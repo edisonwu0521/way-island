@@ -289,16 +289,39 @@ public final class AppConfig: @unchecked Sendable {
         NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
     }
 
+    public static func mergeDiskPrivacyKeywords(into config: PersistedAppConfig, diskConfig: PersistedAppConfig?) -> PersistedAppConfig {
+        guard let diskKeywords = diskConfig?.privacyBlockedKeywords, !diskKeywords.isEmpty else {
+            return config
+        }
+        var merged = config
+        var seen = Set<String>()
+        var result: [String] = []
+        for raw in config.privacyBlockedKeywords + diskKeywords {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let key = trimmed.lowercased()
+            if seen.insert(key).inserted {
+                result.append(trimmed)
+            }
+        }
+        merged.privacyBlockedKeywords = result
+        return merged
+    }
+
     private static func loadInitialState() -> PersistedAppConfig {
+        let cfgURL = AppConstants.configFileURL
+        let diskDecoded: PersistedAppConfig? = {
+            guard let data = try? Data(contentsOf: cfgURL) else { return nil }
+            return try? JSONDecoder().decode(PersistedAppConfig.self, from: data)
+        }()
+
         let defaults = UserDefaults.standard
         if let data = defaults.data(forKey: defaultsKey),
            let decoded = try? JSONDecoder().decode(PersistedAppConfig.self, from: data) {
-            return decoded
+            return Self.mergeDiskPrivacyKeywords(into: decoded, diskConfig: diskDecoded)
         }
-        let cfgURL = AppConstants.configFileURL
-        if let data = try? Data(contentsOf: cfgURL),
-           let decoded = try? JSONDecoder().decode(PersistedAppConfig.self, from: data) {
-            return decoded
+        if let diskDecoded {
+            return diskDecoded
         }
         return PersistedAppConfig()
     }

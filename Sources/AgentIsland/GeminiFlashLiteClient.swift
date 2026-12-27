@@ -102,43 +102,55 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
     private let ledgerURL: URL
     private let session: URLSession
     private var ledger: FlashLiteUsageLedger
-    private var cachedKeychainKeys: [AIProviderPreset: String] = [:]
-    private var checkedKeychainAt: [AIProviderPreset: TimeInterval] = [:]
+    private var cachedKeychainKeys: [String: String] = [:]
+    private var checkedKeychainAt: [String: TimeInterval] = [:]
 
-    private static func keychainAccount(for provider: AIProviderPreset) -> String {
-        provider == .gemini
-            ? AppConstants.keychainAccount
-            : "\(AppConstants.keychainAccount).\(provider.rawValue)"
+    private static func accountKey(for provider: AIProviderPreset, baseURL: String) -> String? {
+        AISecretaryProtocol.keychainAccount(
+            baseAccount: AppConstants.keychainAccount,
+            provider: provider,
+            baseURL: baseURL
+        )
     }
 
-    func saveApiKey(_ key: String, for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
+    func saveApiKey(
+        _ key: String,
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return }
+        guard !trimmed.isEmpty,
+              let data = trimmed.data(using: .utf8),
+              let account = Self.accountKey(for: provider, baseURL: baseURL) else { return }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
-            kSecAttrAccount as String: Self.keychainAccount(for: provider)
+            kSecAttrAccount as String: account
         ]
         SecItemDelete(query as CFDictionary)
         var attrs = query
         attrs[kSecValueData as String] = data
         SecItemAdd(attrs as CFDictionary, nil)
         lock.lock()
-        cachedKeychainKeys[provider] = trimmed
-        checkedKeychainAt[provider] = ProcessInfo.processInfo.systemUptime
+        cachedKeychainKeys[account] = trimmed
+        checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
     }
 
-    func deleteApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) {
+    func deleteApiKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) {
+        guard let account = Self.accountKey(for: provider, baseURL: baseURL) else { return }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
-            kSecAttrAccount as String: Self.keychainAccount(for: provider)
+            kSecAttrAccount as String: account
         ]
         SecItemDelete(query as CFDictionary)
         lock.lock()
-        cachedKeychainKeys.removeValue(forKey: provider)
-        checkedKeychainAt[provider] = ProcessInfo.processInfo.systemUptime
+        cachedKeychainKeys.removeValue(forKey: account)
+        checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
     }
 
@@ -154,21 +166,31 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
         self.ledger = Self.loadLedger(from: ledgerURL)
         let activeProvider = AppConfig.shared.aiProvider
-        if let initialKey = readKeychainKey(for: activeProvider) {
-            self.cachedKeychainKeys[activeProvider] = initialKey
+        let activeBaseURL = AppConfig.shared.aiBaseURL
+        if let account = Self.accountKey(for: activeProvider, baseURL: activeBaseURL) {
+            if let initialKey = readKeychainKey(account: account) {
+                self.cachedKeychainKeys[account] = initialKey
+            }
+            self.checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
         }
-        self.checkedKeychainAt[activeProvider] = ProcessInfo.processInfo.systemUptime
     }
 
-    func hasKeychainKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        !(resolveKeychainKey(for: provider) ?? "").isEmpty
+    func hasKeychainKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> Bool {
+        !(resolveKeychainKey(for: provider, baseURL: baseURL) ?? "").isEmpty
     }
 
-    func keySource(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> AIKeySource {
-        if let kc = resolveKeychainKey(for: provider), !kc.isEmpty {
+    func keySource(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> AIKeySource {
+        if let kc = resolveKeychainKey(for: provider, baseURL: baseURL), !kc.isEmpty {
             return .keychain
         }
-        if let envName = provider.envVarName,
+        if AISecretaryProtocol.allowsEnvironmentKey(for: provider, baseURL: baseURL),
+           let envName = provider.envVarName,
            let envKey = ProcessInfo.processInfo.environment[envName]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !envKey.isEmpty {
             return .environment(envName)
@@ -176,17 +198,22 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return .none
     }
 
-    func hasStoredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        hasKeychainKey(for: provider)
+    func hasStoredKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> Bool {
+        hasKeychainKey(for: provider, baseURL: baseURL)
     }
 
-    func hasConfiguredKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> Bool {
-        let baseURL = AppConfig.shared.aiBaseURL
+    func hasConfiguredKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> Bool {
         let model = AppConfig.shared.aiModelId
         guard AISecretaryProtocol.resolveEndpointURL(provider: provider, baseURL: baseURL, model: model) != nil else {
             return false
         }
-        if keySource(for: provider) != .none {
+        if keySource(for: provider, baseURL: baseURL) != .none {
             return true
         }
         return !AISecretaryProtocol.requiresApiKey(for: provider, baseURL: baseURL)
@@ -214,7 +241,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         let provider = AppConfig.shared.aiProvider
         let baseURL = AppConfig.shared.aiBaseURL
         let model = AppConfig.shared.aiModelId
-        let apiKey = resolveApiKey(for: provider)
+        let apiKey = resolveApiKey(for: provider, baseURL: baseURL)
 
         guard AISecretaryProtocol.resolveEndpointURL(provider: provider, baseURL: baseURL, model: model) != nil else {
             let msg = L10n.t("接口地址无效（仅允许 HTTPS，或本机/局域网 HTTP）", "Invalid endpoint URL (HTTPS required, or local/LAN HTTP)")
@@ -276,9 +303,9 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         let provider = AppConfig.shared.aiProvider
         let baseURL = AppConfig.shared.aiBaseURL
         let model = AppConfig.shared.aiModelId
-        let apiKey = resolveApiKey(for: provider)
+        let apiKey = resolveApiKey(for: provider, baseURL: baseURL)
 
-        guard hasConfiguredKey(for: provider) else {
+        guard hasConfiguredKey(for: provider, baseURL: baseURL) else {
             return nil
         }
 
@@ -356,34 +383,39 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return allowed
     }
 
-    private func resolveKeychainKey(for provider: AIProviderPreset) -> String? {
+    private func resolveKeychainKey(for provider: AIProviderPreset, baseURL: String) -> String? {
+        guard let account = Self.accountKey(for: provider, baseURL: baseURL) else { return nil }
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
-        let cur = cachedKeychainKeys[provider]
-        let lastChecked = checkedKeychainAt[provider] ?? 0
+        let cur = cachedKeychainKeys[account]
+        let lastChecked = checkedKeychainAt[account] ?? 0
         let stale = (now - lastChecked) > 60.0
         lock.unlock()
 
         if lastChecked > 0, !stale {
             return cur
         }
-        let fresh = readKeychainKey(for: provider)
+        let fresh = readKeychainKey(account: account)
         lock.lock()
         if let fresh {
-            cachedKeychainKeys[provider] = fresh
+            cachedKeychainKeys[account] = fresh
         } else {
-            cachedKeychainKeys.removeValue(forKey: provider)
+            cachedKeychainKeys.removeValue(forKey: account)
         }
-        checkedKeychainAt[provider] = now
+        checkedKeychainAt[account] = now
         lock.unlock()
         return fresh
     }
 
-    private func resolveApiKey(for provider: AIProviderPreset = AppConfig.shared.aiProvider) -> String? {
-        if let kc = resolveKeychainKey(for: provider), !kc.isEmpty {
+    private func resolveApiKey(
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> String? {
+        if let kc = resolveKeychainKey(for: provider, baseURL: baseURL), !kc.isEmpty {
             return kc
         }
-        if let envName = provider.envVarName,
+        if AISecretaryProtocol.allowsEnvironmentKey(for: provider, baseURL: baseURL),
+           let envName = provider.envVarName,
            let envKey = ProcessInfo.processInfo.environment[envName]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !envKey.isEmpty {
             return envKey
@@ -391,11 +423,11 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return nil
     }
 
-    private func readKeychainKey(for provider: AIProviderPreset) -> String? {
+    private func readKeychainKey(account: String) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
-            kSecAttrAccount as String: Self.keychainAccount(for: provider),
+            kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]

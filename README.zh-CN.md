@@ -2,13 +2,13 @@
 
 # Agent Island（中文说明）
 
-**把你的 Mac 灵动岛，变成多 Agent 编码助手的实时像素指挥楼。**
+**把你的 Mac 刘海胶囊与实时活动，变成多 Agent 编码助手的实时像素指挥楼。**
 
 纯原生 Swift 打造，支持 **Claude Code (`cc`)**、**Cursor (`cur`)**、**Codex**、**Antigravity (`agy`)**、**WorkBuddy / CodeBuddy** 单用或任意组合。
 
 [![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
-![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20灵动岛-000000?logo=apple&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20刘海胶囊-000000)
 ![包体积](https://img.shields.io/badge/包体积-~6%20MB-2ea44f)
 ![静默 CPU](https://img.shields.io/badge/静默%20CPU-~0%25-0ea5e9)
 ![开源协议](https://img.shields.io/badge/License-MIT-blue.svg)
@@ -27,7 +27,7 @@ brew install --cask edisonwu0521/tap/agent-island
 
 **免费苹果公证版 `.dmg`（3.3 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **纯假数据演示楼：** `make demo-zh`
 
-![原生 macOS 灵动岛四态演示](./docs/assets/island-showcase.png)
+![macOS 刘海胶囊与实时活动四态演示](./docs/assets/island-showcase.png)
 
 <p align="center">
   <img src="./docs/assets/preview-overview-zh.png" alt="Agent HQ 中文全楼总览" width="32%" />
@@ -56,7 +56,7 @@ brew install --cask edisonwu0521/tap/agent-island
 
 ## 永久免费开源 + 可选早鸟支持者
 
-**Agent Island 完整本地监控功能与苹果公证安装包 100% 永久免费（MIT 开源）**，开源代码里绝无任何付费锁或遥测。
+**Agent Island 核心本地监控功能与苹果公证安装包 100% 永久免费（MIT 开源）**，开源代码里绝无任何付费锁或遥测。MIT 核心监控永久免费开放；规划中的 Pro 1.x 本地进阶功能将以独立授权扩展包形式发布。
 
 | 对比 | **免费版 — \$0** | **早鸟支持者 — \$9.90（一次性）** |
 | --- | :---: | :---: |
@@ -114,7 +114,7 @@ flowchart LR
     B["CodexAdapter\n(state_5.sqlite + JSONL)"] --> C
     A["AntigravityAdapter\n(SQLite + CLI)"] --> C
     E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
-    C --> F["一级灵动岛\n(1–4 动态额度环 + 看台开关)"]
+    C --> F["一级刘海胶囊与实时活动\n(1–4 动态额度环 + 看台开关)"]
     C --> G["二级像素办公区\n(SpriteKit + 双语详情 + 纯本地秘书)"]
 ```
 
@@ -136,7 +136,7 @@ brew install --cask edisonwu0521/tap/agent-island
 curl -fsSL https://raw.githubusercontent.com/edisonwu0521/agent-island/main/Scripts/install.sh | bash
 ```
 
-会自动按你本机的 macOS SDK 本地编译（macOS 27.3+ 自动带上原生灵动岛小组件，macOS 15.0–27.2 自动启用刘海胶囊 / 菜单栏模式）并安装到 `/Applications/AgentIsland.app`。
+会自动按你本机的 macOS SDK 本地编译（macOS 27.3+ 自动带上原生实时活动小组件，macOS 15.0–27.2 自动启用刘海胶囊 / 菜单栏模式）并安装到 `/Applications/AgentIsland.app`。
 
 ### 从源码编译 / 体验演示样板楼
 
@@ -158,7 +158,7 @@ make install
 不想装 Xcode？可直接前往 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) **免费**下载 Developer ID 签名与苹果公证版 `.dmg`（`arm64`，3.3 MB），或通过 `brew install --cask edisonwu0521/tap/agent-island` 安装。详见 [官网](https://agentisland.waystudio.dev/#download)。
 
 ### 系统版本兼容性
-- **macOS 27.3+ SDK**：完整编译主程序 + 原生灵动岛小组件（`AgentIslandWidget.appex`）。
+- **macOS 27.3+ SDK**：完整编译主程序 + 原生实时活动小组件（`AgentIslandWidget.appex`）。
 - **macOS 15.0 – 27.2 SDK**：自动降级为菜单栏 + 浮动状态胶囊模式（二级像素办公区完整保留，已在 GitHub 云端 `macos-latest` 实测通过）。
 
 签名与授权细节见 [docs/SIGNING_AND_INSTALL.md](./docs/SIGNING_AND_INSTALL.md)。
