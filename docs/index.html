@@ -112,6 +112,10 @@
           </button>
         </div>
 
+        <div class="showcase-meta-row">
+          <button class="trailer-btn" type="button" id="trailerOpenBtn" data-en="▶ Watch 20s Launch Trailer" data-zh="▶ 观看 20 秒发布预告片">▶ Watch 20s Launch Trailer</button>
+        </div>
+
         <section class="notch-stage reveal" id="notchStage" aria-label="Interactive Notch Pill and Live Activity simulator">
           <div class="notch-stage-head">
             <h2 class="notch-stage-title"
@@ -138,6 +142,12 @@
                 <svg width="13" height="10" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 4.2a9.8 9.8 0 0 1 13 0"/><path d="M4.2 7a6 6 0 0 1 7.6 0"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/></svg>
                 <svg width="18" height="10" viewBox="0 0 22 12" fill="none"><rect x="1" y="1.5" width="17" height="9" rx="2.2" stroke="currentColor" stroke-width="1.2"/><rect x="3" y="3.5" width="11" height="5" rx="1" fill="currentColor"/><path d="M20 4.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                 <span>20:30</span>
+              </div>
+            </div>
+            <div class="sim-desk-peek" aria-hidden="true">
+              <div class="sim-peek-bar"><span></span><span></span><span></span></div>
+              <div class="sim-peek-lines">
+                <i class="w-42"></i><i class="w-68"></i><i class="w-54"></i><i class="w-36"></i>
               </div>
             </div>
 
@@ -255,8 +265,50 @@
             <button class="notch-tab is-active" type="button" role="tab" data-notch-state="office" aria-selected="true" data-en="Office Mode" data-zh="一级看台">Office Mode</button>
             <button class="notch-tab" type="button" role="tab" data-notch-state="quota" aria-selected="false" data-en="Pure Quota" data-zh="纯额度模式">Pure Quota</button>
             <button class="notch-tab" type="button" role="tab" data-notch-state="reply" aria-selected="false" data-en="Reply Alert" data-zh="待回复提醒">Reply Alert</button>
+            <button class="notch-tab notch-sim-alert" type="button" id="simStuckBtn"><span class="sim-alert-dot" aria-hidden="true"></span><span data-en="Simulate Stuck Agent" data-zh="模拟 AI 卡住">Simulate Stuck Agent</span></button>
           </div>
         </section>
+
+        <div class="story-strip reveal" id="storyStrip" aria-label="Pixel Office close-up details">
+          <button class="story-card" type="button" data-story-key="collab">
+            <div class="story-media">
+              <img src="./assets/closeup-collab-en.png" width="680" height="510" loading="lazy"
+                   alt="AGY and Codex sharing the web-platform room"
+                   data-caption-en="One repo, one room — AGY and Codex collaborate inside web-platform with clear source badges."
+                   data-caption-zh="同仓库共处一室 — AGY 与 Codex 同在 web-platform 房间干活，来源徽章一目了然。" />
+            </div>
+            <div class="story-body">
+              <span class="story-title" data-en="One repo, one room" data-zh="同仓库共处一室">One repo, one room</span>
+              <span class="story-desc" data-en="AGY and Codex share the web-platform room with clear source badges." data-zh="AGY 与 Codex 同在 web-platform 房间干活，来源徽章一目了然。">AGY and Codex share the web-platform room with clear source badges.</span>
+            </div>
+          </button>
+
+          <button class="story-card" type="button" data-story-key="alert">
+            <div class="story-media">
+              <img src="./assets/closeup-alert-en.png" width="680" height="510" loading="lazy"
+                   alt="Stalled agent alert and check-in"
+                   data-caption-en="Secretary check-in &amp; red alert — stalled agents surface clearly before you lose minutes waiting."
+                   data-caption-zh="红灯预警与碰头问询 — AI 卡住等待拍板时立刻冒红灯提示，不再白等。" />
+            </div>
+            <div class="story-body">
+              <span class="story-title" data-en="Secretary walk-over check-in" data-zh="卡住红灯与问询">Secretary walk-over check-in</span>
+              <span class="story-desc" data-en="Stalled agents trigger a live check-in with clear prompt status." data-zh="AI 卡住等待拍板时，红灯提醒与秘书问询一眼看清。">Stalled agents trigger a live check-in with clear prompt status.</span>
+            </div>
+          </button>
+
+          <button class="story-card" type="button" data-story-key="sleep">
+            <div class="story-media">
+              <img src="./assets/closeup-sleep-en.png" width="680" height="510" loading="lazy"
+                   alt="Idle docs-archive room with lights turned off"
+                   data-caption-en="Idle rooms turn lights off — quiet projects dim out automatically with sleeping zzz employees."
+                   data-caption-zh="空闲自动关灯睡觉 — 项目全员空闲时房间自动熄灯，小人趴桌打盹绝不打扰。" />
+            </div>
+            <div class="story-body">
+              <span class="story-title" data-en="Idle rooms turn lights off" data-zh="空闲自动关灯睡觉">Idle rooms turn lights off</span>
+              <span class="story-desc" data-en="Quiet projects dim out automatically with sleeping zzz employees." data-zh="项目全员空闲时房间自动熄灯，小人趴桌打盹绝不打扰。">Quiet projects dim out automatically with sleeping zzz employees.</span>
+            </div>
+          </button>
+        </div>
 
         <div class="gallery-stage reveal" id="galleryStage">
           <div class="gallery-tabs" role="tablist" aria-label="App views">
@@ -520,6 +572,16 @@
     </div>
   </dialog>
 
+  <dialog class="lightbox trailer-dialog" id="trailerModal" aria-label="20-second launch trailer">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span class="lightbox-caption" data-en="Agent Island — 20s Launch Trailer (1080p)" data-zh="Agent Island — 20 秒发布预告片 (1080p)">Agent Island — 20s Launch Trailer (1080p)</span>
+        <button class="lightbox-close" id="trailerClose" type="button" data-en="Close (Esc)" data-zh="关闭 (Esc)">Close (Esc)</button>
+      </div>
+      <video id="trailerVideo" class="trailer-video" controls playsinline preload="none" poster="./assets/preview-overview-en.png"></video>
+    </div>
+  </dialog>
+
   <script>
     const LANG_KEY = "agent-island-lang";
     const langSegs = document.querySelectorAll("[data-set-lang]");
@@ -668,8 +730,22 @@
     }
 
     notchTabs.forEach((btn) => {
-      btn.addEventListener("click", () => setNotchState(btn.getAttribute("data-notch-state"), true));
+      const target = btn.getAttribute("data-notch-state");
+      if (target) {
+        btn.addEventListener("click", () => setNotchState(target, true));
+      }
     });
+
+    const simStuckBtn = document.getElementById("simStuckBtn");
+    if (simStuckBtn && liveNotch) {
+      simStuckBtn.addEventListener("click", () => {
+        setNotchState("reply", true);
+        liveNotch.classList.remove("is-alert-pulse");
+        void liveNotch.offsetWidth;
+        liveNotch.classList.add("is-alert-pulse");
+        window.setTimeout(() => liveNotch.classList.remove("is-alert-pulse"), 700);
+      });
+    }
 
     document.querySelectorAll("[data-notch-toggle]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -728,6 +804,24 @@
           demoVideoSrc.setAttribute("src", nextSrc);
           demoVideo.load();
           demoVideo.play().catch(() => {});
+        }
+      }
+
+      document.querySelectorAll(".story-card[data-story-key] img").forEach((img) => {
+        const key = img.closest(".story-card").getAttribute("data-story-key");
+        if (!key) return;
+        const nextSrc = "./assets/closeup-" + key + "-" + lang + ".png";
+        if (img.getAttribute("src") !== nextSrc) img.src = nextSrc;
+      });
+
+      const trailerVid = document.getElementById("trailerVideo");
+      if (trailerVid) {
+        trailerVid.poster = "./assets/preview-overview-" + lang + ".png";
+        const expected = "./assets/trailer-" + lang + ".mp4";
+        if (trailerVid.dataset.loadedSrc && trailerVid.dataset.loadedSrc !== expected) {
+          trailerVid.src = expected;
+          trailerVid.dataset.loadedSrc = expected;
+          trailerVid.load();
         }
       }
 
@@ -809,6 +903,52 @@
         lightboxImg.alt = galleryImg.alt || "";
         lightboxCaption.textContent = galleryImg.getAttribute(lang === "en" ? "data-caption-en" : "data-caption-zh") || galleryImg.alt || "";
         lightbox.showModal();
+      });
+    }
+
+    document.querySelectorAll(".story-card[data-story-key]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const img = card.querySelector("img");
+        if (!img || typeof lightbox.showModal !== "function") return;
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || "";
+        lightboxCaption.textContent = img.getAttribute(lang === "en" ? "data-caption-en" : "data-caption-zh") || img.alt || "";
+        lightbox.showModal();
+      });
+    });
+
+    const trailerOpenBtn = document.getElementById("trailerOpenBtn");
+    const trailerModal = document.getElementById("trailerModal");
+    const trailerClose = document.getElementById("trailerClose");
+    const trailerVideo = document.getElementById("trailerVideo");
+
+    function closeTrailer() {
+      if (trailerVideo) {
+        trailerVideo.pause();
+        trailerVideo.currentTime = 0;
+      }
+      if (trailerModal && trailerModal.open) trailerModal.close();
+    }
+
+    if (trailerOpenBtn && trailerModal && trailerVideo) {
+      trailerOpenBtn.addEventListener("click", () => {
+        const src = "./assets/trailer-" + lang + ".mp4";
+        if (trailerVideo.dataset.loadedSrc !== src) {
+          trailerVideo.src = src;
+          trailerVideo.dataset.loadedSrc = src;
+          trailerVideo.load();
+        }
+        if (typeof trailerModal.showModal === "function") {
+          trailerModal.showModal();
+          trailerVideo.play().catch(() => {});
+        }
+      });
+      trailerClose.addEventListener("click", closeTrailer);
+      trailerModal.addEventListener("click", (e) => {
+        if (e.target === trailerModal) closeTrailer();
+      });
+      trailerModal.addEventListener("cancel", () => {
+        if (trailerVideo) { trailerVideo.pause(); trailerVideo.currentTime = 0; }
       });
     }
 

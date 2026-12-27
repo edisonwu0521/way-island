@@ -254,7 +254,7 @@ a:focus-visible,
    Hero: Centered, Zero Aura, Single Monochrome Primary CTA
    ========================================================================== */
 .hero {
-  padding: 84px 0 48px;
+  padding: 46px 0 26px;
   text-align: center;
 }
 
@@ -277,7 +277,7 @@ a:focus-visible,
   line-height: 1.6;
   color: var(--sw-ink-2);
   max-width: 600px;
-  margin: 0 auto 28px;
+  margin: 0 auto 22px;
   text-wrap: pretty;
 }
 
@@ -415,7 +415,7 @@ a:focus-visible,
   font-family: var(--way-font-mono);
   font-size: 12px;
   color: var(--sw-ink-3);
-  margin: 18px auto 0;
+  margin: 14px auto 0;
   line-height: 1.6;
 }
 
@@ -423,7 +423,7 @@ a:focus-visible,
    Flat Realistic MacBook Display Bezel (Zero Fake 3D, Zero Apple Logo)
    ========================================================================== */
 .showcase {
-  padding: 20px 0 96px;
+  padding: 10px 0 88px;
 }
 
 .mac-bezel {
@@ -582,6 +582,48 @@ a:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
+.showcase-meta-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.trailer-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--sw-surface);
+  color: var(--sw-ink);
+  border: 1px solid var(--sw-border-strong);
+  font-family: var(--way-font-sans);
+  font-size: 12.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color var(--way-dur-fast) var(--way-ease), border-color var(--way-dur-fast) var(--way-ease);
+}
+
+.trailer-btn:hover {
+  background: var(--sw-surface-active);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.trailer-dialog {
+  max-width: min(94vw, 1060px);
+  width: 100%;
+}
+
+.trailer-video {
+  display: block;
+  width: 100%;
+  max-height: calc(86vh - 54px);
+  background: #07080A;
+}
+
 /* ==========================================================================
    Live Morphing Interactive MacBook Notch Simulator (Pure HTML/SVG)
    ========================================================================== */
@@ -613,8 +655,11 @@ a:focus-visible,
 
 .mac-sim-frame {
   position: relative;
-  min-height: 256px;
-  background: linear-gradient(180deg, #0D1015 0%, #07080A 100%);
+  min-height: 296px;
+  background:
+    linear-gradient(180deg, rgba(7, 8, 10, 0.24) 0%, rgba(7, 8, 10, 0.72) 100%),
+    url("./mac-wallpaper-dark.jpg") center / cover no-repeat,
+    #07080A;
   border: 1px solid var(--sw-border-strong);
   border-top-color: rgba(255, 255, 255, 0.22);
   border-radius: var(--way-radius-lg);
@@ -629,16 +674,70 @@ a:focus-visible,
   width: 100%;
   height: 36px;
   padding: 0 18px;
-  background: rgba(14, 16, 20, 0.92);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(10, 12, 16, 0.58);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.62);
   user-select: none;
   z-index: 1;
 }
+
+/* Subtle blurred code-window silhouette anchored beneath the floating notch */
+.sim-desk-peek {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  width: min(74%, 640px);
+  height: 118px;
+  border-radius: 10px 10px 0 0;
+  background: rgba(11, 13, 17, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0.34;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.sim-peek-bar {
+  display: flex;
+  gap: 5px;
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sim-peek-bar span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.sim-peek-lines {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+}
+
+.sim-peek-lines i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sim-peek-lines .w-42 { width: 42%; }
+.sim-peek-lines .w-68 { width: 68%; }
+.sim-peek-lines .w-54 { width: 54%; }
+.sim-peek-lines .w-36 { width: 36%; }
 
 .mb-left {
   display: inline-flex;
@@ -854,12 +953,112 @@ a:focus-visible,
   font-weight: 600;
 }
 
+.notch-sim-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sw-ink);
+  background: var(--sw-surface);
+  border-color: rgba(250, 107, 97, 0.42);
+}
+
+.notch-sim-alert:hover {
+  border-color: rgba(250, 107, 97, 0.78);
+  background: rgba(250, 107, 97, 0.12);
+}
+
+.sim-alert-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FA6B61;
+  flex-shrink: 0;
+}
+
+@keyframes alertRingPulse {
+  0% { box-shadow: 0 0 0 0 rgba(250, 107, 97, 0.65); }
+  100% { box-shadow: 0 0 0 14px rgba(250, 107, 97, 0); }
+}
+
+.live-notch.is-alert-pulse {
+  animation: alertRingPulse 650ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  border-color: rgba(250, 107, 97, 0.72);
+}
+
+/* ==========================================================================
+   3-Card Crisp Pixel Office Story Close-Up Strip
+   ========================================================================== */
+.story-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 0 0 44px;
+}
+
+.story-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  background: var(--sw-surface);
+  border: 1px solid var(--sw-border);
+  border-radius: var(--way-radius-md);
+  overflow: hidden;
+  cursor: zoom-in;
+  color: inherit;
+  font-family: inherit;
+  transition: border-color var(--way-dur-fast) var(--way-ease), transform var(--way-dur-fast) var(--way-ease);
+}
+
+.story-card:hover {
+  border-color: var(--sw-border-strong);
+  transform: translateY(-2px);
+}
+
+.story-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0A0C10;
+  overflow: hidden;
+  border-bottom: 1px solid var(--sw-border);
+}
+
+.story-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.story-body {
+  padding: 15px 16px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.story-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--sw-ink);
+}
+
+.story-desc {
+  font-size: 13px;
+  line-height: 1.52;
+  color: var(--sw-ink-2);
+}
+
 .mac-sim-caption {
+  position: relative;
+  z-index: 2;
   margin-top: auto;
   padding: 0 18px 14px;
   font-family: var(--way-font-mono);
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.32);
+  color: rgba(255, 255, 255, 0.44);
   text-align: center;
 }
 
@@ -2021,12 +2220,17 @@ dialog.lightbox::backdrop {
     gap: 6px;
   }
 
+  .story-strip,
   .gallery-stage,
   .office-row,
   .quota-grid,
   .features-split,
   .tiers-grid {
     grid-template-columns: 1fr;
+  }
+
+  .sim-desk-peek {
+    display: none;
   }
 
   .gallery-stage {
