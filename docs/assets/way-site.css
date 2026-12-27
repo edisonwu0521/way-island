@@ -1552,8 +1552,8 @@ dialog.lightbox::backdrop {
 }
 
 .sim-window {
-  background: #0B0D12;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #131722;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .sim-toolbar {
@@ -1624,6 +1624,8 @@ dialog.lightbox::backdrop {
   height: auto;
   aspect-ratio: 960 / 440;
   cursor: pointer;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .story-card {

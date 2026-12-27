@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./assets/way-site.css" />
-  <script>try{var l=localStorage.getItem("agent-island-lang")||((navigator.language||"").toLowerCase().indexOf("zh")===0?"zh":"en");document.documentElement.lang=l==="zh"?"zh-Hans":"en";document.documentElement.setAttribute("data-lang",l);}catch(_){}</script>
+  <script>try{var q=new URLSearchParams(window.location.search).get("lang");var l=(q==="zh"||q==="en")?q:(localStorage.getItem("agent-island-lang")||((navigator.language||"").toLowerCase().indexOf("zh")===0?"zh":"en"));document.documentElement.lang=l==="zh"?"zh-Hans":"en";document.documentElement.setAttribute("data-lang",l);}catch(_){}</script>
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://agentisland.waystudio.dev/" />
   <meta property="og:title" content="Agent Island — Pixel Office &amp; Quota Rings in Your Mac's Notch" />
@@ -152,7 +152,7 @@
             <div class="stage-office-window sim-window" id="stageOfficeWindow">
               <div class="sim-toolbar">
                 <div class="sim-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                <span class="sim-title" data-en="Agent Island — Click any room or try Red-Light Approval" data-zh="Agent Island — 点任意房间，试试红灯拍板">Agent Island — Click any room or try Red-Light Approval</span>
+                <span class="sim-title" data-en="Agent HQ · Click any room or approve Red-Light" data-zh="Agent HQ · 点任意房间，试试红灯拍板">Agent HQ · Click any room or approve Red-Light</span>
                 <div class="sim-actions">
                   <button class="sim-btn is-urgent" id="simApproveBtn" type="button" data-en="Approve Red-Light" data-zh="拍板放行">Approve Red-Light</button>
                   <button class="sim-btn" id="simPauseBtn" type="button" data-en="Pause" data-zh="暂停">Pause</button>
@@ -420,6 +420,8 @@
 
     function readSavedLang() {
       try {
+        const q = new URLSearchParams(window.location.search).get("lang");
+        if (q === "zh" || q === "en") return q;
         const saved = localStorage.getItem(LANG_KEY);
         if (saved === "zh" || saved === "en") return saved;
       } catch (_) {}
