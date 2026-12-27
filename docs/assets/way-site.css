@@ -285,7 +285,7 @@ summary:focus-visible {
   font-size: clamp(15.5px, 1.5vw, 18px);
   line-height: 1.58;
   color: var(--sw-ink-2);
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto 28px;
   text-wrap: pretty;
 }
@@ -503,7 +503,7 @@ summary:focus-visible {
 }
 
 .hero-stage.is-quota .notch-quota-drawer {
-  max-height: 280px;
+  max-height: 440px;
   opacity: 1;
   padding: 10px 14px 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
