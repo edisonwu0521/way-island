@@ -441,6 +441,50 @@ final class StateStore: ObservableObject {
         }
     }
 
+    func openActiveWorkspace() {
+        let projects = snapshot?.projects ?? []
+        let targetProject: ProjectItem? = {
+            if let pid = selectedProjectId, let match = projects.first(where: { $0.id == pid }), !match.conversations.isEmpty {
+                return match
+            }
+            return nil
+        }()
+        let pool: [(ProjectItem, ConversationItem)] = (targetProject.map { [$0] } ?? projects).flatMap { p in
+            p.conversations.map { (p, $0) }
+        }
+        let ranked = pool.sorted { a, b in
+            let sa = (a.1.isWaitingInput ? 4 : 0) + (a.1.isRunning ? 2 : 0) + (a.1.isUnread ? 1 : 0)
+            let sb = (b.1.isWaitingInput ? 4 : 0) + (b.1.isRunning ? 2 : 0) + (b.1.isUnread ? 1 : 0)
+            if sa != sb { return sa > sb }
+            return a.1.updatedEpoch > b.1.updatedEpoch
+        }
+        if let (proj, conv) = ranked.first {
+            jumpToConversation(conversationTitle: conv.title, projectName: proj.name, conversationId: conv.id)
+            return
+        }
+        if isExpanded { collapse() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+            let candidates: [(bundleId: String, path: String)] = [
+                ("com.todesktop.230313mzl4w4u92", "/Applications/Cursor.app"),
+                ("com.google.antigravity", "/Applications/Antigravity.app"),
+                ("com.tencent.workbuddy", "/Applications/WorkBuddy.app")
+            ]
+            for c in candidates {
+                if let app = NSRunningApplication.runningApplications(withBundleIdentifier: c.bundleId).first {
+                    app.unhide()
+                    app.activate(options: .activateAllWindows)
+                    return
+                }
+            }
+            for c in candidates where FileManager.default.fileExists(atPath: c.path) {
+                let cfg = NSWorkspace.OpenConfiguration()
+                cfg.activates = true
+                NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: c.path), configuration: cfg) { _, _ in }
+                return
+            }
+        }
+    }
+
     func openAntigravity(conversationId: String? = nil, title: String? = nil, preservePasteboard: Bool = false) {
         if isExpanded { collapse() }
         if let cid = conversationId, !cid.isEmpty {

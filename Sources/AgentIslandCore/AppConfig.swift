@@ -111,7 +111,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         aiSecretaryEnabled: Bool = false,
         aiProvider: AIProviderPreset = .gemini,
         aiBaseURL: String = "",
-        aiModelId: String = "gemini-2.5-flash-lite",
+        aiModelId: String = "gemini-3.5-flash-lite",
         privacyBlockedKeywords: [String] = ["private", "personal", "secret", "私人", "个人", "健康"],
         remoteGPU: RemoteGPUConfig? = nil
     ) {

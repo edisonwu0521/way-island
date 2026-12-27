@@ -380,9 +380,9 @@ struct AgentHQPixelView: View {
                             isActive: store.isExpanded,
                             selectedProjectId: store.selectedProjectId,
                             onFocusProject: { pid in store.selectProject(pid) },
-                            onOpenConversation: { cid in store.openAntigravity(conversationId: cid) },
+                            onOpenConversation: { cid in store.jumpToConversation(conversationTitle: "", projectName: "", conversationId: cid) },
                             onCopyCompactAndOpen: { cid in store.copyCompactAndOpen(conversationId: cid) },
-                            onOpenApp: { store.openAntigravity() },
+                            onOpenApp: { store.openActiveWorkspace() },
                             flashLite: store.flashLite,
                             onQuickReply: { cid, draft in store.copyReplyDraftAndOpen(conversationId: cid, draft: draft) }
                         )

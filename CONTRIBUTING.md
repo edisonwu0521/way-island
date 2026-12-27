@@ -16,4 +16,4 @@ swift test
 ./Scripts/build_app.sh
 ```
 
-Want to add support for Cursor, Windsurf, Cline, OpenCode, or Aider? See [docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md).
+Want to add support for Gemini CLI, Windsurf, Cline, OpenCode, or Aider? See [docs/ADDING_A_HARNESS.md](./docs/ADDING_A_HARNESS.md).

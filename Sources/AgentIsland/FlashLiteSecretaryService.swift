@@ -290,11 +290,13 @@ final class FlashLiteSecretaryService: ObservableObject {
             }
             for c in p.conversations where (c.isUnread || c.isWaitingInput) {
                 if seenConvIds.contains(c.id) { continue }
+                let explicitWaitingReason = c.isWaitingInput ? (c.needsInputReason ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
                 let latestPost = c.workers.first(where: { $0.isMain })?.latestPost ?? c.workers.first?.latestPost ?? ""
                 let telAct = c.telemetry?.lastActivity ?? ""
-                let rawBody = [c.waitingInputReason, telAct, latestPost, c.preview]
+                let rawBody = [explicitWaitingReason, latestPost, telAct, c.preview]
                     .first(where: { !$0.isEmpty && $0 != c.title }) ?? c.preview
-                let sigSource = "\(c.title)|\(c.isWaitingInput)|\(c.waitingInputReason)|\(rawBody)"
+                let langTag = L10n.isEnglish ? "en" : "zh"
+                let sigSource = "\(langTag)|\(c.title)|\(c.isWaitingInput)|\(explicitWaitingReason)|\(latestPost)|\(c.preview)"
                 let hash = shortHash(sigSource)
 
                 if decisionInsights[c.id]?.inputHash == hash { continue }
@@ -307,7 +309,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                     title: PrivacyRedactor.sanitize(c.title, maxChars: 60),
                     rawText: PrivacyRedactor.sanitize(rawBody, maxChars: 280),
                     isWaitingInput: c.isWaitingInput,
-                    waitingReason: PrivacyRedactor.sanitize(c.waitingInputReason, maxChars: 80),
+                    waitingReason: PrivacyRedactor.sanitize(explicitWaitingReason, maxChars: 80),
                     hash: hash
                 ))
                 if candidates.count >= 4 { break }
@@ -342,11 +344,17 @@ final class FlashLiteSecretaryService: ObservableObject {
             return
         }
 
-        let sysPrompt = """
-        你是 Agent HQ 巡楼秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
-        必须严格输出 JSON 对象：{"items":[{"convId":"...","category":"decision|error|done","summary":"不超过28字简体中文大白话，说清是卡住等你定什么、报什么错、还是完成了什么","quickReplies":["不超过12字的简短批复草稿，仅当category为decision或error且确实需要回复时提供1-2个，否则空数组"]}]}。
-        严禁编造事实、严禁出现$费用、保留关键技术名词。
-        """
+        let sysPrompt = !L10n.isEnglish
+            ? """
+              你是 Agent HQ 巡楼秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
+              必须严格输出 JSON 对象：{"items":[{"convId":"...","category":"decision|error|done","summary":"不超过28字简体中文大白话，说清是卡住等你定什么、报什么错、还是完成了什么","quickReplies":["不超过12字的简短批复草稿，仅当category为decision或error且确实需要回复时提供1-2个，否则空数组"]}]}。
+              严禁编造事实、严禁出现$费用、保留关键技术名词。
+              """
+            : """
+              You are the Agent Island floor secretary. Summarize unread coding-session updates so the developer can decide quickly.
+              Respond strictly with JSON: {"items":[{"convId":"...","category":"decision|error|done","summary":"concise plain-English summary (<=16 words) explaining what is waiting, failed, or finished","quickReplies":["short draft reply (<=6 words), 1-2 items only if decision or error requires input, else empty array"]}]}.
+              Never invent facts, never mention $ costs, keep key technical terms.
+              """
 
         Task {
             defer {
@@ -359,7 +367,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             guard let res = await client.generateText(
                 feature: "decision",
                 systemInstruction: sysPrompt,
-                prompt: "请解析以下对话动态：\n\(payloadJson)",
+                prompt: !L10n.isEnglish ? "请解析以下对话动态：\n\(payloadJson)" : "Summarize these session updates:\n\(payloadJson)",
                 jsonMode: true,
                 maxOutputTokens: 512,
                 temperature: 0.2
@@ -491,13 +499,22 @@ final class FlashLiteSecretaryService: ObservableObject {
         let digest = buildSanitizedFloorDigest(snapshot: snapshot, includeDiff: !awayBaselineCounts.isEmpty)
         awayBaselineCounts.removeAll()
 
-        let sysPrompt = """
-        你是 Agent HQ 巡楼秘书。
-        请根据提供的全楼快照，给老板做一次简短精干的口播汇总。
-        严格输出 JSON：{"headline":"一句总览(<=26字)","bullets":["最多3条要点，每条<=28字，提到具体部门/未读/远程GPU主机/高水位等真实情况"]}。
-        严禁编造事实、严禁出现$费用、语气干练自然。
-        """
-        let prefix = isManualTour ? "老板点名要看【即时全楼巡检简报】" : "老板刚离开电脑约 \(awayMinutes) 分钟回来，请做【离席接风简报】"
+        let sysPrompt = !L10n.isEnglish
+            ? """
+              你是 Agent HQ 巡楼秘书。
+              请根据提供的全楼快照，给老板做一次简短精干的口播汇总。
+              严格输出 JSON：{"headline":"一句总览(<=26字)","bullets":["最多3条要点，每条<=28字，提到具体部门/未读/远程GPU主机/高水位等真实情况"]}。
+              严禁编造事实、严禁出现$费用、语气干练自然。
+              """
+            : """
+              You are the Agent Island floor secretary.
+              Give the developer a crisp, grounded floor status briefing from the snapshot provided.
+              Respond strictly with JSON: {"headline":"one-line overview (<=12 words)","bullets":["up to 3 concise bullets (<=16 words each) naming real rooms/unread items/GPU/high context"]}.
+              Never invent facts, never mention $ costs, keep it crisp and natural.
+              """
+        let prefix = !L10n.isEnglish
+            ? (isManualTour ? "老板点名要看【即时全楼巡检简报】" : "老板刚离开电脑约 \(awayMinutes) 分钟回来，请做【离席接风简报】")
+            : (isManualTour ? "The developer requested an immediate floor check-in." : "The developer just returned after ~\(awayMinutes) minutes away.")
 
         Task {
             defer {
@@ -508,7 +525,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             guard let res = await client.generateText(
                 feature: "welcome_back",
                 systemInstruction: sysPrompt,
-                prompt: "\(prefix)。当前各部门状态：\n\(digest)",
+                prompt: !L10n.isEnglish ? "\(prefix)。当前各部门状态：\n\(digest)" : "\(prefix) Current room states:\n\(digest)",
                 jsonMode: true,
                 maxOutputTokens: 320,
                 temperature: 0.3
@@ -725,7 +742,8 @@ final class FlashLiteSecretaryService: ObservableObject {
             return
         }
 
-        let sig = targets.map { "\($0.id):\($0.stateDesc)" }.joined(separator: "|")
+        let langTag = L10n.isEnglish ? "en" : "zh"
+        let sig = "\(langTag)|" + targets.map { "\($0.id):\($0.stateDesc)" }.joined(separator: "|")
         let elapsed = Date().timeIntervalSince(lastTheaterAt)
         let shouldRun = (theaterBubbles.isEmpty && elapsed >= 15)
             || elapsed >= 720
@@ -748,11 +766,17 @@ final class FlashLiteSecretaryService: ObservableObject {
             return
         }
 
-        let sysPrompt = """
-        你正在给像素办公大楼里的员工头顶生成超短实时吐槽/工作气泡。
-        严格输出 JSON：{"bubbles":{"传入的id":"不超过12字(含中文)的可爱/接地气真实工作气泡"}}。
-        必须紧扣传入的真实数字或动作（如高水位提示/compact、报错求助、GPU算力运行、Codex协同），禁止瞎编不存在的数据，禁止出现$金额。
-        """
+        let sysPrompt = !L10n.isEnglish
+            ? """
+              你正在给像素办公大楼里的员工头顶生成超短实时吐槽/工作气泡。
+              严格输出 JSON：{"bubbles":{"传入的id":"不超过12字(含中文)的可爱/接地气真实工作气泡"}}。
+              必须紧扣传入的真实数字或动作（如高水位提示/compact、报错求助、GPU算力运行、Codex协同），禁止瞎编不存在的数据，禁止出现$金额。
+              """
+            : """
+              Write ultra-short, grounded speech bubbles for pixel-office workers based strictly on their real status.
+              Respond strictly with JSON: {"bubbles":{"input_id":"<=5 crisp English words reflecting the real task or alert"}}.
+              Never invent facts or mention $ costs.
+              """
 
         Task {
             defer {
@@ -762,7 +786,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             guard let res = await client.generateText(
                 feature: "theater",
                 systemInstruction: sysPrompt,
-                prompt: "请为以下在线工位和设备各写一条像素气泡：\n\(jsonStr)",
+                prompt: !L10n.isEnglish ? "请为以下在线工位和设备各写一条像素气泡：\n\(jsonStr)" : "Write a short bubble for each active desk:\n\(jsonStr)",
                 jsonMode: true,
                 maxOutputTokens: 320,
                 temperature: 0.65

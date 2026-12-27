@@ -51,11 +51,11 @@ public enum AIProviderPreset: String, Codable, CaseIterable, Identifiable, Senda
 
     public var defaultModelId: String {
         switch self {
-        case .gemini: return "gemini-2.5-flash-lite"
+        case .gemini: return "gemini-3.5-flash-lite"
         case .openai: return "gpt-4o-mini"
         case .anthropic: return "claude-haiku-4-5"
         case .deepseek: return "deepseek-flash"
-        case .openrouter: return "google/gemini-2.5-flash-lite"
+        case .openrouter: return "google/gemini-3.5-flash-lite"
         case .ollama: return "qwen2.5:7b"
         case .customOpenAI: return "gpt-4o-mini"
         }
