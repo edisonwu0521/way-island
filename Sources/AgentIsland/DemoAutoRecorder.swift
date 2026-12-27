@@ -19,17 +19,22 @@ enum DemoAutoRecorder {
         try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
         let isMP4 = (outputURL.pathExtension.lowercased() == "mp4")
+        let noIntro = CommandLine.arguments.contains("--no-intro")
         let suffix = L10n.isEnglish ? "-en" : "-zh"
         let overviewPNG = outDir.appendingPathComponent("preview-overview\(suffix).png")
         let inspectorPNG = outDir.appendingPathComponent("preview-inspector\(suffix).png")
         let settingsPNG = outDir.appendingPathComponent("preview-settings\(suffix).png")
 
-        let fps = isMP4 ? 24 : 8
+        let fps = isMP4 ? 16 : 8
         let frameDelay = 1.0 / Double(fps)
-        let introFrames = isMP4 ? (fps * 2) : 0 // 2.0s Dynamic Island hero intro on MP4
+        let introFrames = (isMP4 && !noIntro) ? (fps * 2) : 0 // optional 2.0s hero intro on MP4
         let bodyFrames = fps * 14 // 14.0s Pixel HQ storyboard
         let totalFrames = introFrames + bodyFrames
-        let targetWidth = isMP4 ? 1440 : 960
+        let targetWidth = isMP4 ? 1920 : 960
+        let retinaPNGWidth = 2240
+        let overviewFrameIdx = Int(1.5 * Double(fps))
+        let inspectorFrameIdx = Int(5.0 * Double(fps))
+        let settingsFrameIdx = Int(13.0 * Double(fps))
 
         var gifFrames: [CGImage] = []
         if !isMP4 { gifFrames.reserveCapacity(bodyFrames) }
@@ -69,14 +74,19 @@ enum DemoAutoRecorder {
 
                             if let img = Self.capturePanel(hudController: hudController, store: store, targetWidth: targetWidth) {
                                 frameImg = img
-                                if !isMP4 {
-                                    if bodyIdx == 12 {
-                                        Self.savePNG(img, to: overviewPNG)
-                                    } else if bodyIdx == 40 {
-                                        Self.savePNG(img, to: inspectorPNG)
-                                    } else if bodyIdx == 104 {
-                                        Self.savePNG(img, to: settingsPNG)
-                                    }
+                            }
+                            // Always export the 3 static showcase PNGs at crisp 2x Retina (2240px)
+                            if bodyIdx == overviewFrameIdx {
+                                if let hi = Self.capturePanel(hudController: hudController, store: store, targetWidth: retinaPNGWidth) {
+                                    Self.savePNG(hi, to: overviewPNG)
+                                }
+                            } else if bodyIdx == inspectorFrameIdx {
+                                if let hi = Self.capturePanel(hudController: hudController, store: store, targetWidth: retinaPNGWidth) {
+                                    Self.savePNG(hi, to: inspectorPNG)
+                                }
+                            } else if bodyIdx == settingsFrameIdx {
+                                if let hi = Self.capturePanel(hudController: hudController, store: store, targetWidth: retinaPNGWidth) {
+                                    Self.savePNG(hi, to: settingsPNG)
                                 }
                             }
                         }
@@ -276,26 +286,43 @@ enum DemoAutoRecorder {
             ctx.restoreGState()
 
             if store.showSettingsOverlay {
-                let ovSize = NSSize(width: 340, height: 420)
+                let ovSize = NSSize(width: 356, height: 500)
                 let host = NSHostingView(rootView:
                     SettingsPopoverView(store: store)
-                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(red: 0.09, green: 0.11, blue: 0.16).opacity(0.98)))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.20), lineWidth: 1))
+                        .frame(width: ovSize.width, height: ovSize.height)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.98)))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
                         .environment(\.colorScheme, .dark)
                 )
                 host.frame = NSRect(origin: .zero, size: ovSize)
                 host.layoutSubtreeIfNeeded()
-                if let ovRep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                let backingScale: CGFloat = 2.0
+                if let ovRep = NSBitmapImageRep(
+                    bitmapDataPlanes: nil,
+                    pixelsWide: Int(ovSize.width * backingScale),
+                    pixelsHigh: Int(ovSize.height * backingScale),
+                    bitsPerSample: 8,
+                    samplesPerPixel: 4,
+                    hasAlpha: true,
+                    isPlanar: false,
+                    colorSpaceName: .deviceRGB,
+                    bytesPerRow: 0,
+                    bitsPerPixel: 0
+                ) {
+                    ovRep.size = ovSize
                     host.cacheDisplay(in: host.bounds, to: ovRep)
                     if let ovCG = ovRep.cgImage {
                         let pad: CGFloat = 18 * scale
-                        let drawW = ovSize.width * scale
-                        let drawH = ovSize.height * scale
+                        let maxDrawH = destRect.height - pad * 2
+                        let drawScale = min(scale, maxDrawH / ovSize.height)
+                        let drawW = ovSize.width * drawScale
+                        let drawH = ovSize.height * drawScale
                         let ovRect = CGRect(x: destRect.maxX - drawW - pad, y: destRect.maxY - drawH - pad, width: drawW, height: drawH)
                         ctx.saveGState()
                         ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: NSColor.black.withAlphaComponent(0.55).cgColor)
-                        ctx.addPath(CGPath(roundedRect: ovRect, cornerWidth: 16 * scale, cornerHeight: 16 * scale, transform: nil))
+                        ctx.addPath(CGPath(roundedRect: ovRect, cornerWidth: 16 * drawScale, cornerHeight: 16 * drawScale, transform: nil))
                         ctx.clip()
+                        ctx.interpolationQuality = .high
                         ctx.draw(ovCG, in: ovRect)
                         ctx.restoreGState()
                     }
@@ -352,7 +379,7 @@ private final class MP4StreamWriter {
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
             AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: 6_000_000,
+                AVVideoAverageBitRateKey: 3_500_000,
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel
             ]
         ]

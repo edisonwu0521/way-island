@@ -50,10 +50,9 @@
 
     <section class="hero">
       <div class="shell">
-        <h1 class="hero-title"
-            data-en="See which AI agent is stuck—without leaving your code."
-            data-zh="哪个 AI 助手卡住了，抬头看一眼刘海就知道。">
-          See which AI agent is stuck—without leaving your code.
+        <h1 class="hero-title">
+          <span class="hero-line" data-en="See which AI agent is stuck—" data-zh="哪个 AI 助手卡住了，">See which AI agent is stuck—</span>
+          <span class="hero-line" data-en="without leaving your code." data-zh="抬头看一眼刘海就知道。">without leaving your code.</span>
         </h1>
         <p class="hero-sub"
            data-en="A read-only macOS notch monitor for Claude Code, Cursor, Codex, Antigravity &amp; WorkBuddy. Same-repo sessions share one room."
@@ -84,32 +83,129 @@
       <div class="shell">
         <div class="mac-bezel">
           <div class="mac-notch" aria-hidden="true"><span class="mac-camera"></span></div>
-          <button class="plate-btn" type="button" data-lightbox-target="demoGif" aria-label="Enlarge 14s Pixel HQ demo">
-            <img id="demoGif" src="./assets/demo-en.gif"
-                 alt="Agent Island 14-second Pixel Office HQ live demo"
-                 data-caption-en="14-second live loop — multi-tool rooms, live status lights, reply badges, and automatic lights-off when idle."
-                 data-caption-zh="14 秒实景循环 — 多工具同室协作、工作状态灯效、待回复提醒与全员空闲自动关灯。" />
-          </button>
+          <div class="mac-screen">
+            <video id="demoVideo" class="hero-video" autoplay loop muted playsinline preload="metadata" poster="./assets/preview-overview-en.png" aria-label="Agent Island 14-second native Pixel Office HQ demo">
+              <source id="demoVideoSrc" src="./assets/demo-en.mp4" type="video/mp4" />
+            </video>
+          </div>
         </div>
         <p class="plate-caption"
            data-en="Pixel Office HQ — 14-second native SwiftUI + SpriteKit capture."
-           data-zh="像素办公楼 — 纯原生 SwiftUI + SpriteKit 14 秒实拍画面。">
+           data-zh="像素办公楼 — 纯原生 SwiftUI + SpriteKit 14 秒高清实拍画面。">
           Pixel Office HQ — 14-second native SwiftUI + SpriteKit capture.
         </p>
 
-        <figure class="island-plate">
-          <button class="plate-btn" type="button" data-lightbox-target="islandImg" aria-label="Enlarge four-state notch pill showcase">
-            <img id="islandImg" src="./assets/island-showcase.png"
-                 alt="Agent Island four states across macOS notch pill and Live Activity"
-                 data-caption-en="Four states across the macOS 15–27.2 notch pill and macOS 27.3+ native Live Activity notch."
-                 data-caption-zh="macOS 15–27.2 刘海胶囊与 macOS 27.3+ 原生实时活动四种形态。" />
-          </button>
-          <figcaption class="plate-caption"
-                      data-en="Notch Pill (macOS 15–27.2) &amp; Native Live Activity (macOS 27.3+)."
-                      data-zh="刘海状态胶囊（macOS 15–27.2）与原生实时活动（macOS 27.3+）。">
-            Notch Pill (macOS 15–27.2) &amp; Native Live Activity (macOS 27.3+).
-          </figcaption>
-        </figure>
+        <section class="notch-stage" aria-label="Four Notch Pill and Live Activity states">
+          <div class="notch-stage-head">
+            <h2 class="notch-stage-title"
+                data-en="macOS Notch Pill &amp; Live Activity — All 4 States"
+                data-zh="macOS 刘海胶囊与实时活动 — 四种状态">
+              macOS Notch Pill &amp; Live Activity — All 4 States
+            </h2>
+            <p class="notch-stage-sub"
+               data-en="Adapts to 1–4 enabled harnesses · Flip Office off to drop to ~0% idle CPU"
+               data-zh="自动适配 1–4 个已启用工具 · 关闭「看台」即可降至 ~0% 静默 CPU">
+              Adapts to 1–4 enabled harnesses · Flip Office off to drop to ~0% idle CPU
+            </p>
+          </div>
+
+          <div class="notch-grid">
+            <div class="notch-cell">
+              <span class="notch-cell-label" data-en="1 · Collapsed Notch" data-zh="1 · 收起态刘海">1 · Collapsed Notch</span>
+              <div class="notch-pill-bar">
+                <div class="notch-rings">
+                  <span class="qring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#52B8FF" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="45.36 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">A</span></span>
+                  <span class="qring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#3DE699" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="37.01 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">C</span></span>
+                  <span class="qring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#F59E57" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="50.14 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">L</span></span>
+                  <span class="qring is-na"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.2" stroke-dasharray="3.2 2.8"/></svg><span class="qring-letter">W</span></span>
+                </div>
+                <span class="notch-cutout" data-en="notch" data-zh="刘海区">notch</span>
+                <span class="notch-reply-badge">
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>
+                  2
+                </span>
+              </div>
+            </div>
+
+            <div class="notch-cell">
+              <span class="notch-cell-label" data-en="4 · Urgent Needs-Reply Alert" data-zh="4 · 待回复紧急提醒">4 · Urgent Needs-Reply Alert</span>
+              <div class="notch-card">
+                <div class="notch-card-top">
+                  <span class="notch-card-title is-alert"><span class="status-dot dot-red"></span><span data-en="Reply · 1" data-zh="待回复 · 1">Reply · 1</span></span>
+                  <span class="office-switch is-on"><span data-en="Office" data-zh="看台">Office</span><span class="switch-track"><span class="switch-knob"></span></span></span>
+                </div>
+                <div class="alert-inner">
+                  <div class="alert-meta">
+                    <span>ml-pipeline</span>
+                    <span class="alert-source">Claude Code</span>
+                  </div>
+                  <div class="alert-body"
+                       data-en="&quot;Speed up ETL pipeline&quot; — Confirm batch size 64?"
+                       data-zh="「ETL 流水线提速」— 确认将批大小改为 64？">"Speed up ETL pipeline" — Confirm batch size 64?</div>
+                </div>
+                <span class="alert-hint" data-en="Tap to return to Claude Code" data-zh="点击返回 Claude Code">Tap to return to Claude Code</span>
+              </div>
+            </div>
+
+            <div class="notch-cell">
+              <span class="notch-cell-label" data-en="2 · Expanded · Office Mode" data-zh="2 · 一级展开 · 看台模式">2 · Expanded · Office Mode</span>
+              <div class="notch-card">
+                <div class="notch-card-top">
+                  <span class="notch-card-title"><span class="status-dot dot-green"></span><span>Agent HQ</span></span>
+                  <span class="office-switch is-on"><span data-en="Office" data-zh="看台">Office</span><span class="switch-track"><span class="switch-knob"></span></span></span>
+                </div>
+                <div class="office-row">
+                  <div class="metrics-bar">
+                    <div class="m-col"><span class="m-lbl c-run" data-en="Run" data-zh="运行">Run</span><span class="m-val c-run">3</span></div>
+                    <div class="m-col"><span class="m-lbl c-bg" data-en="BG" data-zh="后台">BG</span><span class="m-val c-bg">3</span></div>
+                    <div class="m-col"><span class="m-lbl c-unread" data-en="Unread" data-zh="未读">Unread</span><span class="m-val c-unread">2</span></div>
+                    <div class="m-col"><span class="m-lbl c-high" data-en="High" data-zh="偏高">High</span><span class="m-val c-high">1</span></div>
+                  </div>
+                  <div class="mini-quotas">
+                    <span class="mini-q c-agy"><span class="qring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#52B8FF" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="45.36 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">A</span></span>76%</span>
+                    <span class="mini-q c-cdx"><span class="qring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#3DE699" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="37.01 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">C</span></span>62%</span>
+                    <span class="mini-q c-cc"><span class="qring"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#F59E57" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="50.14 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">L</span></span>84%</span>
+                    <span class="mini-q c-na"><span class="qring is-na"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.2" stroke-dasharray="3.2 2.8"/></svg><span class="qring-letter">W</span></span>--</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="notch-cell">
+              <span class="notch-cell-label" data-en="3 · Pure Quota Mode · Office OFF (~0% Idle CPU)" data-zh="3 · 纯额度模式 · 看台关闭（~0% 静默 CPU）">3 · Pure Quota Mode · Office OFF (~0% Idle CPU)</span>
+              <div class="notch-card">
+                <div class="notch-card-top">
+                  <span class="notch-card-title"><span class="status-dot dot-teal"></span><span data-en="Usage" data-zh="额度">Usage</span></span>
+                  <span class="office-switch"><span data-en="Office" data-zh="看台">Office</span><span class="switch-track"><span class="switch-knob"></span></span></span>
+                </div>
+                <div class="quota-grid">
+                  <div class="quota-tile">
+                    <span class="qring qring-lg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#52B8FF" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="45.36 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">A</span></span>
+                    <div><div class="qt-name">Antigravity</div><div class="qt-meta"><span class="qt-pct c-agy">76%</span><span class="qt-reset" data-en="3d left" data-zh="余 3 天">3d left</span></div></div>
+                  </div>
+                  <div class="quota-tile">
+                    <span class="qring qring-lg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#3DE699" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="37.01 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">C</span></span>
+                    <div><div class="qt-name">Codex</div><div class="qt-meta"><span class="qt-pct c-cdx">62%</span><span class="qt-reset" data-en="2d left" data-zh="余 2 天">2d left</span></div></div>
+                  </div>
+                  <div class="quota-tile">
+                    <span class="qring qring-lg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2.4"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#F59E57" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="50.14 59.69" transform="rotate(-90 12 12)"/></svg><span class="qring-letter">L</span></span>
+                    <div><div class="qt-name">Claude Code</div><div class="qt-meta"><span class="qt-pct c-cc">84%</span><span class="qt-reset" data-en="7d · 4d" data-zh="7日 · 余 4 天">7d · 4d</span></div></div>
+                  </div>
+                  <div class="quota-tile">
+                    <span class="qring qring-lg is-na"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.2" stroke-dasharray="3.2 2.8"/></svg><span class="qring-letter">W</span></span>
+                    <div><div class="qt-name">WorkBuddy</div><div class="qt-meta"><span class="qt-pct c-na">--</span><span class="qt-reset" data-en="no local" data-zh="暂无本地额度">no local</span></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="notch-stage-foot"
+             data-en="Rendered live in native HTML/SVG matching the app's exact status colors — Notch Pill on macOS 15–27.2, Live Activity on macOS 27.3+."
+             data-zh="原生矢量 HTML/SVG 实时绘制，严格对齐应用真实状态色 —— macOS 15–27.2 为刘海胶囊，macOS 27.3+ 为原生实时活动。">
+            Rendered live in native HTML/SVG matching the app's exact status colors — Notch Pill on macOS 15–27.2, Live Activity on macOS 27.3+.
+          </p>
+        </section>
 
         <div class="preview-grid">
           <figure class="preview-primary">
@@ -403,14 +499,23 @@
         btn.setAttribute("aria-pressed", isActive ? "true" : "false");
       });
 
-      const demoGif = document.getElementById("demoGif");
+      const demoVideo = document.getElementById("demoVideo");
+      const demoVideoSrc = document.getElementById("demoVideoSrc");
       const prevOverview = document.getElementById("prevOverview");
       const prevInspector = document.getElementById("prevInspector");
       const prevSettings = document.getElementById("prevSettings");
-      if (demoGif) demoGif.src = "./assets/demo-" + lang + ".gif";
       if (prevOverview) prevOverview.src = "./assets/preview-overview-" + lang + ".png";
       if (prevInspector) prevInspector.src = "./assets/preview-inspector-" + lang + ".png";
       if (prevSettings) prevSettings.src = "./assets/preview-settings-" + lang + ".png";
+      if (demoVideo && demoVideoSrc) {
+        const nextSrc = "./assets/demo-" + lang + ".mp4";
+        demoVideo.poster = "./assets/preview-overview-" + lang + ".png";
+        if (demoVideoSrc.getAttribute("src") !== nextSrc) {
+          demoVideoSrc.setAttribute("src", nextSrc);
+          demoVideo.load();
+          demoVideo.play().catch(() => {});
+        }
+      }
 
       document.querySelectorAll("[data-en]").forEach((el) => {
         el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");

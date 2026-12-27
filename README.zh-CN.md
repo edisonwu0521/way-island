@@ -27,7 +27,7 @@ brew install --cask edisonwu0521/tap/agent-island
 
 **免费苹果公证版 `.dmg`（3.3 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **纯假数据演示楼：** `make demo-zh`
 
-![macOS 刘海胶囊与实时活动四态演示](./docs/assets/island-showcase.png)
+![macOS 刘海胶囊与实时活动四态演示](./docs/assets/island-showcase-zh.png)
 
 <p align="center">
   <img src="./docs/assets/preview-overview-zh.png" alt="Agent HQ 中文全楼总览" width="32%" />

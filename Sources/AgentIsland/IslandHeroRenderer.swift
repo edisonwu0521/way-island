@@ -4,9 +4,9 @@ import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Renders a crisp showcase PNG of all 4 Level-1 Dynamic Island states
+/// Renders a crisp showcase PNG of all 4 Level-1 Notch Pill / Live Activity states
 /// (Collapsed Notch, Office Mode, Pure Quota Mode, Urgent Needs-Reply)
-/// using the exact visual tokens of `AgentIslandLiveActivity`.
+/// using the exact visual tokens of `AgentIslandLiveActivity` and Way Studio `#07080A`.
 @MainActor
 enum IslandHeroRenderer {
     static func render(to outputURL: URL) -> Bool {
@@ -28,31 +28,27 @@ enum IslandHeroRenderer {
 }
 
 private struct IslandShowcaseView: View {
+    private var isEN: Bool { L10n.isEnglish }
+
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.06, blue: 0.10),
-                    Color(red: 0.08, green: 0.10, blue: 0.16),
-                    Color(red: 0.05, green: 0.07, blue: 0.11)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            Color(red: 7.0 / 255.0, green: 8.0 / 255.0, blue: 10.0 / 255.0)
 
             VStack(spacing: 22) {
-                VStack(spacing: 4) {
-                    Text("Native macOS Dynamic Island — All 4 States")
+                VStack(spacing: 5) {
+                    Text(isEN ? "macOS Notch Pill & Live Activity — All 4 States" : "macOS 刘海胶囊与实时活动 — 四种状态")
                         .font(.system(size: 20, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
-                    Text("Adapts automatically to 1–4 enabled harnesses · Flip Office OFF to drop to 0% idle CPU")
+                    Text(isEN
+                         ? "Adapts automatically to 1–4 enabled harnesses · Flip Office OFF to drop to ~0% idle CPU"
+                         : "自动适配 1–4 个已启用工具 · 关闭「看台」即可降至 ~0% 静默 CPU")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.white.opacity(0.62))
                 }
 
                 // Row 1: Collapsed notch + Urgent Reply
                 HStack(spacing: 26) {
-                    showcaseCard(label: "1. Collapsed Notch · 4 Dynamic Quota Rings") {
+                    showcaseCard(label: isEN ? "1. Collapsed Notch · 4 Dynamic Quota Rings" : "1. 收起态刘海 · 4 枚动态额度环") {
                         HStack(spacing: 0) {
                             HStack(spacing: 4) {
                                 ring("A", pct: 76, color: .init(red: 0.32, green: 0.72, blue: 1.0), size: 15)
@@ -66,9 +62,9 @@ private struct IslandShowcaseView: View {
                                 .fill(Color.black)
                                 .frame(width: 112, height: 22)
                                 .overlay(
-                                    Text("notch")
+                                    Text(isEN ? "notch" : "刘海区")
                                         .font(.system(size: 8.5, weight: .medium, design: .monospaced))
-                                        .foregroundStyle(.white.opacity(0.18))
+                                        .foregroundStyle(.white.opacity(0.20))
                                 )
                                 .padding(.horizontal, 12)
 
@@ -85,15 +81,14 @@ private struct IslandShowcaseView: View {
                         .frame(height: 40)
                         .background(Capsule().fill(Color.black))
                         .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.65), radius: 16, y: 8)
                     }
 
-                    showcaseCard(label: "4. Urgent Needs-Reply Alert") {
+                    showcaseCard(label: isEN ? "4. Urgent Needs-Reply Alert" : "4. 待回复紧急提醒") {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 HStack(spacing: 6) {
                                     Circle().fill(Color(red: 0.98, green: 0.42, blue: 0.38)).frame(width: 8, height: 8)
-                                    Text("Reply · 1")
+                                    Text(isEN ? "Reply · 1" : "待回复 · 1")
                                         .font(.system(size: 13, weight: .bold))
                                         .foregroundStyle(Color(red: 0.98, green: 0.42, blue: 0.38))
                                 }
@@ -113,7 +108,7 @@ private struct IslandShowcaseView: View {
                                         .foregroundStyle(.white.opacity(0.88))
                                         .clipShape(Capsule())
                                 }
-                                Text("\"Speed up ETL pipeline\" — Confirm batch size 64?")
+                                Text(isEN ? "\"Speed up ETL pipeline\" — Confirm batch size 64?" : "「ETL 流水线提速」— 确认将批大小改为 64？")
                                     .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.95))
                             }
@@ -125,7 +120,7 @@ private struct IslandShowcaseView: View {
                                     .fill(Color(red: 0.22, green: 0.08, blue: 0.09))
                                     .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color(red: 0.98, green: 0.42, blue: 0.38).opacity(0.6), lineWidth: 1))
                             )
-                            Text("Tap to return to Claude Code")
+                            Text(isEN ? "Tap to return to Claude Code" : "点击返回 Claude Code")
                                 .font(.system(size: 9.5))
                                 .foregroundStyle(.white.opacity(0.5))
                         }
@@ -133,13 +128,12 @@ private struct IslandShowcaseView: View {
                         .frame(width: 455)
                         .background(RoundedRectangle(cornerRadius: 24).fill(Color.black))
                         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.16), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.65), radius: 18, y: 8)
                     }
                 }
 
                 // Row 2: Expanded Office Mode + Pure Quota Mode
                 HStack(spacing: 26) {
-                    showcaseCard(label: "2. Level-1 Expanded · Office Mode") {
+                    showcaseCard(label: isEN ? "2. Level-1 Expanded · Office Mode" : "2. 一级展开态 · 看台模式") {
                         VStack(spacing: 10) {
                             HStack {
                                 HStack(spacing: 6) {
@@ -153,13 +147,13 @@ private struct IslandShowcaseView: View {
                             }
                             HStack(spacing: 10) {
                                 HStack(spacing: 0) {
-                                    metricCol("Run", 3, .init(red: 0.30, green: 0.90, blue: 0.62))
+                                    metricCol(isEN ? "Run" : "运行", 3, .init(red: 0.30, green: 0.90, blue: 0.62))
                                     divider
-                                    metricCol("BG", 3, .init(red: 0.30, green: 0.86, blue: 0.98))
+                                    metricCol(isEN ? "BG" : "后台", 3, .init(red: 0.30, green: 0.86, blue: 0.98))
                                     divider
-                                    metricCol("Unread", 2, .init(red: 0.28, green: 0.78, blue: 0.98))
+                                    metricCol(isEN ? "Unread" : "未读", 2, .init(red: 0.28, green: 0.78, blue: 0.98))
                                     divider
-                                    metricCol("High", 1, .init(red: 0.98, green: 0.62, blue: 0.18))
+                                    metricCol(isEN ? "High" : "偏高", 1, .init(red: 0.98, green: 0.62, blue: 0.18))
                                 }
                                 .padding(.vertical, 9)
                                 .frame(maxWidth: .infinity)
@@ -186,15 +180,14 @@ private struct IslandShowcaseView: View {
                         .frame(width: 490)
                         .background(RoundedRectangle(cornerRadius: 24).fill(Color.black))
                         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.16), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.65), radius: 18, y: 8)
                     }
 
-                    showcaseCard(label: "3. Pure Quota Mode · Office OFF (0% Idle CPU)") {
+                    showcaseCard(label: isEN ? "3. Pure Quota Mode · Office OFF (~0% Idle CPU)" : "3. 纯额度模式 · 看台关闭（~0% 静默 CPU）") {
                         VStack(spacing: 10) {
                             HStack {
                                 HStack(spacing: 6) {
                                     Circle().fill(Color(red: 0.32, green: 0.86, blue: 0.72)).frame(width: 8, height: 8)
-                                    Text("Usage")
+                                    Text(isEN ? "Usage" : "额度")
                                         .font(.system(size: 13, weight: .bold))
                                         .foregroundStyle(.white)
                                 }
@@ -203,12 +196,12 @@ private struct IslandShowcaseView: View {
                             }
                             VStack(spacing: 7) {
                                 HStack(spacing: 8) {
-                                    quotaCard("Antigravity", "A", 76, "3d left", .init(red: 0.32, green: 0.72, blue: 1.0))
-                                    quotaCard("Codex", "C", 62, "2d left", .init(red: 0.24, green: 0.90, blue: 0.60))
+                                    quotaCard("Antigravity", "A", 76, isEN ? "3d left" : "余 3 天", .init(red: 0.32, green: 0.72, blue: 1.0))
+                                    quotaCard("Codex", "C", 62, isEN ? "2d left" : "余 2 天", .init(red: 0.24, green: 0.90, blue: 0.60))
                                 }
                                 HStack(spacing: 8) {
-                                    quotaCard("Claude Code", "L", 84, "7d · 4d", .init(red: 0.96, green: 0.62, blue: 0.34))
-                                    quotaCard("WorkBuddy", "W", -1, "no local", .init(red: 0.61, green: 0.55, blue: 1.0))
+                                    quotaCard("Claude Code", "L", 84, isEN ? "7d · 4d" : "7日 · 余 4 天", .init(red: 0.96, green: 0.62, blue: 0.34))
+                                    quotaCard("WorkBuddy", "W", -1, isEN ? "no local" : "暂无本地额度", .init(red: 0.61, green: 0.55, blue: 1.0))
                                 }
                             }
                         }
@@ -216,7 +209,6 @@ private struct IslandShowcaseView: View {
                         .frame(width: 455)
                         .background(RoundedRectangle(cornerRadius: 24).fill(Color.black))
                         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.16), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.65), radius: 18, y: 8)
                     }
                 }
             }
@@ -235,7 +227,7 @@ private struct IslandShowcaseView: View {
 
     private func officeToggle(isOn: Bool) -> some View {
         HStack(spacing: 5) {
-            Text("Office")
+            Text(isEN ? "Office" : "看台")
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(isOn ? .white.opacity(0.88) : .white.opacity(0.55))
             ZStack(alignment: isOn ? .trailing : .leading) {
