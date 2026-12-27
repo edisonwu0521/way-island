@@ -22,7 +22,10 @@
       <nav class="nav-group" aria-label="Primary navigation">
         <a class="nav-link" href="/" data-en="Home" data-zh="首页">Home</a>
         <a class="nav-link" href="/privacy" data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</a>
-        <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">中文</button>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-seg" type="button" data-set-lang="en">EN</button>
+          <button class="lang-seg" type="button" data-set-lang="zh">中文</button>
+        </div>
       </nav>
     </div>
   </header>
@@ -103,7 +106,7 @@
 
   <script>
     const LANG_KEY = "agent-island-lang";
-    const langBtn = document.getElementById("langBtn");
+    const langSegs = document.querySelectorAll("[data-set-lang]");
 
     function readSavedLang() {
       try {
@@ -121,16 +124,24 @@
 
     function applyLang() {
       document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
-      langBtn.textContent = lang === "en" ? "中文" : "EN";
+      langSegs.forEach((btn) => {
+        const isActive = btn.getAttribute("data-set-lang") === lang;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
       document.querySelectorAll("[data-en]").forEach((el) => {
         el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
       });
     }
 
-    langBtn.addEventListener("click", () => {
-      lang = lang === "en" ? "zh" : "en";
-      saveLang(lang);
-      applyLang();
+    langSegs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("data-set-lang");
+        if (next === lang) return;
+        lang = next;
+        saveLang(lang);
+        applyLang();
+      });
     });
     applyLang();
   </script>
