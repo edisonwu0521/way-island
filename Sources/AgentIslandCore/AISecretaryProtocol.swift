@@ -169,19 +169,25 @@ public enum AISecretaryProtocol {
             return true
         }
         if scheme == "http" {
-            return isLocalOrPrivateHost(rawHost)
+            // Plain HTTP is restricted strictly to loopback addresses so API keys and status payloads
+            // never traverse LAN/Wi-Fi in cleartext. Use HTTPS for remote or LAN endpoints.
+            return isLoopbackHost(rawHost)
         }
         return false
     }
 
-    public static func isLocalOrPrivateHost(_ rawHost: String) -> Bool {
+    public static func isLoopbackHost(_ rawHost: String) -> Bool {
         var host = rawHost.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         if host.hasPrefix("[") && host.hasSuffix("]") {
             host = String(host.dropFirst().dropLast())
         }
-        if host == "localhost" || host == "127.0.0.1" || host == "::1" || host.hasSuffix(".local") {
-            return true
-        }
+        return host == "localhost" || host == "127.0.0.1" || host == "::1"
+    }
+
+    public static func isLocalOrPrivateHost(_ rawHost: String) -> Bool {
+        if isLoopbackHost(rawHost) { return true }
+        let host = rawHost.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if host.hasSuffix(".local") { return true }
         let octets = host.split(separator: ".").compactMap { Int($0) }
         guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else {
             return false
@@ -202,7 +208,7 @@ public enum AISecretaryProtocol {
                 ? provider.defaultBaseURL
                 : baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
             guard let url = URL(string: effective), let host = url.host else { return true }
-            return !isLocalOrPrivateHost(host)
+            return !isLoopbackHost(host)
         case .gemini, .openai, .anthropic, .deepseek, .openrouter:
             return true
         }

@@ -267,7 +267,7 @@ struct AgentIslandLiveActivity: Widget {
                                     ? Color(red: 0.98, green: 0.45, blue: 0.38)
                                     : unreadColor
                             )
-                        Text("\(s.totalUnread)")
+                        Text("\(s.needsInputCount > 0 ? s.needsInputCount : s.totalUnread)")
                             .font(.system(size: 11.5, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(

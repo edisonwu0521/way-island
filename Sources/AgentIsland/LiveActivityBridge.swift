@@ -337,7 +337,8 @@ final class LiveActivityBridge: ObservableObject {
     ) {
         let s = snapshot.summary
         let q = snapshot.quota
-        let dynamicSlots: [DynamicQuotaSlot] = (q?.slots ?? []).prefix(4).map { slot in
+        let prioritizedSlots = (q?.slots ?? []).sorted { ($0.remainingPct != nil ? 0 : 1) < ($1.remainingPct != nil ? 0 : 1) }
+        let dynamicSlots: [DynamicQuotaSlot] = prioritizedSlots.prefix(4).map { slot in
             DynamicQuotaSlot(
                 id: slot.id,
                 shortCode: slot.harness.shortCode,

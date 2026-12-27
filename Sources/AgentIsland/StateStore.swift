@@ -1,4 +1,7 @@
 import AgentIslandCore
+#if AGENT_ISLAND_PRO
+import AgentIslandPro
+#endif
 import AppKit
 import Combine
 import Foundation
@@ -99,6 +102,14 @@ final class StateStore: ObservableObject {
 
     private let collector: MultiHarnessStateCollector
     let flashLite = FlashLiteSecretaryService()
+    let proAddon: ProAddonProviding = {
+        #if AGENT_ISLAND_PRO
+        return ProAddonBridge()
+        #else
+        return NoOpProAddonProvider()
+        #endif
+    }()
+    @Published var costOverview: CostOverviewSnapshot? = nil
     private var cancellables = Set<AnyCancellable>()
     private var hoverClearTask: DispatchWorkItem?
     private var toastClearTask: DispatchWorkItem?
@@ -115,13 +126,12 @@ final class StateStore: ObservableObject {
 
     init(isDemoMode: Bool = false) {
         self.isDemoMode = isDemoMode
-        self.collector = MultiHarnessStateCollector(isDemoMode: isDemoMode)
         let defaults = UserDefaults.standard
-        if defaults.object(forKey: Self.officeModeDefaultsKey) != nil {
-            self.officeModeEnabled = defaults.bool(forKey: Self.officeModeDefaultsKey)
-        } else {
-            self.officeModeEnabled = true
-        }
+        let initialOfficeOn = defaults.object(forKey: Self.officeModeDefaultsKey) != nil
+            ? defaults.bool(forKey: Self.officeModeDefaultsKey)
+            : true
+        self.officeModeEnabled = initialOfficeOn
+        self.collector = MultiHarnessStateCollector(isDemoMode: isDemoMode, initialOfficeModeEnabled: initialOfficeOn)
         self.harnessDetectionStatus = self.collector.detectionStatus()
         self.flashLite.setOfficeModeEnabled(self.officeModeEnabled)
         flashLite.objectWillChange
@@ -536,7 +546,13 @@ final class StateStore: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4, execute: task)
     }
 
+    func refreshCostOverview() {
+        guard let snap = snapshot else { return }
+        costOverview = proAddon.evaluateCosts(from: snap)
+    }
+
     private func applySnapshot(_ snap: IslandSnapshot) {
+        self.costOverview = proAddon.evaluateCosts(from: snap)
         if !officeModeEnabled {
             self.snapshot = snap
             self.lastError = nil

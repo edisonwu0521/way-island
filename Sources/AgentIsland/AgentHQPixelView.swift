@@ -223,7 +223,7 @@ struct AgentHQPixelView: View {
                 }
 
                 Button {
-                    showSettingsPopover.toggle()
+                    NotificationCenter.default.post(name: .agentIslandOpenSettings, object: nil)
                 } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 11, weight: .medium))
@@ -233,10 +233,7 @@ struct AgentHQPixelView: View {
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help(L10n.t("设置（工具开关 / 办公楼名称 / 可选扩展）", "Settings (harnesses, building name & extensions)"))
-                .popover(isPresented: $showSettingsPopover, arrowEdge: .bottom) {
-                    SettingsPopoverView(store: store)
-                }
+                .help(L10n.t("设置 (⌘,)", "Settings (⌘,)"))
 
                 Button {
                     showLegendPopover.toggle()
@@ -354,7 +351,7 @@ struct AgentHQPixelView: View {
                 )
 
                 Group {
-                    if let target = store.inspectorTarget {
+                    if store.pinnedInspector, let target = store.inspectorTarget {
                         SidebarInspectorView(
                             target: target,
                             isPinned: store.pinnedInspector,
@@ -485,7 +482,7 @@ private struct HeaderQuotaPill: View {
     let quota: QuotaSummary
 
     var body: some View {
-        let slots = Array(quota.slots.prefix(4))
+        let slots = quota.slots.sorted { ($0.remainingPct != nil ? 0 : 1) < ($1.remainingPct != nil ? 0 : 1) }
         let tip = slots.map { slot -> String in
             let pct = slot.remainingPct.map { L10n.t(String(format: "剩余 %.1f%%", $0), String(format: "%.1f%% left", $0)) } ?? (slot.resetLabel ?? L10n.t("暂无本地额度", "No local quota"))
             return "\(slot.harness.displayName): \(pct)"

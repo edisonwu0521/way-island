@@ -9,7 +9,7 @@ Native Swift macOS notch pill, Live Activity & Pixel Office HQ for **Claude Code
 [![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20Notch-000000)
-![Bundle Size](https://img.shields.io/badge/Bundle-~6%20MB-2ea44f)
+![Bundle Size](https://img.shields.io/badge/Bundle-~10%20MB-2ea44f)
 ![Idle CPU](https://img.shields.io/badge/Idle%20CPU-~0%25-0ea5e9)
 ![License](https://img.shields.io/badge/License-MIT-blue.svg)
 
@@ -25,7 +25,7 @@ Native Swift macOS notch pill, Live Activity & Pixel Office HQ for **Claude Code
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-**Free Apple-notarized `.dmg` (3.3 MB, Apple Silicon):** [Download Latest Release](https://github.com/edisonwu0521/agent-island/releases/latest) · **Try 100% synthetic demo:** `make demo-en`
+**Free Apple-notarized `.dmg` (3.7 MB, Apple Silicon):** [Download Latest Release](https://github.com/edisonwu0521/agent-island/releases/latest) · **Try 100% synthetic demo:** `make demo-en`
 
 ![macOS Notch Pill & Live Activity — All 4 States](./docs/assets/island-showcase.png)
 
@@ -52,8 +52,8 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 
 | | **Agent Island** | Typical Electron / Web Dashboards |
 | --- | --- | --- |
-| **App Size** | **~6 MB** app bundle (`3.3 MB` `.dmg`) | 180–400 MB |
-| **Idle CPU** | **~0%** (FSEvents + Pure Quota Mode) | 2–8% constant polling |
+| **App Size** | **~10 MB** app bundle (`3.7 MB` `.dmg`) | 180–400 MB |
+| **Idle Behavior** | **Pauses animations & session scans** when closed | 2–8% constant polling |
 | **Runtime Deps** | **Zero** (no Python, Node, or local server) | Node / Python sidecars |
 | **Data Access** | **100% Read-Only SQLite & JSONL** | Often requires hooks or daemons |
 | **Privacy** | **Local-first** (AI secretary & SSH GPU off by default) | Telemetry / cloud logins |
@@ -69,7 +69,7 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 | --- | :---: | :---: |
 | **Install** | `brew install --cask` or notarized `.dmg` | Same notarized `.dmg` via Creem |
 | **Features** | 100% full local monitor & Pixel HQ (MIT) | Supports indie development |
-| **Upcoming Pro 1.x** | — | Lifetime license to planned local Pro 1.x features (cross-tool cost caps, push-only phone alerts via Bark/ntfy/Telegram, multi-Mac LAN overview, extra themes; excludes any future hosted cloud services) |
+| **Upcoming / Shipped Pro 1.x** | — | Lifetime Pro 1.x local license: **Cross-Tool Cost Tracking & Spend Caps** (shipped today in v1.0.0) + planned Bark/ntfy/Telegram push alerts, multi-Mac LAN overview, and extra themes (excludes Pro 2.x & hosted cloud) |
 | **Refund Guarantee** | — | 14-day refund + 100% refund if Pro 1.x doesn't ship within 6 months |
 
 - **Free Homebrew:** `brew install --cask edisonwu0521/tap/agent-island`
@@ -135,7 +135,7 @@ flowchart LR
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-Or download the free notarized `.dmg` (`arm64`, 3.3 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest).
+Or download the free notarized `.dmg` (`arm64`, 3.7 MB) directly from [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest).
 
 ### One-Line Source Install (Alternative)
 

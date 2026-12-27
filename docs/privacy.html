@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#07080A" />
   <title>Privacy Policy — Agent Island</title>
-  <meta name="description" content="Privacy policy for Agent Island — local-first, read-only macOS app with zero telemetry and zero background network calls by default." />
+  <meta name="description" content="Privacy policy for Agent Island — local-first, read-only macOS app with zero telemetry and explicit opt-in controls for outbound features." />
   <link rel="icon" type="image/png" href="./assets/favicon.png" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="./assets/way-site.css" />
+  <script>try{var l=localStorage.getItem("agent-island-lang")||((navigator.language||"").toLowerCase().indexOf("zh")===0?"zh":"en");document.documentElement.lang=l==="zh"?"zh-Hans":"en";}catch(_){}</script>
   <meta property="og:title" content="Privacy Policy — Agent Island" />
   <meta property="og:url" content="https://agentisland.waystudio.dev/privacy" />
 </head>
@@ -37,10 +38,10 @@
       <h1 data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</h1>
       <p class="prose-updated" data-en="Last updated: December 27, 2026" data-zh="最后更新：2026 年 12 月 27 日">Last updated: December 27, 2026</p>
 
-      <h2 data-en="1. Local-First &amp; Read-Only Design" data-zh="1. 本地优先与只读设计">1. Local-First &amp; Read-Only Design</h2>
-      <p data-en="Agent Island inspects local workspace data and logs from your installed AI coding tools using read-only connections (SQLITE_OPEN_READONLY + PRAGMA query_only=ON):"
-         data-zh="Agent Island 以只读方式（SQLITE_OPEN_READONLY + PRAGMA query_only=ON）读取你已安装 AI 编程工具的本地目录与日志：">
-        Agent Island inspects local workspace data and logs from your installed AI coding tools using read-only connections (SQLITE_OPEN_READONLY + PRAGMA query_only=ON):
+      <h2 data-en="1. Local-First &amp; Read-Only Data Categories" data-zh="1. 本地优先与只读读取的数据类别">1. Local-First &amp; Read-Only Data Categories</h2>
+      <p data-en="Agent Island reads local workspace data and logs from your installed AI coding tools strictly read-only (PRAGMA query_only=ON). Local data categories inspected in memory on your Mac include session titles, workspace paths, timestamps, token/usage counters, background task statuses, and local tool logs (which may contain prompts, code snippets, or paths written by those tools on disk)."
+         data-zh="Agent Island 严格以只读方式（PRAGMA query_only=ON）读取你本机已安装 AI 编程工具的本地数据。在你的 Mac 内存中读取的数据类别包括：会话标题、工作区路径、时间戳、Token/额度计数、后台任务状态以及工具自身落在本地磁盘的日志（其中可能包含你原本写入工具的提示词、代码片段或路径）。">
+        Agent Island reads local workspace data and logs from your installed AI coding tools strictly read-only (PRAGMA query_only=ON). Local data categories inspected in memory on your Mac include session titles, workspace paths, timestamps, token/usage counters, background task statuses, and local tool logs (which may contain prompts, code snippets, or paths written by those tools on disk).
       </p>
       <ul>
         <li><code>~/.claude</code> (Claude Code)</li>
@@ -49,41 +50,45 @@
         <li><code>~/.workbuddy</code> / <code>~/.codebuddy</code> (WorkBuddy / CodeBuddy)</li>
         <li data-en="Cursor local workspace databases (indexed primary-key read-only SQLite lookups)" data-zh="Cursor 本地工作区数据库（仅按主键只读查询）">Cursor local workspace databases (indexed primary-key read-only SQLite lookups)</li>
       </ul>
-      <p data-en="Agent Island performs zero data or schema writes and never injects code into these tools. Closed or unrecovered WAL databases leave zero sidecar files in source directories; active live WAL databases attach via standard SQLite shared-memory coordination so live updates remain visible."
-         data-zh="Agent Island 不写入任何表数据或结构，也不向工具注入代码。已关闭或未恢复的 WAL 数据库零旁路文件创建；正在写入的活跃 WAL 数据库按 SQLite 标准共享内存机制附着以读取最新进度。">
-        Agent Island performs zero data or schema writes and never injects code into these tools. Closed or unrecovered WAL databases leave zero sidecar files in source directories; active live WAL databases attach via standard SQLite shared-memory coordination so live updates remain visible.
+      <p data-en="Agent Island performs zero data or schema writes and never injects code into source tools. Closed or unrecovered WAL databases are staged into an isolated temporary directory inside Agent Island's own cache folder so zero sidecar files are created inside source directories; active live WAL databases attach via standard SQLite shared-memory coordination."
+         data-zh="Agent Island 不写入任何表数据或结构，也不向工具注入代码。已关闭及未恢复的 WAL 数据库会复制到 Agent Island 自身缓存目录下的隔离临时目录中打开，原目录零旁路文件创建；正在写入的活跃 WAL 数据库按 SQLite 标准共享内存机制只读附着。">
+        Agent Island performs zero data or schema writes and never injects code into source tools. Closed or unrecovered WAL databases are staged into an isolated temporary directory inside Agent Island's own cache folder so zero sidecar files are created inside source directories; active live WAL databases attach via standard SQLite shared-memory coordination.
       </p>
 
       <h2 data-en="2. Zero Telemetry &amp; No Tracking" data-zh="2. 零遥测、无追踪">2. Zero Telemetry &amp; No Tracking</h2>
-      <p data-en="The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports. It contains no advertising SDKs and does not phone home. The official website runs no analytics scripts."
-         data-zh="Agent Island 桌面应用不收集任何遥测、行为分析、使用统计或崩溃日志，不含广告组件，也不向开发者服务器回传数据；官网同样不加载任何统计脚本。">
-        The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports. It contains no advertising SDKs and does not phone home. The official website runs no analytics scripts.
+      <p data-en="The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports and never sends behavioral data to Way Studio servers. The official website runs zero analytics scripts or third-party tracking pixels."
+         data-zh="Agent Island 桌面应用不收集任何遥测、行为分析、使用统计或崩溃日志，也绝不向 Way Studio 服务器回传使用数据；官网不加载任何统计脚本或追踪像素。">
+        The Agent Island desktop app collects zero telemetry, analytics, usage statistics, or crash reports and never sends behavioral data to Way Studio servers. The official website runs zero analytics scripts or third-party tracking pixels.
       </p>
 
-      <h2 data-en="3. Optional &amp; Manual Network Features (Manual or Off by Default)" data-zh="3. 可选与手动联网功能（仅手动触发或默认关闭）">3. Optional &amp; Manual Network Features (Manual or Off by Default)</h2>
+      <h2 data-en="3. Optional &amp; Manual Network Features" data-zh="3. 可选与手动联网功能（默认关闭或仅手动触发）">3. Optional &amp; Manual Network Features</h2>
       <ul>
-        <li data-en="Manual Update Check: Zero background polling. Only when you manually click &quot;Check for Updates…&quot; does Agent Island send one GET request to the GitHub Releases API to read the latest tag name. No local files, project names, or telemetry are sent."
-            data-zh="手动检查更新：无任何后台轮询。仅在你手动点击「检查更新…」时，向 GitHub Releases 接口发起一次版本号查询，绝不上传任何本地文件、项目名或遥测数据。">
-          Manual Update Check: Zero background polling. Only when you manually click "Check for Updates…" does Agent Island send one GET request to the GitHub Releases API to read the latest tag name. No local files, project names, or telemetry are sent.
+        <li data-en="Manual Update Check: Zero background polling. Only when you click &quot;Check for Updates…&quot; does Agent Island send one HTTPS GET to GitHub Releases to check the latest tag. No local files, project names, or telemetry are sent."
+            data-zh="手动检查更新：无任何后台轮询。仅在你点击「检查更新…」时向 GitHub Releases 发起一次 HTTPS 版本查询，不上传任何本地文件或项目名。">
+          Manual Update Check: Zero background polling. Only when you click "Check for Updates…" does Agent Island send one HTTPS GET to GitHub Releases to check the latest tag. No local files, project names, or telemetry are sent.
         </li>
-        <li data-en="Antigravity Quota Polling: Disabled by default. If you turn on &quot;Antigravity auto-check quota&quot; in Settings (or click manual Refresh), Agent Island runs your local agy usage --json CLI command (cached 5 minutes), which contacts Google's servers using your existing agy login."
-            data-zh="Antigravity 额度查询：默认关闭。仅在你开启设置里的「Antigravity 自动查询剩余额度」（或手动点击刷新）时，调用你本机的 agy usage --json 命令（缓存 5 分钟），该命令会使用你原有的 agy 登录向 Google 查询额度。">
-          Antigravity Quota Polling: Disabled by default. If you turn on "Antigravity auto-check quota" in Settings (or click manual Refresh), Agent Island runs your local agy usage --json CLI command (cached 5 minutes), which contacts Google's servers using your existing agy login.
+        <li data-en="Antigravity Quota Polling: Off by default. When enabled in Settings (or triggered manually), Agent Island invokes your local agy usage --json CLI (cached 5 minutes), which contacts Google using your existing agy login."
+            data-zh="Antigravity 额度查询：默认关闭。开启后（或手动点击刷新时）调用你本机的 agy usage --json（缓存 5 分钟），由你原有的 agy 登录向 Google 查询。">
+          Antigravity Quota Polling: Off by default. When enabled in Settings (or triggered manually), Agent Island invokes your local agy usage --json CLI (cached 5 minutes), which contacts Google using your existing agy login.
         </li>
-        <li data-en="AI Secretary (7 Providers): Disabled by default. Supports Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, and any Custom OpenAI-compatible endpoint you configure. API keys are stored in your macOS Keychain (scoped strictly by provider and endpoint origin) or read from matching local environment variables for official default origins only (e.g. GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, DEEPSEEK_API_KEY, OPENROUTER_API_KEY). When enabled, redacted status summaries are sent directly from your Mac to your selected provider under that provider's terms (or remain strictly local/LAN for Ollama or local endpoints). Raw transcripts are not uploaded, and sensitive projects can be excluded via privacyBlockedKeywords in ~/.config/agent-island/config.json."
-            data-zh="AI 秘书（7 家接口）：默认关闭。支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama，以及任意自定义 OpenAI 兼容地址。密钥按接口与域名隔离保存在本机 macOS 钥匙串，或仅限官方默认域名读取对应的本地环境变量（如 GEMINI_API_KEY、OPENAI_API_KEY 等）。开启后，脱敏后的简短状态摘要会由你的 Mac 直接发往所选服务商并遵循其隐私条款（使用本地 Ollama 或局域网地址时数据不出本机/内网）。不会上传原始对话全文，且可在 ~/.config/agent-island/config.json 的 privacyBlockedKeywords 中过滤敏感项目。">
-          AI Secretary (7 Providers): Disabled by default. Supports Google Gemini, OpenAI, Anthropic Claude, DeepSeek, OpenRouter, local keyless Ollama, and any Custom OpenAI-compatible endpoint you configure. API keys are stored in your macOS Keychain (scoped strictly by provider and endpoint origin) or read from matching local environment variables for official default origins only (e.g. GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, DEEPSEEK_API_KEY, OPENROUTER_API_KEY). When enabled, redacted status summaries are sent directly from your Mac to your selected provider under that provider's terms (or remain strictly local/LAN for Ollama or local endpoints). Raw transcripts are not uploaded, and sensitive projects can be excluded via privacyBlockedKeywords in ~/.config/agent-island/config.json.
+        <li data-en="AI Secretary (Off by Default, Granular Outbound Controls): By default when enabled, ONLY structured non-content metadata is sent directly from your Mac to your selected provider (project name, status, waiting flag, tool badge, step count, context %). Optional redacted message snippets (≤280 chars) and optional redacted background log tails / process names (≤500 chars) are SEPARATELY opt-in and OFF by default; you can preview permitted fields right inside Settings. Plain HTTP is restricted strictly to loopback addresses (localhost / 127.0.0.1 / ::1). Keys are stored in macOS Keychain isolated by provider + origin. Choosing third-party cloud providers (such as DeepSeek or OpenRouter) sends data directly under that provider's privacy terms and may involve cross-border transfers outside your region. Sensitive projects can be excluded via the Settings keyword list."
+            data-zh="AI 秘书（默认关闭，细粒度发送控制）：开启后默认仅发送结构化状态元数据（项目名、状态、是否待回复、工具角标、步数、上下文百分比）。脱敏对话摘要片段（≤280 字）以及脱敏后台日志尾/进程名（≤500 字）均为独立开关、默认关闭，可在设置页直接预览当前允许发送的字段。明文 HTTP 严格仅限本机回环地址（localhost / 127.0.0.1 / ::1）。密钥按接口与域名隔离保存于 macOS 钥匙串。若你主动选择第三方云服务（如 DeepSeek、OpenRouter），数据将按其条款由你的 Mac 直连发往该服务商，可能涉及跨境传输。敏感项目可在设置页关键词列表中排除。">
+          AI Secretary (Off by Default, Granular Outbound Controls): By default when enabled, ONLY structured non-content metadata is sent directly from your Mac to your selected provider (project name, status, waiting flag, tool badge, step count, context %). Optional redacted message snippets (≤280 chars) and optional redacted background log tails / process names (≤500 chars) are SEPARATELY opt-in and OFF by default; you can preview permitted fields right inside Settings. Plain HTTP is restricted strictly to loopback addresses (localhost / 127.0.0.1 / ::1). Keys are stored in macOS Keychain isolated by provider + origin. Choosing third-party cloud providers (such as DeepSeek or OpenRouter) sends data directly under that provider's privacy terms and may involve cross-border transfers outside your region. Sensitive projects can be excluded via the Settings keyword list.
         </li>
-        <li data-en="Remote GPU Monitor (SSH): Disabled by default. If configured, Agent Island connects only to the SSH host alias you specify using your own SSH configuration."
-            data-zh="远程 GPU 监控（SSH）：默认关闭。仅在你主动配置后，才会使用你本机的 SSH 配置连接你指定的远程主机。">
-          Remote GPU Monitor (SSH): Disabled by default. If configured, Agent Island connects only to the SSH host alias you specify using your own SSH configuration.
+        <li data-en="Pro 1.x Key-Only License Validation: Zero network calls unless you enter and activate a Pro license key. When activated, only the license key and your Mac's localized host name are sent to api.creem.io/v1/licenses over HTTPS (with a 30-day offline grace period)."
+            data-zh="Pro 1.x 授权校验：未填入授权码时零联网。仅在你主动输入并激活授权码时，通过 HTTPS 向 api.creem.io/v1/licenses 发送授权码与设备显示名（激活后支持 30 天离线宽限）。">
+          Pro 1.x Key-Only License Validation: Zero network calls unless you enter and activate a Pro license key. When activated, only the license key and your Mac's localized host name are sent to api.creem.io/v1/licenses over HTTPS (with a 30-day offline grace period).
+        </li>
+        <li data-en="Remote GPU Monitor (SSH) &amp; Planned Pro 1.x Push/LAN Features: All off by default. SSH connects only to hosts you configure. Planned phone push alerts (Bark/ntfy/Telegram) and multi-Mac LAN overview will transmit only short alert statuses to endpoints you configure once shipped and enabled."
+            data-zh="远程 GPU 监控（SSH）及规划中的 Pro 1.x 提醒功能：默认全部关闭。SSH 仅连接你指定的别名主机；未来上线的手机只读提醒（Bark/ntfy/Telegram）及局域网多机总览仅在你主动启用后向你配置的地址发送简短状态提醒。">
+          Remote GPU Monitor (SSH) &amp; Planned Pro 1.x Push/LAN Features: All off by default. SSH connects only to hosts you configure. Planned phone push alerts (Bark/ntfy/Telegram) and multi-Mac LAN overview will transmit only short alert statuses to endpoints you configure once shipped and enabled.
         </li>
       </ul>
 
-      <h2 data-en="4. Payments &amp; Order Data" data-zh="4. 付款与订单数据">4. Payments &amp; Order Data</h2>
-      <p data-en="Optional Early Supporter contributions are processed by Creem (creem.io) as our Merchant of Record. Creem handles payment processing, VAT/sales tax compliance, receipts, and refunds in accordance with Creem's Privacy Policy. We never see or store your card details; we only receive basic order details (such as your email and order ID) when needed to provide customer support or process refunds."
-         data-zh="可选的「早鸟支持者」款项由 Creem（creem.io）作为记录商户（Merchant of Record）处理。Creem 依据其隐私政策处理支付、税费合规、收据与退款。我们不会接触或保存你的银行卡信息；仅在提供售后支持或处理退款时，会查看必要的订单信息（如邮箱与订单号）。">
-        Optional Early Supporter contributions are processed by Creem (creem.io) as our Merchant of Record. Creem handles payment processing, VAT/sales tax compliance, receipts, and refunds in accordance with Creem's Privacy Policy. We never see or store your card details; we only receive basic order details (such as your email and order ID) when needed to provide customer support or process refunds.
+      <h2 data-en="4. Payments, Retention &amp; Your Rights" data-zh="4. 付款、保存期限与你的权利">4. Payments, Retention &amp; Your Rights</h2>
+      <p data-en="Pro 1.x orders are processed by Creem (creem.io) as our Merchant of Record. We never receive or store card details. Order contact details (email and order ID) received for support, fulfillment, or refunds are retained only as long as necessary to honor the license, support inquiries, and applicable tax/accounting obligations (typically up to 3 years after the last transaction). You may request access to, correction of, or deletion of your support/order correspondence—or exercise applicable GDPR/regional rights—by emailing support@waystudio.dev; EU residents also retain the right to lodge a complaint with their local data protection authority."
+         data-zh="Pro 1.x 订单由 Creem（creem.io）作为记录商户处理，我们不会接触或保存银行卡信息。用于售后支持、授权发放与退款的订单联系信息（邮箱与订单号）仅在履行授权、响应售后及法定税务/账务留存期限内保存（通常不超过最后交易后 3 年）。你可通过 support@waystudio.dev 申请查询、更正或删除相关联系记录；欧盟居民亦保留向当地数据保护监管机构投诉的权利。">
+        Pro 1.x orders are processed by Creem (creem.io) as our Merchant of Record. We never receive or store card details. Order contact details (email and order ID) received for support, fulfillment, or refunds are retained only as long as necessary to honor the license, support inquiries, and applicable tax/accounting obligations (typically up to 3 years after the last transaction). You may request access to, correction of, or deletion of your support/order correspondence—or exercise applicable GDPR/regional rights—by emailing support@waystudio.dev; EU residents also retain the right to lodge a complaint with their local data protection authority.
       </p>
 
       <h2 data-en="5. Contact" data-zh="5. 联系方式">5. Contact</h2>
@@ -100,7 +105,7 @@
         <img class="footer-wordmark" src="./assets/way-wordmark-sm-paper.svg" alt="Way Studio" width="46" height="15" />
         <span class="footer-branch">01</span>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <span data-en="MIT Licensed · Native Swift" data-zh="MIT 开源 · 纯原生 Swift">MIT Licensed · Native Swift</span>
+        <span data-en="MIT Core · Native Swift" data-zh="MIT 开源核心 · 原生 Swift">MIT Core · Native Swift</span>
       </div>
       <div class="footer-links">
         <a href="/" data-en="Home" data-zh="首页">Home</a>
@@ -114,7 +119,6 @@
   <script>
     const LANG_KEY = "agent-island-lang";
     const langSegs = document.querySelectorAll("[data-set-lang]");
-
     function readSavedLang() {
       try {
         const saved = localStorage.getItem(LANG_KEY);
@@ -122,13 +126,7 @@
       } catch (_) {}
       return (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
     }
-
-    function saveLang(value) {
-      try { localStorage.setItem(LANG_KEY, value); } catch (_) {}
-    }
-
     let lang = readSavedLang();
-
     function applyLang() {
       document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
       langSegs.forEach((btn) => {
@@ -140,13 +138,12 @@
         el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
       });
     }
-
     langSegs.forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = btn.getAttribute("data-set-lang");
         if (next === lang) return;
         lang = next;
-        saveLang(lang);
+        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
         applyLang();
       });
     });

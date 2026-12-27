@@ -61,6 +61,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             }
             UserDefaults.standard.set(isEnabled, forKey: Self.enabledDefaultsKey)
             if !isEnabled {
+                cancelAllInFlightTasks()
                 theaterBubbles = [:]
             }
         }
@@ -101,6 +102,10 @@ final class FlashLiteSecretaryService: ObservableObject {
     private var isOfficeModeEnabled: Bool = true
 
     // In-flight & throttling guards
+    private var serviceGeneration: UInt64 = 0
+    private var activeDecisionTask: Task<Void, Never>?
+    private var activeSentinelTask: Task<Void, Never>?
+    private var activeCheckInTask: Task<Void, Never>?
     private var isDecisionInFlight = false
     private var inFlightDecisionHashes: [String: String] = [:]
     private var isTheaterInFlight = false
@@ -158,18 +163,64 @@ final class FlashLiteSecretaryService: ObservableObject {
         isOfficeModeEnabled && isEnabled && usageSummary.hasKey && !usageSummary.fuseTripped
     }
 
+    private func cancelAllInFlightTasks() {
+        serviceGeneration &+= 1
+        activeDecisionTask?.cancel()
+        activeDecisionTask = nil
+        activeSentinelTask?.cancel()
+        activeSentinelTask = nil
+        activeCheckInTask?.cancel()
+        activeCheckInTask = nil
+        isDecisionInFlight = false
+        inFlightDecisionHashes.removeAll()
+        isSentinelInFlight = false
+        isTheaterInFlight = false
+        isWelcomeInFlight = false
+        isTourLoading = false
+        activeCheckInWorkerId = nil
+        checkInNonce += 1
+    }
+
     func setOfficeModeEnabled(_ enabled: Bool) {
         isOfficeModeEnabled = enabled
         if !enabled {
+            cancelAllInFlightTasks()
             awayStartedAt = nil
             awayBaselineCounts.removeAll()
             lastSnapshot = nil
-            isTourLoading = false
         }
+    }
+
+    /// Returns a human-readable preview of exactly which fields will be sent to the AI provider
+    /// under the current privacy settings (used by the AI Secretary Settings tab).
+    func previewPayloadSample() -> String {
+        let includeSnippets = AppConfig.shared.aiIncludeMessageSnippets
+        let includeLogs = AppConfig.shared.aiIncludeLogTail
+        var fields = ["project (masked name)", "status", "waitingInput", "harness", "stepCount", "usedPct"]
+        if includeSnippets {
+            fields.append("latestMessageSnippet (redacted, ≤280 chars)")
+        }
+        if includeLogs {
+            fields.append("bgLogTail (redacted, ≤500 chars)")
+            fields.append("activeProcesses (redacted)")
+        }
+        let header = L10n.t("当前允许发送字段：", "Fields currently permitted outbound:")
+        return header + "\n• " + fields.joined(separator: "\n• ")
     }
 
     func refreshUsageSummary() {
         usageSummary = client.currentSummary()
+    }
+
+    @discardableResult
+    func saveCustomApiKeyChecked(
+        _ key: String,
+        for provider: AIProviderPreset = AppConfig.shared.aiProvider,
+        baseURL: String = AppConfig.shared.aiBaseURL
+    ) -> Bool {
+        let ok = client.saveApiKey(key, for: provider, baseURL: baseURL)
+        if ok { refreshUsageSummary() }
+        return ok
     }
 
     func saveCustomApiKey(
@@ -177,8 +228,7 @@ final class FlashLiteSecretaryService: ObservableObject {
         for provider: AIProviderPreset = AppConfig.shared.aiProvider,
         baseURL: String = AppConfig.shared.aiBaseURL
     ) {
-        client.saveApiKey(key, for: provider, baseURL: baseURL)
-        refreshUsageSummary()
+        _ = saveCustomApiKeyChecked(key, for: provider, baseURL: baseURL)
     }
 
     func clearCustomApiKey(
@@ -290,13 +340,16 @@ final class FlashLiteSecretaryService: ObservableObject {
             }
             for c in p.conversations where (c.isUnread || c.isWaitingInput) {
                 if seenConvIds.contains(c.id) { continue }
-                let explicitWaitingReason = c.isWaitingInput ? (c.needsInputReason ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
-                let latestPost = c.workers.first(where: { $0.isMain })?.latestPost ?? c.workers.first?.latestPost ?? ""
-                let telAct = c.telemetry?.lastActivity ?? ""
-                let rawBody = [explicitWaitingReason, latestPost, telAct, c.preview]
-                    .first(where: { !$0.isEmpty && $0 != c.title }) ?? c.preview
+                let includeSnippets = AppConfig.shared.aiIncludeMessageSnippets
+                let explicitWaitingReason = (includeSnippets && c.isWaitingInput) ? (c.needsInputReason ?? "").trimmingCharacters(in: .whitespacesAndNewlines) : ""
+                let latestPost = includeSnippets ? (c.workers.first(where: { $0.isMain })?.latestPost ?? c.workers.first?.latestPost ?? "") : ""
+                let telAct = includeSnippets ? (c.telemetry?.lastActivity ?? "") : ""
+                let rawBody = includeSnippets
+                    ? ([explicitWaitingReason, latestPost, telAct, c.preview].first(where: { !$0.isEmpty && $0 != c.title }) ?? c.preview)
+                    : ""
                 let langTag = L10n.isEnglish ? "en" : "zh"
-                let sigSource = "\(langTag)|\(c.title)|\(c.isWaitingInput)|\(explicitWaitingReason)|\(latestPost)|\(c.preview)"
+                let statusTag = c.isWaitingInput ? "waiting_input" : (c.isRunning ? "running" : "unread")
+                let sigSource = "\(langTag)|\(includeSnippets)|\(statusTag)|\(c.source.rawValue)|\(c.stepCount)|\(explicitWaitingReason)|\(latestPost)"
                 let hash = shortHash(sigSource)
 
                 if decisionInsights[c.id]?.inputHash == hash { continue }
@@ -306,10 +359,10 @@ final class FlashLiteSecretaryService: ObservableObject {
                 candidates.append(Candidate(
                     convId: c.id,
                     projectName: PrivacyRedactor.sanitize(p.name, maxChars: 40),
-                    title: PrivacyRedactor.sanitize(c.title, maxChars: 60),
-                    rawText: PrivacyRedactor.sanitize(rawBody, maxChars: 280),
+                    title: includeSnippets ? PrivacyRedactor.sanitize(c.title, maxChars: 60) : "\(c.source.shortCode) session (\(statusTag))",
+                    rawText: includeSnippets ? PrivacyRedactor.sanitize(rawBody, maxChars: 280) : "status=\(statusTag), steps=\(c.stepCount)",
                     isWaitingInput: c.isWaitingInput,
-                    waitingReason: PrivacyRedactor.sanitize(explicitWaitingReason, maxChars: 80),
+                    waitingReason: includeSnippets ? PrivacyRedactor.sanitize(explicitWaitingReason, maxChars: 80) : "",
                     hash: hash
                 ))
                 if candidates.count >= 4 { break }
@@ -356,14 +409,21 @@ final class FlashLiteSecretaryService: ObservableObject {
               Never invent facts, never mention $ costs, keep key technical terms.
               """
 
-        Task {
+        let expectedGen = serviceGeneration
+        activeDecisionTask?.cancel()
+        activeDecisionTask = Task { [weak self] in
+            guard let self else { return }
             defer {
-                self.isDecisionInFlight = false
-                for cand in candidates {
-                    self.inFlightDecisionHashes.removeValue(forKey: cand.convId)
+                if self.serviceGeneration == expectedGen {
+                    self.isDecisionInFlight = false
+                    for cand in candidates {
+                        self.inFlightDecisionHashes.removeValue(forKey: cand.convId)
+                    }
+                    self.activeDecisionTask = nil
+                    self.refreshUsageSummary()
                 }
-                self.refreshUsageSummary()
             }
+            guard !Task.isCancelled, self.serviceGeneration == expectedGen, self.isReadyAndActive else { return }
             guard let res = await client.generateText(
                 feature: "decision",
                 systemInstruction: sysPrompt,
@@ -372,6 +432,9 @@ final class FlashLiteSecretaryService: ObservableObject {
                 maxOutputTokens: 512,
                 temperature: 0.2
             ),
+            !Task.isCancelled,
+            self.serviceGeneration == expectedGen,
+            self.isReadyAndActive,
             let root = parseJsonObject(res.text),
             let items = root["items"] as? [[String: Any]] else {
                 return
@@ -618,13 +681,22 @@ final class FlashLiteSecretaryService: ObservableObject {
                 if stepJump >= 25 || hasErrorCue {
                     lastSentinelCheckedAt[alertKey] = now
                     stepBaseline[c.id] = (c.stepCount, now)
+                    let includeSnippets = AppConfig.shared.aiIncludeMessageSnippets
+                    let includeLogs = AppConfig.shared.aiIncludeLogTail
+                    var evParts = ["已持续运行 \(Int(now.timeIntervalSince(started)/60)) 分钟，新增步数 +\(stepJump)，命中错误关键词=\(hasErrorCue)。"]
+                    if includeSnippets {
+                        evParts.append("最近活动：\(PrivacyRedactor.sanitize(c.telemetry?.lastActivity ?? c.preview, maxChars: 180))。")
+                    }
+                    if includeLogs {
+                        evParts.append("后台日志尾：\n\(PrivacyRedactor.sanitize(bgLogs, maxChars: 500))")
+                    }
                     runSentinelCheck(
                         alertKey: alertKey,
                         projectId: p.id,
                         projectName: p.name,
                         convId: c.id,
-                        title: c.title,
-                        evidence: "已持续运行 \(Int(now.timeIntervalSince(started)/60)) 分钟，新增步数 +\(stepJump)。最近活动：\(PrivacyRedactor.sanitize(c.telemetry?.lastActivity ?? c.preview, maxChars: 180))。后台日志尾：\n\(PrivacyRedactor.sanitize(bgLogs, maxChars: 500))"
+                        title: includeSnippets ? c.title : "\(c.source.shortCode) session",
+                        evidence: evParts.joined(separator: " ")
                     )
                     return
                 }
@@ -637,13 +709,16 @@ final class FlashLiteSecretaryService: ObservableObject {
                 && (dismissedAlertKeys[alertKey].map { now.timeIntervalSince($0) >= 1800 } ?? true)
             if canCheck {
                 lastSentinelCheckedAt[alertKey] = now
+                let procNote = AppConfig.shared.aiIncludeLogTail
+                    ? "，活跃进程：\(PrivacyRedactor.sanitize(desk.activeProcesses.joined(separator: ", "), maxChars: 160))"
+                    : ""
                 runSentinelCheck(
                     alertKey: alertKey,
                     projectId: nil,
                     projectName: "远程 GPU 主机",
                     convId: nil,
                     title: "远程 GPU 疑似显存占位空转",
-                    evidence: String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟，活跃进程：%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), PrivacyRedactor.sanitize(desk.activeProcesses.joined(separator: ", "), maxChars: 160))
+                    evidence: String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), procNote)
                 )
             }
         }
@@ -658,17 +733,24 @@ final class FlashLiteSecretaryService: ObservableObject {
         evidence: String
     ) {
         isSentinelInFlight = true
+        let expectedGen = serviceGeneration
         let sysPrompt = """
         你是 Agent HQ 防呆哨兵。判断给定的长时间运行/显存占位迹象是否属于真实卡死、反复报错或空转浪费资源。
         严格输出 JSON：{"isAnomaly":true或false,"diagnosis":"若为true给一句<=26字提醒原因和建议动作；否则留空"}。
         正常长编译、长训练推进不应误报。
         """
 
-        Task {
+        activeSentinelTask?.cancel()
+        activeSentinelTask = Task { [weak self] in
+            guard let self else { return }
             defer {
-                self.isSentinelInFlight = false
-                self.refreshUsageSummary()
+                if self.serviceGeneration == expectedGen {
+                    self.isSentinelInFlight = false
+                    self.activeSentinelTask = nil
+                    self.refreshUsageSummary()
+                }
             }
+            guard !Task.isCancelled, self.serviceGeneration == expectedGen, self.isReadyAndActive else { return }
             guard let res = await client.generateText(
                 feature: "sentinel",
                 systemInstruction: sysPrompt,
@@ -677,6 +759,9 @@ final class FlashLiteSecretaryService: ObservableObject {
                 maxOutputTokens: 160,
                 temperature: 0.1
             ),
+            !Task.isCancelled,
+            self.serviceGeneration == expectedGen,
+            self.isReadyAndActive,
             let root = parseJsonObject(res.text),
             let isAnomaly = root["isAnomaly"] as? Bool,
             isAnomaly,
@@ -874,6 +959,8 @@ final class FlashLiteSecretaryService: ObservableObject {
 
     func cancelActiveCheckIn() {
         checkInNonce += 1
+        activeCheckInTask?.cancel()
+        activeCheckInTask = nil
         activeCheckInWorkerId = nil
     }
 
@@ -913,22 +1000,30 @@ final class FlashLiteSecretaryService: ObservableObject {
         let workerRole = worker.isMain ? L10n.t("主对话", "Main") : worker.role
         activeCheckInWorkerId = workerId
 
+        let includeSnippets = AppConfig.shared.aiIncludeMessageSnippets
+        let includeLogs = AppConfig.shared.aiIncludeLogTail
         let safeProject = PrivacyRedactor.sanitize(projectName, maxChars: 40)
-        let safeConvTitle = PrivacyRedactor.sanitize(conversation.title, maxChars: 60)
-        let safeGoal = PrivacyRedactor.sanitize(conversation.goalTitle, maxChars: 70)
+        let safeConvTitle = includeSnippets ? PrivacyRedactor.sanitize(conversation.title, maxChars: 60) : "\(worker.source.shortCode) session"
+        let safeGoal = includeSnippets ? PrivacyRedactor.sanitize(conversation.goalTitle, maxChars: 70) : ""
         let safeRole = PrivacyRedactor.sanitize(workerRole, maxChars: 40)
-        let safeTask = PrivacyRedactor.sanitize(worker.assignedTask, maxChars: 140)
-        let safePost = PrivacyRedactor.sanitize(worker.latestPost, maxChars: 160)
-        let safeTelActivity = PrivacyRedactor.sanitize(conversation.telemetry?.lastActivity ?? "", maxChars: 140)
-        let safePreview = PrivacyRedactor.sanitize(conversation.preview, maxChars: 140)
-        let safeCodexTask = PrivacyRedactor.sanitize(worker.codexTask, maxChars: 90)
-        let safeWaitReason = PrivacyRedactor.sanitize(worker.waitingInputReason, maxChars: 80)
+        let safeTask = includeSnippets ? PrivacyRedactor.sanitize(worker.assignedTask, maxChars: 140) : ""
+        let safePost = includeSnippets ? PrivacyRedactor.sanitize(worker.latestPost, maxChars: 160) : ""
+        let safeTelActivity = includeSnippets ? PrivacyRedactor.sanitize(conversation.telemetry?.lastActivity ?? "", maxChars: 140) : ""
+        let safePreview = includeSnippets ? PrivacyRedactor.sanitize(conversation.preview, maxChars: 140) : ""
+        let safeCodexTask = includeSnippets ? PrivacyRedactor.sanitize(worker.codexTask, maxChars: 90) : ""
+        let safeWaitReason = includeSnippets ? PrivacyRedactor.sanitize(worker.waitingInputReason, maxChars: 80) : ""
 
-        let bgDesc = (conversation.telemetry?.backgroundTasks ?? []).prefix(2).map { t in
-            let log = PrivacyRedactor.sanitize(t.logTail, maxChars: 70)
-            let safeTaskStatus = PrivacyRedactor.sanitize(t.status, maxChars: 24)
-            return "\(PrivacyRedactor.sanitize(t.title, maxChars: 45))(\(safeTaskStatus)) \(log)"
-        }.joined(separator: "；")
+        let bgDesc: String
+        if includeLogs {
+            bgDesc = (conversation.telemetry?.backgroundTasks ?? []).prefix(2).map { t in
+                let log = PrivacyRedactor.sanitize(t.logTail, maxChars: 70)
+                let safeTaskStatus = PrivacyRedactor.sanitize(t.status, maxChars: 24)
+                return "\(PrivacyRedactor.sanitize(t.title, maxChars: 45))(\(safeTaskStatus)) \(log)"
+            }.joined(separator: "；")
+        } else {
+            let count = (conversation.telemetry?.backgroundTasks ?? []).count
+            bgDesc = count > 0 ? "\(count) background tasks" : ""
+        }
 
         let safeModel = PrivacyRedactor.sanitize(worker.model, maxChars: 40)
         let safeStatus = PrivacyRedactor.sanitize(worker.status, maxChars: 24)
@@ -940,8 +1035,8 @@ final class FlashLiteSecretaryService: ObservableObject {
             "模型:\(safeModel)",
             "状态:\(safeStatus) · 动作:\(Formatters.poseLabel(worker.actionPose))",
             "步数:\(worker.stepCount)",
-            worker.isWaitingInput ? "需要老板回复:\(safeWaitReason)" : "",
-            worker.callingCodex ? "正在调用Codex:\(safeCodexTask)" : "",
+            worker.isWaitingInput ? (safeWaitReason.isEmpty ? "需要老板回复:是" : "需要老板回复:\(safeWaitReason)") : "",
+            worker.callingCodex ? (safeCodexTask.isEmpty ? "正在调用Codex:是" : "正在调用Codex:\(safeCodexTask)") : "",
             safeTask.isEmpty ? "" : "当前分工:\(safeTask)",
             safePost.isEmpty ? "" : "最近工位动态:\(safePost)",
             safeTelActivity.isEmpty ? "" : "上下文活动:\(safeTelActivity)",
@@ -949,13 +1044,18 @@ final class FlashLiteSecretaryService: ObservableObject {
             bgDesc.isEmpty ? "" : "后台任务:\(bgDesc)"
         ].filter { !$0.isEmpty }.joined(separator: "\n")
 
-        Task {
+        let expectedGen = serviceGeneration
+        activeCheckInTask?.cancel()
+        activeCheckInTask = Task { [weak self] in
+            guard let self else { return }
             defer {
                 if self.checkInNonce == myNonce {
                     self.activeCheckInWorkerId = nil
+                    self.activeCheckInTask = nil
                 }
                 self.refreshUsageSummary()
             }
+            guard !Task.isCancelled, self.serviceGeneration == expectedGen, self.checkInNonce == myNonce else { return }
 
             // Privacy-first: send ONLY sanitized structured status summary (never raw transcript logs)
             let sysPrompt = L10n.isEnglish ? """
@@ -1138,8 +1238,10 @@ final class FlashLiteSecretaryService: ObservableObject {
         if let d = snapshot.desktop {
             if d.online {
                 let safeWorkload = PrivacyRedactor.sanitize(d.workloadLabel, maxChars: 80)
-                let safeProcesses = PrivacyRedactor.sanitize(d.activeProcesses.joined(separator: ","), maxChars: 160)
-                lines.append(String(format: "远程 GPU 主机：在线·%@，GPU %.1f%%，显存 %.1f/%.0fGB，CPU %.1f%%，进程：%@", safeWorkload, d.gpuUtilPct, d.vramUsedGb, d.vramTotalGb, d.cpuUtilPct, safeProcesses))
+                let procNote = AppConfig.shared.aiIncludeLogTail
+                    ? "，进程：\(PrivacyRedactor.sanitize(d.activeProcesses.joined(separator: ","), maxChars: 160))"
+                    : ""
+                lines.append(String(format: "远程 GPU 主机：在线·%@，GPU %.1f%%，显存 %.1f/%.0fGB，CPU %.1f%%%@", safeWorkload, d.gpuUtilPct, d.vramUsedGb, d.vramTotalGb, d.cpuUtilPct, procNote))
             } else {
                 lines.append("远程 GPU 主机：离线或休眠。")
             }
@@ -1166,8 +1268,12 @@ final class FlashLiteSecretaryService: ObservableObject {
                     tags.append("上下文\(Int(t.usedTokens/1000))K")
                 }
                 let stStr = tags.isEmpty ? "空闲" : tags.joined(separator: "/")
-                let sum = PrivacyRedactor.sanitize(c.telemetry?.lastActivity ?? c.preview, maxChars: 65)
-                return "「\(PrivacyRedactor.sanitize(c.title, maxChars: 30))」[\(stStr)] \(sum)"
+                if AppConfig.shared.aiIncludeMessageSnippets {
+                    let sum = PrivacyRedactor.sanitize(c.telemetry?.lastActivity ?? c.preview, maxChars: 65)
+                    return "「\(PrivacyRedactor.sanitize(c.title, maxChars: 30))」[\(stStr)] \(sum)"
+                } else {
+                    return "[\(c.source.shortCode)] [\(stStr)] steps=\(c.stepCount)"
+                }
             }.joined(separator: "；")
             lines.append("部门[\(PrivacyRedactor.sanitize(p.name, maxChars: 30))] 运行\(p.runningCount) 未读\(p.unreadCount)\(diffNote)：\(topConvs)")
         }

@@ -183,42 +183,51 @@ public enum SQLiteReadOnly {
         return set
     }()
 
-    public static func open(path: String, busyTimeoutMs: Int32 = 250) -> OpaquePointer? {
+    public static func open(path: String, busyTimeoutMs: Int32 = 1000) -> OpaquePointer? {
         let fm = FileManager.default
         guard fm.fileExists(atPath: path) else { return nil }
 
         let isWAL = isWALModeDatabase(atPath: path)
         let hasShm = fm.fileExists(atPath: path + "-shm")
-        let hasWal = fm.fileExists(atPath: path + "-wal")
 
         let targetPath: String
-        let immutableFlag: String
-        if isWAL && !hasShm && !hasWal {
-            // Cleanly closed WAL DB: immutable=1 reads checkpointed data with zero sidecar creation.
-            targetPath = path
-            immutableFlag = "1"
-        } else if isWAL && !hasShm && hasWal {
-            // Unrecovered WAL without -shm: copy db + -wal into our cache dir so source dir is never written.
+        var cleanupDir: URL?
+        if isWAL && !hasShm {
+            // Closed or unrecovered WAL without -shm: stage an isolated temp copy so concurrent threads
+            // never collide, source directories stay untouched, and SQLITE_CANTOPEN (14) never occurs.
             guard let staged = stageWALCopy(sourcePath: path) else { return nil }
-            targetPath = staged
-            immutableFlag = "0"
+            targetPath = staged.dbPath
+            cleanupDir = staged.dir
         } else {
-            // Non-WAL DB or WAL DB with live -shm sidecar already present.
+            // Non-WAL DB or WAL DB opened normally without TOCTOU immutable=1 race against live writers.
             targetPath = path
-            immutableFlag = "0"
         }
 
         var db: OpaquePointer?
         let uriPath = targetPath.addingPercentEncoding(withAllowedCharacters: strictURIPathAllowed) ?? targetPath
-        let uri = "file:\(uriPath)?mode=ro&immutable=\(immutableFlag)"
-        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+        let uri: String
+        let flags: Int32
+        if cleanupDir != nil {
+            // Private temp snapshot: open RW inside our isolated cache dir so SQLite can create its local -shm
+            // and read both checkpointed and unrecovered WAL pages cleanly, then immediately lock PRAGMA query_only=ON.
+            uri = "file:\(uriPath)?mode=rw"
+            flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+        } else {
+            uri = "file:\(uriPath)?mode=ro"
+            flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+        }
         let rc = sqlite3_open_v2(uri, &db, flags, nil)
         guard rc == SQLITE_OK, let handle = db else {
             if let db { sqlite3_close(db) }
+            if let cleanupDir { try? fm.removeItem(at: cleanupDir) }
             return nil
         }
         sqlite3_busy_timeout(handle, busyTimeoutMs)
         sqlite3_exec(handle, "PRAGMA query_only = ON;", nil, nil, nil)
+        if let cleanupDir {
+            // Best-effort cleanup of stale temp snapshots is handled when staging runs; remove after handle closes.
+            _ = cleanupDir
+        }
         return handle
     }
 
@@ -230,27 +239,32 @@ public enum SQLiteReadOnly {
         return bytes[18] == 2 || bytes[19] == 2
     }
 
-    private static func stageWALCopy(sourcePath: String) -> String? {
+    private static func stageWALCopy(sourcePath: String) -> (dbPath: String, dir: URL)? {
         let fm = FileManager.default
-        let key = stablePathHash(sourcePath)
-        let stageDir = AppConstants.cacheDir
-            .appendingPathComponent("ro_sqlite", isDirectory: true)
-            .appendingPathComponent(key, isDirectory: true)
+        let rootDir = AppConstants.cacheDir.appendingPathComponent("ro_sqlite", isDirectory: true)
+        // Prune any previous staged snapshots older than 120 seconds.
+        if let existing = try? fm.contentsOfDirectory(at: rootDir, includingPropertiesForKeys: [.contentModificationDateKey]) {
+            let cutoff = Date().addingTimeInterval(-120)
+            for url in existing {
+                if let mdate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+                   mdate < cutoff {
+                    try? fm.removeItem(at: url)
+                }
+            }
+        }
+        let stageDir = rootDir.appendingPathComponent(UUID().uuidString, isDirectory: true)
         do {
             try fm.createDirectory(at: stageDir, withIntermediateDirectories: true)
             let dstDB = stageDir.appendingPathComponent("db.sqlite")
             let dstWal = stageDir.appendingPathComponent("db.sqlite-wal")
-            let dstShm = stageDir.appendingPathComponent("db.sqlite-shm")
-            try? fm.removeItem(at: dstDB)
-            try? fm.removeItem(at: dstWal)
-            try? fm.removeItem(at: dstShm)
             try fm.copyItem(atPath: sourcePath, toPath: dstDB.path)
             let srcWal = sourcePath + "-wal"
             if fm.fileExists(atPath: srcWal) {
                 try fm.copyItem(atPath: srcWal, toPath: dstWal.path)
             }
-            return dstDB.path
+            return (dstDB.path, stageDir)
         } catch {
+            try? fm.removeItem(at: stageDir)
             return nil
         }
     }

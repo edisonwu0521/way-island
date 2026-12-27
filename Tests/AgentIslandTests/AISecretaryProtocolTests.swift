@@ -22,10 +22,11 @@ final class AISecretaryProtocolTests: XCTestCase {
         XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://127.0.0.1:11434/v1")!))
         XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://localhost:1234/v1")!))
         XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://[::1]:11434/v1")!))
-        XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://mac-mini.local:11434/v1")!))
-        XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://192.168.1.50:8000/v1")!))
-        XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://10.0.0.12:8000/v1")!))
-        XCTAssertTrue(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://172.16.0.5:8000/v1")!))
+        // Loopback-only plain HTTP: private LAN cleartext HTTP is now rejected.
+        XCTAssertFalse(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://mac-mini.local:11434/v1")!))
+        XCTAssertFalse(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://192.168.1.50:8000/v1")!))
+        XCTAssertFalse(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://10.0.0.12:8000/v1")!))
+        XCTAssertFalse(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://172.16.0.5:8000/v1")!))
 
         XCTAssertFalse(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://api.openai.com/v1")!))
         XCTAssertFalse(AISecretaryProtocol.isAllowedEndpointURL(URL(string: "http://172.32.0.5:8000/v1")!))

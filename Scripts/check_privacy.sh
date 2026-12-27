@@ -15,7 +15,15 @@ EXCLUDES=(
 )
 
 # Allow only exact public product URL and support address while keeping all other waystudio references blocked.
-MATCHES="$(grep -rnE "${EXCLUDES[@]}" "$PATTERN" . | sed -e 's|https://agentisland\.waystudio\.dev||g' -e 's|support@waystudio\.dev||g' | grep -E "$PATTERN" || true)"
+set +e
+RAW_GREP="$(grep -rnE "${EXCLUDES[@]}" "$PATTERN" .)"
+GREP_RC=$?
+set -e
+if [[ $GREP_RC -gt 1 ]]; then
+  echo "ERROR: grep failed with exit code $GREP_RC during privacy scan." >&2
+  exit "$GREP_RC"
+fi
+MATCHES="$(printf '%s\n' "$RAW_GREP" | sed -e 's|https://agentisland\.waystudio\.dev||g' -e 's|support@waystudio\.dev||g' | grep -E "$PATTERN" || true)"
 if [[ -n "$MATCHES" ]]; then
   echo "$MATCHES"
   echo ""
@@ -23,4 +31,4 @@ if [[ -n "$MATCHES" ]]; then
   exit 1
 fi
 
-echo "OK: Privacy check passed — zero personal identifiers or secrets found."
+echo "OK: No configured privacy-rule matches found."

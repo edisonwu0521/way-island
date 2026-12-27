@@ -95,14 +95,29 @@ public enum NativeProbeHelpers {
 
         readGroup.enter()
         DispatchQueue.global(qos: .utility).async {
-            box.data = outPipe.fileHandleForReading.readDataToEndOfFile()
+            let maxBytes = 2 * 1024 * 1024 // 2 MB cap to prevent unbounded memory spikes
+            let handle = outPipe.fileHandleForReading
+            while box.data.count < maxBytes {
+                let chunk = handle.availableData
+                if chunk.isEmpty { break }
+                let remaining = maxBytes - box.data.count
+                if chunk.count <= remaining {
+                    box.data.append(chunk)
+                } else {
+                    box.data.append(chunk.prefix(remaining))
+                    break
+                }
+            }
             readGroup.leave()
         }
 
         let waitResult = exitSem.wait(timeout: .now() + timeout)
         if waitResult == .timedOut {
             proc.terminate()
-            _ = exitSem.wait(timeout: .now() + 1.0)
+            if exitSem.wait(timeout: .now() + 0.3) == .timedOut {
+                kill(proc.processIdentifier, SIGKILL)
+                _ = exitSem.wait(timeout: .now() + 0.5)
+            }
             try? outPipe.fileHandleForReading.close()
             _ = readGroup.wait(timeout: .now() + 0.5)
             return (-1, Data())
@@ -275,6 +290,23 @@ public enum CodexQuotaScanner {
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: sessionsDir.path, isDirectory: &isDir), isDir.boolValue else {
             return (nil, nil, nil)
+        }
+
+        // Fast path: check cached top rollout file signature before enumerating the full year/month/day tree.
+        if let topCached = state.topFilesSig.first,
+           state.cachedResult.remainingPct != nil,
+           let topVals = try? URL(fileURLWithPath: topCached.path).resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]),
+           topVals.isRegularFile == true {
+            let curMtime = (topVals.contentModificationDate ?? .distantPast).timeIntervalSince1970
+            let curSize = Int64(topVals.fileSize ?? 0)
+            let parentURL = URL(fileURLWithPath: topCached.path).deletingLastPathComponent()
+            let parentMtime = ((try? parentURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast).timeIntervalSince1970
+            if abs(curMtime - topCached.mtime) < 0.001 && curSize == topCached.size && parentMtime <= topCached.mtime + 2.0 && extraRolloutPaths.isEmpty {
+                if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {
+                    return (100.0, rst, state.cachedResult.plan)
+                }
+                return state.cachedResult
+            }
         }
 
         var files: [(url: URL, mtime: Date, size: Int64)] = []
@@ -627,7 +659,7 @@ Write-Output ("GPU=" + [math]::Round($gpu,1) + "|VRAM_GB=" + [math]::Round($vram
         t.resume()
     }
 
-    private func offlineStatus(cfg: RemoteGPUConfig, epoch: Int = Int(Date().timeIntervalSince1970)) -> DesktopStatus {
+    public func offlineStatus(cfg: RemoteGPUConfig, epoch: Int = 0) -> DesktopStatus {
         DesktopStatus(
             name: cfg.name,
             gpuName: cfg.gpuName,

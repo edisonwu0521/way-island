@@ -45,12 +45,15 @@ struct DynamicIslandPillView: View {
 
     var body: some View {
         let s = store.snapshot?.summary
-        let slots = Array((store.snapshot?.quota?.slots ?? []).prefix(4))
+        let allSlots = store.snapshot?.quota?.slots ?? []
+        let prioritizedSlots = allSlots.sorted { ($0.remainingPct != nil ? 0 : 1) < ($1.remainingPct != nil ? 0 : 1) }
+        let slots = Array(prioritizedSlots.prefix(4))
+        let overflowCount = max(0, allSlots.count - slots.count)
         let unread = s?.totalUnread ?? 0
         let needsIn = s?.needsInputCount ?? 0
         let notchGap: CGFloat = hasNotch ? max(160, min(248, rawNotchWidth + 12)) : 0
         let ringCount = max(1, slots.count)
-        let leftWidth: CGFloat = CGFloat(ringCount) * 20.0 + 4.0
+        let leftWidth: CGFloat = CGFloat(ringCount) * 20.0 + (overflowCount > 0 ? 18.0 : 4.0)
         let rightWidth: CGFloat = store.officeModeEnabled ? 46.0 : 44.0
         let pillHeight: CGFloat = hasNotch ? 32 : max(22, NSStatusBar.system.thickness - 2)
         let totalWidth: CGFloat = hasNotch ? (notchGap + max(leftWidth, rightWidth) * 2.0 + 16.0) : (leftWidth + rightWidth + 24.0)
@@ -68,6 +71,11 @@ struct DynamicIslandPillView: View {
                             pct: slot.remainingPct.map { Int(round($0)) } ?? -1,
                             normalColor: slot.harness.accentColor
                         )
+                    }
+                    if overflowCount > 0 {
+                        Text("+\(overflowCount)")
+                            .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white.opacity(0.65))
                     }
                 }
             }
@@ -94,7 +102,7 @@ struct DynamicIslandPillView: View {
                                 ? Color(red: 0.98, green: 0.45, blue: 0.38)
                                 : (unread > 0 ? Color(red: 0.28, green: 0.78, blue: 0.98) : Color.white.opacity(0.45))
                         )
-                    Text("\(unread)")
+                    Text("\(needsIn > 0 ? needsIn : unread)")
                         .font(.system(size: 11.5, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(
@@ -141,9 +149,7 @@ struct DynamicIslandPillView: View {
             }
         }
         .onTapGesture {
-            if store.officeModeEnabled {
-                onTap()
-            }
+            onTap()
         }
         .contextMenu {
             Button(store.officeModeEnabled
@@ -238,7 +244,7 @@ struct HUDRootView: View {
         VStack(spacing: 0) {
             AgentHQPixelView(store: store)
                 .padding(18)
-                .frame(width: 1160, height: 690)
+                .frame(minWidth: 840, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
                 .background(
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .fill(Color(red: 0.055, green: 0.065, blue: 0.095).opacity(0.96))
@@ -280,6 +286,10 @@ final class HUDPanelController {
     private var swipeTriggeredInGesture = false
     private var screenObserver: NSObjectProtocol?
     private var updateCheckObserver: NSObjectProtocol?
+    private var openSettingsObserver: NSObjectProtocol?
+    private var hoverCardPanel: KeyableHUDPanel?
+    private lazy var officeWindow = PixelOfficeWindowController(store: store)
+    private lazy var settingsWindow = SettingsWindowController(store: store)
     private var preferPillScreenForPanel = false
     private var cancellables = Set<AnyCancellable>()
 
@@ -300,6 +310,16 @@ final class HUDPanelController {
                 self?.triggerManualUpdateCheck()
             }
         }
+        openSettingsObserver = NotificationCenter.default.addObserver(
+            forName: .agentIslandOpenSettings,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.hoverCardPanel?.orderOut(nil)
+                self?.settingsWindow.show()
+            }
+        }
     }
 
     deinit {
@@ -308,6 +328,61 @@ final class HUDPanelController {
         if let localScrollMonitor { NSEvent.removeMonitor(localScrollMonitor) }
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         if let updateCheckObserver { NotificationCenter.default.removeObserver(updateCheckObserver) }
+        if let openSettingsObserver { NotificationCenter.default.removeObserver(openSettingsObserver) }
+    }
+
+    private func toggleHoverQuickCard() {
+        if let hc = hoverCardPanel, hc.isVisible {
+            hc.orderOut(nil)
+            return
+        }
+        let card = ensureHoverCardPanel()
+        if let screen = pillScreen() {
+            let f = screen.frame
+            let topInset = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
+            let w: CGFloat = 368
+            let h: CGFloat = max(210, card.frame.height)
+            card.setFrame(NSRect(x: f.midX - w / 2, y: f.maxY - topInset - h - 6, width: w, height: h), display: true)
+        }
+        card.makeKeyAndOrderFront(nil)
+        card.orderFrontRegardless()
+    }
+
+    private func ensureHoverCardPanel() -> KeyableHUDPanel {
+        if let hoverCardPanel { return hoverCardPanel }
+        let p = KeyableHUDPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 368, height: 240),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = false
+        p.level = .popUpMenu
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        p.onEscape = { [weak p] in p?.orderOut(nil) }
+        let view = NotchHoverCardView(
+            store: store,
+            onOpenOfficeWindow: { [weak self] in
+                self?.hoverCardPanel?.orderOut(nil)
+                self?.officeWindow.showAndFocus()
+            },
+            onOpenSettings: { [weak self] in
+                self?.hoverCardPanel?.orderOut(nil)
+                self?.settingsWindow.show()
+            },
+            onJumpConversation: { [weak self] conv, projName in
+                self?.hoverCardPanel?.orderOut(nil)
+                self?.store.jumpToConversation(conversationTitle: conv.title, projectName: projName, conversationId: conv.id)
+            }
+        )
+        let hc = NSHostingController(rootView: view)
+        hc.view.wantsLayer = true
+        hc.view.layer?.backgroundColor = NSColor.clear.cgColor
+        p.contentViewController = hc
+        self.hoverCardPanel = p
+        return p
     }
 
     private func setupStatusItem() {
@@ -417,7 +492,7 @@ final class HUDPanelController {
             rawNotchWidth: geometry.rawNotchWidth,
             onTap: { [weak self] in
                 self?.preferPillScreenForPanel = true
-                self?.store.toggleExpanded()
+                self?.toggleHoverQuickCard()
             },
             onRightClick: { [weak self] in
                 self?.showContextMenu(fromPill: true)
@@ -470,7 +545,7 @@ final class HUDPanelController {
                     rawNotchWidth: geom.rawNotchWidth,
                     onTap: { [weak self] in
                         self?.preferPillScreenForPanel = true
-                        self?.store.toggleExpanded()
+                        self?.toggleHoverQuickCard()
                     },
                     onRightClick: { [weak self] in
                         self?.showContextMenu(fromPill: true)
@@ -586,13 +661,21 @@ final class HUDPanelController {
     private func showContextMenu(fromPill: Bool) {
         let menu = NSMenu()
         let officeModeItem = NSMenuItem(
-            title: L10n.t("看台模式（开启二级 \(store.buildingName)）", "Office Mode (Show \(store.buildingName))"),
+            title: L10n.t("像素办公室模式（开启独立窗口）", "Pixel Office Mode (Show Window)"),
             action: #selector(menuToggleOfficeMode),
             keyEquivalent: ""
         )
         officeModeItem.state = store.officeModeEnabled ? .on : .off
         officeModeItem.target = self
         menu.addItem(officeModeItem)
+
+        let settingsItem = NSMenuItem(
+            title: L10n.t("设置…", "Settings…"),
+            action: #selector(menuOpenSettings),
+            keyEquivalent: ","
+        )
+        settingsItem.target = self
+        menu.addItem(settingsItem)
 
         if store.officeModeEnabled {
             let toggleItem = NSMenuItem(
@@ -748,6 +831,7 @@ final class HUDPanelController {
         store.filterMode = (store.filterMode == .all) ? .activeOnly : .all
     }
     @objc private func menuRefresh() { store.forceRefresh() }
+    @objc private func menuOpenSettings() { settingsWindow.show() }
     @objc private func menuOpenAntigravity() { store.openAntigravity() }
     @objc private func menuToggleSound() { store.soundOnTaskComplete.toggle() }
     @objc private func menuToggleFlashLite() { store.flashLite.isEnabled.toggle() }
@@ -763,12 +847,15 @@ final class HUDPanelController {
 
     private func teardownPanel() {
         removeClickMonitor()
+        hoverCardPanel?.orderOut(nil)
+        officeWindow.teardown()
         if let p = panel {
             p.orderOut(nil)
             p.contentViewController = nil
         }
         panel = nil
         hostingController = nil
+        PixelArtAtlas.shared.releaseNonEssentialTextures()
     }
 
     private func ensurePanel() -> KeyableHUDPanel {

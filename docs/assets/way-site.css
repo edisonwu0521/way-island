@@ -1526,6 +1526,169 @@ dialog.lightbox::backdrop {
   }
 }
 
+/* Interactive playable mini Pixel Office simulator inside Hero */
+.qring-more {
+  font-family: var(--way-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+  margin-left: 1px;
+}
+
+.quota-tile-wide {
+  grid-column: 1 / -1;
+}
+
+.qt-pro-chip {
+  margin-left: auto;
+  font-family: var(--way-font-mono);
+  font-size: 10px;
+  color: #52DBB8;
+  background: rgba(82, 219, 184, 0.12);
+  border: 1px solid rgba(82, 219, 184, 0.25);
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sim-window {
+  background: #0B0D12;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sim-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: #11151E;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sim-dots {
+  display: inline-flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.sim-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sim-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sim-actions {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sim-btn {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: #F4F5F6;
+  font-family: var(--way-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--way-dur-fast) var(--way-ease), border-color var(--way-dur-fast) var(--way-ease);
+}
+
+.sim-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.sim-btn.is-urgent {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #FEE2E2;
+}
+
+.sim-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 440;
+  cursor: pointer;
+}
+
+.story-card {
+  margin: 0;
+}
+
+.story-media-btn {
+  appearance: none;
+  padding: 0;
+  border: 1px solid var(--sw-border);
+  cursor: zoom-in;
+  display: block;
+}
+
+.tech-details ul {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--sw-ink-3);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.tech-details li {
+  margin-bottom: 8px;
+}
+
+.support-cta-row {
+  margin-top: 28px;
+}
+
+@media (max-width: 640px) {
+  .sim-toolbar {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  .sim-dots,
+  .sim-title {
+    display: none;
+  }
+  .sim-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .sim-btn {
+    padding: 5px 10px;
+    font-size: 10.5px;
+  }
+  .copy-link {
+    min-height: 44px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px solid var(--sw-border);
+    text-decoration: none;
+  }
+  .qt-pro-chip {
+    display: none;
+  }
+  .support-note {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

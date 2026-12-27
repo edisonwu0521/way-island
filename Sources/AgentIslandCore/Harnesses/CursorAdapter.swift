@@ -296,6 +296,8 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
             sqlite3_bind_text(stmt, 1, cStr, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
         }
         guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        let byteLen = Int(sqlite3_column_bytes(stmt, 0))
+        guard byteLen > 0, byteLen <= HarnessPipeline.defaultMaxJSONBlobBytes else { return nil }
         let raw = SQLiteReadOnly.columnText(stmt, 0)
         guard let data = raw.data(using: .utf8),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }

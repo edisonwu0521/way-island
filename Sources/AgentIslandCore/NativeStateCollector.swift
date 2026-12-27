@@ -987,6 +987,15 @@ final class NativeStateCollector: @unchecked Sendable {
             var results: [String: (telemetry: TelemetryInfo, lastStepCategory: String, pendingInputReason: String)?] = [:]
             results.reserveCapacity(batch.count)
             for (cid, item) in batch {
+                cacheLock.lock()
+                let stopped = isStoppedFlag
+                cacheLock.unlock()
+                if stopped {
+                    cacheLock.lock()
+                    isBatchRunning = false
+                    cacheLock.unlock()
+                    return
+                }
                 results[cid] = NativeTelemetryInspector.shared.inspect(convId: cid, includeBgLogs: item.includeBgLogs)
             }
             let batchMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000.0
@@ -994,6 +1003,11 @@ final class NativeStateCollector: @unchecked Sendable {
             let retryUntil = ProcessInfo.processInfo.systemUptime + 90.0
             var updated = 0
             cacheLock.lock()
+            if isStoppedFlag {
+                isBatchRunning = false
+                cacheLock.unlock()
+                return
+            }
             for (cid, item) in batch {
                 if let maybeRes = results[cid], let res = maybeRes {
                     telemetryCache[cid] = TelemetryCacheEntry(

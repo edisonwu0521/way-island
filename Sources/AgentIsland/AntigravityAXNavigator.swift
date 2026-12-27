@@ -6,6 +6,8 @@ import Foundation
 /// Silently navigates the Antigravity desktop Electron app to a target conversation (and optionally
 /// expands collapsed project groups or focuses a Swarm role tab) using macOS Accessibility (`AXUIElement`).
 enum AntigravityAXNavigator {
+    private static let serialQueue = DispatchQueue(label: "\(AppConstants.subsystem).axnav", qos: .userInitiated)
+
     static func isTrusted(prompt: Bool) -> Bool {
         if prompt {
             let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
@@ -25,16 +27,25 @@ enum AntigravityAXNavigator {
         let targetProject = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
         let targetRole = swarmMemberRole?.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        DispatchQueue.global(qos: .userInitiated).async {
+        serialQueue.async {
+            guard AXIsProcessTrusted() else {
+                appendLog("fail reason=accessibility_not_trusted title=\(targetTitle)")
+                DispatchQueue.main.async {
+                    completion(false, L10n.t("请在「系统设置 → 隐私与安全性 → 辅助功能」中授权 Agent Island", "Grant Accessibility permission in System Settings → Privacy & Security"))
+                }
+                return
+            }
+
             guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.antigravity").first else {
                 appendLog("fail reason=app_not_running title=\(targetTitle)")
                 DispatchQueue.main.async {
-                    completion(false, "未检测到运行中的 Antigravity")
+                    completion(false, L10n.t("未检测到运行中的 Antigravity", "Antigravity is not running"))
                 }
                 return
             }
 
             let appElem = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(appElem, 0.5)
             // Enable Electron Chromium accessibility tree exposure silently
             AXUIElementSetAttributeValue(appElem, "AXManualAccessibility" as CFString, kCFBooleanTrue)
             AXUIElementSetAttributeValue(appElem, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
@@ -45,7 +56,7 @@ enum AntigravityAXNavigator {
             guard let window = resolveTargetWindow(for: appElem) else {
                 appendLog("fail reason=no_window pid=\(app.processIdentifier) title=\(targetTitle)")
                 DispatchQueue.main.async {
-                    completion(false, "已切到 Antigravity（未检测到可用窗口）")
+                    completion(false, L10n.t("已切到 Antigravity（未检测到可用窗口）", "Switched to Antigravity (no active window)"))
                 }
                 return
             }

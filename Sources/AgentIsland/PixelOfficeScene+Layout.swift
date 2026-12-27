@@ -11,7 +11,7 @@ extension PixelOfficeSKScene {
     func buildDepartmentSign(project: ProjectItem, width: CGFloat, isLightsOff: Bool = false) -> SKNode {
         let container = SKNode()
         container.name = "dept::\(project.id)"
-        container.alpha = isLightsOff ? 0.54 : 1.0
+        container.alpha = isLightsOff ? 0.90 : 1.0
 
         let h: CGFloat = 22
         let bg = SKShapeNode(rectOf: CGSize(width: width, height: h), cornerRadius: 4)
@@ -52,7 +52,7 @@ extension PixelOfficeSKScene {
         let maxTitleChars = rightStr.isEmpty ? 20 : (rightStr.count > 8 ? 11 : 14)
         let titleLabel = SKLabelNode(fontNamed: "PingFangSC-Semibold")
         titleLabel.text = truncatedLabel(project.name, maxChars: maxTitleChars)
-        titleLabel.fontSize = 10.5
+        titleLabel.fontSize = 11.0
         titleLabel.fontColor = .white
         titleLabel.horizontalAlignmentMode = .left
         titleLabel.verticalAlignmentMode = .center

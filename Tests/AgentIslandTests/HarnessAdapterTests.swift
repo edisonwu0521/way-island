@@ -229,7 +229,7 @@ final class HarnessAdapterTests: XCTestCase {
 
         let demoEn = DemoFixtureProvider.buildSnapshot(officeModeEnabled: true, isEnglish: true)
         XCTAssertEqual(demoEn.projects.count, 6)
-        XCTAssertEqual(demoEn.quota?.slots.count, 4)
+        XCTAssertEqual(demoEn.quota?.slots.count, 5)
         XCTAssertGreaterThanOrEqual(demoEn.summary.totalActiveBgTasks, 2)
 
         let demoZh = DemoFixtureProvider.buildSnapshot(officeModeEnabled: true, isEnglish: false)

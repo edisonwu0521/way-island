@@ -2,14 +2,14 @@
 
 # Agent Island（中文说明）
 
-**把你的 Mac 刘海胶囊与实时活动，变成多 Agent 编码助手的实时像素指挥楼。**
+**把你的 Mac 刘海胶囊与实时活动，变成 AI 编程团队的像素办公室。**
 
 纯原生 Swift 打造，支持 **Claude Code (`cc`)**、**Cursor (`cur`)**、**Codex**、**Antigravity (`agy`)**、**WorkBuddy / CodeBuddy** 单用或任意组合。
 
 [![macOS CI](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml/badge.svg)](https://github.com/edisonwu0521/agent-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-15%2B%20%7C%2027.3%2B%20刘海胶囊-000000)
-![包体积](https://img.shields.io/badge/包体积-~6%20MB-2ea44f)
+![包体积](https://img.shields.io/badge/包体积-~10%20MB-2ea44f)
 ![静默 CPU](https://img.shields.io/badge/静默%20CPU-~0%25-0ea5e9)
 ![开源协议](https://img.shields.io/badge/License-MIT-blue.svg)
 
@@ -25,7 +25,7 @@
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-**免费苹果公证版 `.dmg`（3.3 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **纯假数据演示楼：** `make demo-zh`
+**免费苹果公证版 `.dmg`（3.7 MB，Apple Silicon）：** [下载最新版本](https://github.com/edisonwu0521/agent-island/releases/latest) · **100% 模拟数据演示：** `make demo-zh`
 
 ![macOS 刘海胶囊与实时活动四态演示](./docs/assets/island-showcase-zh.png)
 
@@ -41,12 +41,12 @@ brew install --cask edisonwu0521/tap/agent-island
 
 同时开好几个 AI 编程工具并行干活时，最头疼的就是：**谁还在跑、谁在等我拍板、谁的上下文快爆了、各家本周额度还剩多少**。
 
-> **与 Pixel Agents、Claude Squad、cmux 的区别：** Pixel Agents 绑定单一编辑器，Claude Squad 负责托管 tmux 会话，cmux 是替代终端的播放器；Agent Island 是**独立于进程之外的只读 macOS 刘海看台**，跨五款工具把同仓库会话合并成一间办公室，不接管你的终端 PTY。
+> **与 Pixel Agents、Claude Squad、cmux 的区别：** Pixel Agents 绑定单一编辑器，Claude Squad 负责托管 tmux 会话，cmux 直接替换你的终端；Agent Island 独立运行、只读监控，跨五款工具把同仓库会话合并成一间像素办公室，绝不接管你的终端。
 
 | 对比项 | **Agent Island** | 常见 Electron / 网页看板 |
 | --- | --- | --- |
-| **应用体积** | **约 6 MB**（公证 `.dmg` 为 `3.3 MB`） | 180–400 MB |
-| **静默 CPU** | **~0%**（文件事件驱动 + 纯用量模式） | 持续轮询 2–8% |
+| **应用体积** | **约 10 MB**（公证 `.dmg` 为 `3.7 MB`） | 180–400 MB |
+| **静默状态** | **收起即暂停动画与会话扫描**（纯额度环） | 持续轮询 2–8% |
 | **运行时依赖** | **零依赖**（无 Python / Node / 后台服务） | 需要常驻脚本或服务 |
 | **数据安全性** | **100% 只读访问**本地数据库与日志 | 常需注入钩子或常驻守护 |
 | **隐私设计** | **纯本地优先**（AI 秘书与远程 GPU 默认关闭） | 需云端登录或外发数据 |
@@ -60,9 +60,9 @@ brew install --cask edisonwu0521/tap/agent-island
 
 | 对比 | **免费版 — \$0** | **早鸟支持者 — \$9.90（一次性）** |
 | --- | :---: | :---: |
-| **安装方式** | `brew install --cask` 或公证版 `.dmg` | 同款苹果公证 `.dmg`（Creem 支持支付宝收款） |
-| **功能范围** | 完整本地监控与像素办公楼（MIT） | 支持独立开发持续更新 |
-| **后续 Pro 1.x** | — | 赠送规划中的 **Pro 1.x 本地版**永久授权（跨工具费用上限预警、Bark/ntfy/Telegram 手机只读提醒、局域网多机总览、额外主题；不含未来可能推出的云托管服务） |
+| **安装方式** | `brew install --cask` 或公证版 `.dmg` | 同款苹果公证 `.dmg`（Creem） |
+| **功能范围** | 完整本地监控与像素办公室（MIT） | 支持独立开发持续更新 |
+| **Pro 1.x 本地进阶** | — | 已交付：**跨工具每日/周费用统计与上限预警**；永久解锁规划中的 Pro 1.x 本地功能（Bark/ntfy/Telegram 手机只读提醒、局域网多机总览、额外主题；不含 Pro 2.x 与未来云服务） |
 | **退款保障** | — | 14 天无理由退款 + 若 6 个月内未发布 Pro 1.x 全额退款 |
 
 - **Homebrew 免费安装：** `brew install --cask edisonwu0521/tap/agent-island`
@@ -128,7 +128,7 @@ flowchart LR
 brew install --cask edisonwu0521/tap/agent-island
 ```
 
-也可直接从 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) 免费下载苹果公证版 `.dmg`（`arm64`，3.3 MB）。
+也可直接从 [GitHub Releases](https://github.com/edisonwu0521/agent-island/releases/latest) 免费下载苹果公证版 `.dmg`（`arm64`，3.7 MB）。
 
 ### 一行源码编译（备选）
 

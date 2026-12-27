@@ -685,4 +685,16 @@ final class PixelArtAtlas {
         return c
     }
 
+    /// Releases cached procedural textures when the Pixel Office window is closed or disabled,
+    /// reclaiming GPU/RAM memory cleanly while in Pure Quota Mode.
+    func releaseNonEssentialTextures() {
+        charCache.removeAll()
+        portraitCache.removeAll()
+        secretaryCache.removeAll()
+        desktopPortraitCache.removeAll()
+        rugCache.removeAll()
+        floorTexCache.removeAll()
+        swarmTableCache.removeAll()
+    }
+
 }

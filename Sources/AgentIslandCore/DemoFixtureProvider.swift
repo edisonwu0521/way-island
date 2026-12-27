@@ -12,6 +12,7 @@ public enum DemoFixtureProvider {
                 HarnessQuotaSlot(harness: .antigravity, remainingPct: 76.0, resetEpoch: now + 3 * 86400, resetLabel: t("3d后重置", "Resets in 3d"), source: "demo", available: true),
                 HarnessQuotaSlot(harness: .codex, remainingPct: 62.0, resetEpoch: now + 2 * 86400, resetLabel: t("2d后重置", "Resets in 2d"), plan: "pro", source: "demo", available: true),
                 HarnessQuotaSlot(harness: .claudeCode, remainingPct: 84.0, resetEpoch: now + 4 * 86400, resetLabel: t("7d · 4d后", "7d · 4d left"), plan: "Claude Max", source: "demo", available: true),
+                HarnessQuotaSlot(harness: .cursor, remainingPct: nil, resetEpoch: nil, resetLabel: t("暂无本地额度", "No local quota"), source: "no_local_quota", available: false),
                 HarnessQuotaSlot(harness: .workbuddy, remainingPct: nil, resetEpoch: nil, resetLabel: t("暂无本地额度", "No local quota"), source: "no_local_quota", available: false)
             ],
             updatedEpoch: now
@@ -144,7 +145,7 @@ public enum DemoFixtureProvider {
             ]
         )
 
-        // Room 4: mobile-sdk (Antigravity running SwiftUI tests)
+        // Room 4: mobile-sdk (Antigravity + Cursor collaborating in the same room)
         let mobTel = TelemetryInfo(
             model: "Gemini 3 Flash", usedTokens: 54_000, limitTokens: 256_000, usedPct: 21.1, compacted: false, alertLevel: "ok",
             segments: [
@@ -166,6 +167,25 @@ public enum DemoFixtureProvider {
             workspacePath: "~/projects/mobile-sdk", nativeSessionId: "demo-mob-1", telemetry: mobTel,
             workers: [
                 WorkerItem(id: "demo-mob-1:main", conversationId: "demo-mob-1", source: .antigravity, name: t("主对话", "Main"), role: t("主对话", "Main"), avatarKey: "blue", model: "Gemini 3 Flash", workspaceMode: "inherit", status: "working", actionPose: "coding", mentionTarget: "", stepCount: 12, assignedTask: t("SDK 向下兼容", "SDK compatibility"), latestPost: t("swift test 全部通过", "swift test green"), latestPostEpoch: now - 40, hasRecentBubble: true, isMainConversation: true, telemetry: mobTel)
+            ]
+        )
+        let curTel = TelemetryInfo(
+            model: "Claude 3.7 Sonnet", usedTokens: 78_000, limitTokens: 200_000, usedPct: 39.0, compacted: false, alertLevel: "ok",
+            segments: [], cacheLastHitPct: nil, cacheSessionHitPct: nil, thinkingPct: nil,
+            estimatedCostUsd: 0.19, subagentsCostUsd: nil, activeBgCount: 0, backgroundTasks: [],
+            checkpointsCount: 0, activeCheckpointTitle: "",
+            lastActivity: t("正在补齐深色模式图标资源", "Refining dark-mode icon assets"),
+            codexActive: false, codexTask: nil
+        )
+        let mobileCursor = ConversationItem(
+            id: "cursor:demo-cur-1", source: .cursor,
+            title: t("图标资源与暗色适配", "Dark-mode icon assets"),
+            preview: t("正在检查 Composer diff 与导出脚本", "Checking Composer diff & asset export"),
+            isRunning: true, isUnread: false, isPinned: false, isSwarm: false,
+            goalTitle: "", goalLine: "", stepCount: 7, updatedEpoch: now - 20,
+            workspacePath: "~/projects/mobile-sdk", nativeSessionId: "demo-cur-1", telemetry: curTel,
+            workers: [
+                WorkerItem(id: "cursor:demo-cur-1:main", conversationId: "cursor:demo-cur-1", source: .cursor, name: "Composer", role: "Cursor", avatarKey: "cyan", model: "Claude 3.7 Sonnet", workspaceMode: "inherit", status: "working", actionPose: "coding", mentionTarget: "", stepCount: 7, assignedTask: t("暗色图标适配", "Dark-mode icons"), latestPost: t("3 张矢量图已完成校验", "3 vector icons verified"), latestPostEpoch: now - 20, hasRecentBubble: true, isMainConversation: true, telemetry: curTel)
             ]
         )
 
@@ -202,6 +222,7 @@ public enum DemoFixtureProvider {
             RawHarnessProject(source: .claudeCode, rawProjectId: "demo-ml", name: "ml-pipeline", workspacePath: "~/projects/ml-pipeline", conversations: [mlClaude]),
             RawHarnessProject(source: .workbuddy, rawProjectId: "demo-ops", name: "ops-automation", workspacePath: "~/projects/ops-automation", conversations: [opsWB]),
             RawHarnessProject(source: .antigravity, rawProjectId: "demo-mob", name: "mobile-sdk", workspacePath: "~/projects/mobile-sdk", conversations: [mobileAgy]),
+            RawHarnessProject(source: .cursor, rawProjectId: "demo-mob-cur", name: "mobile-sdk", workspacePath: "~/projects/mobile-sdk", conversations: [mobileCursor]),
             RawHarnessProject(source: .codex, rawProjectId: "demo-gw", name: "api-gateway", workspacePath: "~/projects/api-gateway", conversations: [gwCodex]),
             RawHarnessProject(source: .codex, rawProjectId: "demo-docs", name: "docs-archive", workspacePath: "~/projects/docs-archive", conversations: [docsSleep])
         ]

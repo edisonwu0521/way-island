@@ -90,6 +90,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
     public var scanCodeBuddyCLI: Bool
     public var antigravityQuotaPollingEnabled: Bool
     public var aiSecretaryEnabled: Bool
+    public var aiIncludeMessageSnippets: Bool
+    public var aiIncludeLogTail: Bool
     public var aiProvider: AIProviderPreset
     public var aiBaseURL: String
     public var aiModelId: String
@@ -109,6 +111,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         scanCodeBuddyCLI: Bool = true,
         antigravityQuotaPollingEnabled: Bool = false,
         aiSecretaryEnabled: Bool = false,
+        aiIncludeMessageSnippets: Bool = false,
+        aiIncludeLogTail: Bool = false,
         aiProvider: AIProviderPreset = .gemini,
         aiBaseURL: String = "",
         aiModelId: String = "gemini-3.5-flash-lite",
@@ -121,6 +125,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         self.scanCodeBuddyCLI = scanCodeBuddyCLI
         self.antigravityQuotaPollingEnabled = antigravityQuotaPollingEnabled
         self.aiSecretaryEnabled = aiSecretaryEnabled
+        self.aiIncludeMessageSnippets = aiIncludeMessageSnippets
+        self.aiIncludeLogTail = aiIncludeLogTail
         self.aiProvider = aiProvider
         self.aiBaseURL = aiBaseURL
         self.aiModelId = aiModelId
@@ -129,7 +135,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case buildingName, language, harnessModes, scanCodeBuddyCLI, antigravityQuotaPollingEnabled, aiSecretaryEnabled, aiProvider, aiBaseURL, aiModelId, privacyBlockedKeywords, remoteGPU
+        case buildingName, language, harnessModes, scanCodeBuddyCLI, antigravityQuotaPollingEnabled, aiSecretaryEnabled, aiIncludeMessageSnippets, aiIncludeLogTail, aiProvider, aiBaseURL, aiModelId, privacyBlockedKeywords, remoteGPU
     }
 
     public init(from decoder: Decoder) throws {
@@ -146,6 +152,8 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         self.scanCodeBuddyCLI = try c.decodeIfPresent(Bool.self, forKey: .scanCodeBuddyCLI) ?? true
         self.antigravityQuotaPollingEnabled = try c.decodeIfPresent(Bool.self, forKey: .antigravityQuotaPollingEnabled) ?? false
         self.aiSecretaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .aiSecretaryEnabled) ?? false
+        self.aiIncludeMessageSnippets = try c.decodeIfPresent(Bool.self, forKey: .aiIncludeMessageSnippets) ?? false
+        self.aiIncludeLogTail = try c.decodeIfPresent(Bool.self, forKey: .aiIncludeLogTail) ?? false
         let provider = try c.decodeIfPresent(AIProviderPreset.self, forKey: .aiProvider) ?? .gemini
         self.aiProvider = provider
         self.aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? ""
@@ -216,6 +224,16 @@ public final class AppConfig: @unchecked Sendable {
     public var aiSecretaryEnabled: Bool {
         get { lock.lock(); defer { lock.unlock() }; return state.aiSecretaryEnabled }
         set { update { $0.aiSecretaryEnabled = newValue } }
+    }
+
+    public var aiIncludeMessageSnippets: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return state.aiIncludeMessageSnippets }
+        set { update { $0.aiIncludeMessageSnippets = newValue } }
+    }
+
+    public var aiIncludeLogTail: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return state.aiIncludeLogTail }
+        set { update { $0.aiIncludeLogTail = newValue } }
     }
 
     public var aiProvider: AIProviderPreset {

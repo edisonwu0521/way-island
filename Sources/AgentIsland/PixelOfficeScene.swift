@@ -42,6 +42,10 @@ final class PixelOfficeSKScene: SKScene {
     let tagDimOverlayNode = SKSpriteNode(color: .black, size: CGSize(width: 1024, height: 736))
     let tagGlowLayer = SKNode()
     let officeCamera = SKCameraNode()
+    let eventDirector = OfficeEventDirector()
+    let approvalTheater = RedLightApprovalTheater()
+    private var theaterSource: HarnessKind?
+    private var theaterProjectName: String?
 
     var currentWorldSize = CGSize(width: 1024, height: 736)
     let corridorY: CGFloat = 368
@@ -173,6 +177,7 @@ final class PixelOfficeSKScene: SKScene {
             worldLayer.addChild(signageLayer)
             worldLayer.addChild(tagDimOverlayNode)
             worldLayer.addChild(tagGlowLayer)
+            worldLayer.addChild(approvalTheater.layer)
 
             staticLayer.zPosition = 0
             propsLayer.zPosition = 0
@@ -706,6 +711,40 @@ final class PixelOfficeSKScene: SKScene {
             flyCamera(toProjectId: nil, animated: true)
         }
 
+        // Feed discrete diff events to Red-Light Approval Theater & collab handoff bubbles
+        let theaterEvents = eventDirector.ingest(projects: projects)
+        for ev in theaterEvents {
+            switch ev {
+            case .approvalResolved(_, let pid):
+                if let rect = bayRectsByProjectId[pid] {
+                    approvalTheater.celebrateApprovalResolved(at: CGPoint(x: rect.midX, y: rect.midY))
+                }
+            case .collabHandoff(let wid, let label):
+                employees[wid]?.setTheaterBubble(label)
+            case .approvalStarted, .roomLightsChanged:
+                break
+            }
+        }
+        if let longestId = eventDirector.longestWaitingConvId(),
+           let anchor = convAnchors.first(where: { $0.conv.id == longestId }),
+           let rect = bayRectsByProjectId[anchor.projectId] {
+            let pName = projectNameById[anchor.projectId] ?? anchor.projectId
+            theaterSource = anchor.conv.source
+            theaterProjectName = pName
+            approvalTheater.updateHighlight(
+                convId: longestId,
+                projectName: pName,
+                source: anchor.conv.source,
+                roomRect: rect,
+                worldSize: currentWorldSize,
+                startedAt: eventDirector.waitingSince(for: longestId)
+            )
+        } else {
+            theaterSource = nil
+            theaterProjectName = nil
+            approvalTheater.updateHighlight(convId: nil, projectName: nil, source: nil, roomRect: nil, worldSize: currentWorldSize, startedAt: nil)
+        }
+
         applyCurrentTagHighlight()
     }
 
@@ -738,10 +777,12 @@ final class PixelOfficeSKScene: SKScene {
         let targetScale: CGFloat
 
         if let pid = projectId, let bay = bayRectsByProjectId[pid] {
-            // Frame bay + desk nameplates cleanly while clamping viewport to world edges
+            // Frame bay + desk nameplates cleanly, snapping scale to crisp pixel-friendly steps.
             let scaleX = (bay.width + 88) / safeW
             let scaleY = (bay.height + 92) / safeH
-            targetScale = max(0.42, min(0.62, max(scaleX, scaleY)))
+            let rawScale = max(0.45, min(0.75, max(scaleX, scaleY)))
+            let steps: [CGFloat] = [0.5, 0.75, 1.0, 1.25]
+            targetScale = steps.min(by: { abs($0 - rawScale) < abs($1 - rawScale) }) ?? rawScale
             let halfVisW = safeW * targetScale * 0.5
             let halfVisH = safeH * targetScale * 0.5
             let rawX = bay.midX
@@ -753,7 +794,13 @@ final class PixelOfficeSKScene: SKScene {
             targetPos = CGPoint(x: currentWorldSize.width / 2, y: currentWorldSize.height / 2)
             let scaleX = currentWorldSize.width / safeW
             let scaleY = currentWorldSize.height / safeH
-            targetScale = max(scaleX, scaleY)
+            let needed = max(scaleX, scaleY)
+            // Keep pixel art sharp using integer-friendly zoom steps when close to 1.0x.
+            if abs(needed - 1.0) <= 0.12 {
+                targetScale = 1.0
+            } else {
+                targetScale = needed
+            }
         }
 
         officeCamera.removeAllActions()
@@ -905,6 +952,7 @@ final class PixelOfficeSKScene: SKScene {
     override func update(_ currentTime: TimeInterval) {
         let dt = lastUpdateTime == 0 ? 0.05 : min(0.2, currentTime - lastUpdateTime)
         lastUpdateTime = currentTime
+        approvalTheater.step(dt: dt, source: theaterSource, projectName: theaterProjectName, worldSize: currentWorldSize)
 
         // Ambient espresso steam (every ~1.1s)
         ambientTimer += dt

@@ -762,11 +762,16 @@ final class PixelEmployeeNode: SKNode {
 
         let activeDest: WalkDestination? = (displayedPose == "walking") ? walkDestination : nil
 
-        if let dest = activeDest, !dest.isCoffeeTrip, !dest.approachWaypoints.isEmpty {
+        if let dest = activeDest, !dest.approachWaypoints.isEmpty {
             switch walkPhase {
             case .seated:
-                if walkCooldown <= 0 && worker.latestPostEpoch > lastWalkedPostEpoch {
-                    lastWalkedPostEpoch = worker.latestPostEpoch
+                let shouldWalk = dest.isCoffeeTrip
+                    ? (walkCooldown <= 0)
+                    : (walkCooldown <= 0 && worker.latestPostEpoch > lastWalkedPostEpoch)
+                if shouldWalk {
+                    if !dest.isCoffeeTrip {
+                        lastWalkedPostEpoch = worker.latestPostEpoch
+                    }
                     let outbound: [CGPoint]
                     if dest.usesCorridorExit {
                         outbound = deduplicated(seat.exitWaypoints + dest.approachWaypoints)
@@ -775,7 +780,7 @@ final class PixelEmployeeNode: SKNode {
                     }
                     activeOutboundWaypoints = outbound
                     activeUsesCorridorExit = dest.usesCorridorExit
-                    walkPhase = .movingTo(outbound, isCoffeeTrip: false)
+                    walkPhase = .movingTo(outbound, isCoffeeTrip: dest.isCoffeeTrip)
                     shadowNode.alpha = 1.0
                     shadowNode.isHidden = false
                     deskOverlayNode.isHidden = true

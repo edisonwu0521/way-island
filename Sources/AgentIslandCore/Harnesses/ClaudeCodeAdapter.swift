@@ -579,7 +579,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         if let teams = try? fm.contentsOfDirectory(at: teamsDir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) {
             for tDir in teams {
                 let cfgURL = tDir.appendingPathComponent("config.json")
-                guard let data = try? Data(contentsOf: cfgURL),
+                guard let data = HarnessPipeline.readBoundedData(atPath: cfgURL.path, maxBytes: HarnessPipeline.defaultMaxFileBytes),
                       let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                 let teamName = (obj["name"] as? String) ?? tDir.lastPathComponent
                 let leadSessionId = (obj["leadSessionId"] as? String) ?? (obj["sessionId"] as? String)
@@ -616,7 +616,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                 guard (nowEpoch - dirMtime) <= 86_400 else { continue }
                 var dirTasks: [BackgroundTaskItem] = []
                 for f in jsonFiles {
-                    guard let data = try? Data(contentsOf: f),
+                    guard let data = HarnessPipeline.readBoundedData(atPath: f.path, maxBytes: HarnessPipeline.defaultMaxFileBytes),
                           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
                     let st = (obj["status"] as? String ?? "").lowercased()
                     guard st != "completed" && st != "done" else { continue }

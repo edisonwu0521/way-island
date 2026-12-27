@@ -92,6 +92,34 @@ enum AIKeySource: Equatable, Sendable {
     case none
 }
 
+private final class OriginPinningRedirectDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let orig = task.originalRequest?.url,
+              let next = request.url,
+              let origScheme = orig.scheme?.lowercased(),
+              let nextScheme = next.scheme?.lowercased(),
+              let origHost = orig.host?.lowercased(),
+              let nextHost = next.host?.lowercased() else {
+            completionHandler(nil)
+            return
+        }
+        let origPort = orig.port ?? (origScheme == "https" ? 443 : 80)
+        let nextPort = next.port ?? (nextScheme == "https" ? 443 : 80)
+        // Refuse redirects that change origin or downgrade HTTPS -> HTTP to avoid leaking credentials.
+        if origScheme == nextScheme && origHost == nextHost && origPort == nextPort {
+            completionHandler(request)
+        } else {
+            completionHandler(nil)
+        }
+    }
+}
+
 final class GeminiFlashLiteClient: @unchecked Sendable {
     static let modelId = AIProviderPreset.gemini.defaultModelId
     static let gcpProjectId = ""
@@ -101,6 +129,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
     private let lock = NSLock()
     private let ledgerURL: URL
     private let session: URLSession
+    private let redirectDelegate = OriginPinningRedirectDelegate()
     private var ledger: FlashLiteUsageLedger
     private var cachedKeychainKeys: [String: String] = [:]
     private var checkedKeychainAt: [String: TimeInterval] = [:]
@@ -113,45 +142,58 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         )
     }
 
+    @discardableResult
     func saveApiKey(
         _ key: String,
         for provider: AIProviderPreset = AppConfig.shared.aiProvider,
         baseURL: String = AppConfig.shared.aiBaseURL
-    ) {
+    ) -> Bool {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
               let data = trimmed.data(using: .utf8),
-              let account = Self.accountKey(for: provider, baseURL: baseURL) else { return }
+              let account = Self.accountKey(for: provider, baseURL: baseURL) else { return false }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
             kSecAttrAccount as String: account
         ]
-        SecItemDelete(query as CFDictionary)
-        var attrs = query
-        attrs[kSecValueData as String] = data
-        SecItemAdd(attrs as CFDictionary, nil)
+        let updateAttrs: [String: Any] = [kSecValueData as String: data]
+        var status = SecItemUpdate(query as CFDictionary, updateAttrs as CFDictionary)
+        if status == errSecItemNotFound {
+            var addAttrs = query
+            addAttrs[kSecValueData as String] = data
+            status = SecItemAdd(addAttrs as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else {
+            return false
+        }
         lock.lock()
         cachedKeychainKeys[account] = trimmed
         checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
+        return true
     }
 
+    @discardableResult
     func deleteApiKey(
         for provider: AIProviderPreset = AppConfig.shared.aiProvider,
         baseURL: String = AppConfig.shared.aiBaseURL
-    ) {
-        guard let account = Self.accountKey(for: provider, baseURL: baseURL) else { return }
+    ) -> Bool {
+        guard let account = Self.accountKey(for: provider, baseURL: baseURL) else { return false }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
             kSecAttrAccount as String: account
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            return false
+        }
         lock.lock()
         cachedKeychainKeys.removeValue(forKey: account)
         checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
         lock.unlock()
+        return true
     }
 
     init() {
@@ -162,7 +204,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 15.0
         cfg.timeoutIntervalForResource = 18.0
-        self.session = URLSession(configuration: cfg)
+        self.session = URLSession(configuration: cfg, delegate: redirectDelegate, delegateQueue: nil)
 
         self.ledger = Self.loadLedger(from: ledgerURL)
         let activeProvider = AppConfig.shared.aiProvider

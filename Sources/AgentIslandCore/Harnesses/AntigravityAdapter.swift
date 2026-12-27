@@ -11,6 +11,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
     private var agyCachedAt: TimeInterval = 0
     private var agyLastFailedAt: TimeInterval = 0
     private var agyCachedSlot: HarnessQuotaSlot?
+    private var agyQuotaInFlight = false
 
     public init(agyDesktopDir: URL? = nil, agyCliDir: URL? = nil) {
         let home = FileManager.default.homeDirectoryForCurrentUser
@@ -18,7 +19,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         self.agyCliDir = agyCliDir ?? home.appendingPathComponent(".gemini/antigravity-cli")
         self.legacyCollector = NativeStateCollector()
         self.legacyCollector.emitOnBatchCompletion = false
-        self.legacyCollector.ensureOfficeCachesLoaded()
+        // Lazy cache load: do NOT decode office caches during cold start when in Pure Quota Mode.
     }
 
     deinit {
@@ -47,10 +48,12 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     public func collectConversations(maxPerProject: Int, isHUDExpanded: Bool) -> HarnessCollectionResult {
+        legacyCollector.ensureOfficeCachesLoaded()
         legacyCollector.prepareForExternalPoll()
         legacyCollector.isHUDExpanded = isHUDExpanded
         let (snap, batchTargets) = legacyCollector.buildFastSnapshot(maxPerProject: maxPerProject)
-        if !batchTargets.isEmpty {
+        // Gate background DB inspection when HUD is collapsed to protect idle CPU.
+        if isHUDExpanded && !batchTargets.isEmpty {
             legacyCollector.enqueueBatchInspection(batchTargets)
         }
 
@@ -154,6 +157,28 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
                 source: "unavailable",
                 available: false
             )
+        }
+
+        // Single-flight guard so slow `agy usage --json` calls never stack concurrent subprocesses.
+        lock.lock()
+        if agyQuotaInFlight {
+            lock.unlock()
+            return cached ?? HarnessQuotaSlot(
+                harness: .antigravity,
+                remainingPct: nil,
+                resetEpoch: nil,
+                resetLabel: L10n.t("查询中…", "Checking…"),
+                plan: nil,
+                source: "in_flight",
+                available: false
+            )
+        }
+        agyQuotaInFlight = true
+        lock.unlock()
+        defer {
+            lock.lock()
+            agyQuotaInFlight = false
+            lock.unlock()
         }
 
         guard let agyBin = findAgyBinary() else {

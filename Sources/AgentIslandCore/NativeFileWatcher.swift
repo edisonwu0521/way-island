@@ -172,27 +172,33 @@ public final class NativeFileWatcher {
         }
 
         if fastTriggered {
-            fastDebounceWork?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                self?.onFastChange()
+            // Coalesce bursty streaming writes (>= 1.5s) instead of 0.2s storms that repeatedly re-sweep all adapters.
+            if fastDebounceWork == nil {
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    self.fastDebounceWork = nil
+                    self.onFastChange()
+                }
+                fastDebounceWork = work
+                queue.asyncAfter(deadline: .now() + 1.5, execute: work)
             }
-            fastDebounceWork = work
-            queue.asyncAfter(deadline: .now() + 0.2, execute: work)
         }
 
         if !changedConvIds.isEmpty {
             pendingConvIds.formUnion(changedConvIds)
-            dbDebounceWork?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                guard let self else { return }
-                let batch = self.pendingConvIds
-                self.pendingConvIds.removeAll()
-                if !batch.isEmpty {
-                    self.onConversationDBChange(batch)
+            if dbDebounceWork == nil {
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    self.dbDebounceWork = nil
+                    let batch = self.pendingConvIds
+                    self.pendingConvIds.removeAll()
+                    if !batch.isEmpty {
+                        self.onConversationDBChange(batch)
+                    }
                 }
+                dbDebounceWork = work
+                queue.asyncAfter(deadline: .now() + 0.8, execute: work)
             }
-            dbDebounceWork = work
-            queue.asyncAfter(deadline: .now() + 0.3, execute: work)
         }
     }
 }

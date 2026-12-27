@@ -9,11 +9,10 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
     private let lock = NSLock()
 
     public static func resolveStateDB(codexDir: URL, env: [String: String] = ProcessInfo.processInfo.environment) -> URL {
-        let fm = FileManager.default
         if let rawEnv = env["CODEX_SQLITE_HOME"]?.trimmingCharacters(in: .whitespacesAndNewlines), !rawEnv.isEmpty {
-            let envDB = URL(fileURLWithPath: WorkspaceNormalizer.normalizePath(rawEnv)).appendingPathComponent("state_5.sqlite")
-            if fm.fileExists(atPath: envDB.path) {
-                return envDB
+            let envDir = URL(fileURLWithPath: WorkspaceNormalizer.normalizePath(rawEnv))
+            if let discovered = SQLiteReadOnlyHelper.discoverHighestVersionedSQLite(in: envDir) {
+                return discovered
             }
         }
         let cfgURL = codexDir.appendingPathComponent("config.toml")
@@ -25,16 +24,19 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
                     .trimmingCharacters(in: .whitespaces)
                     .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
                 if !rhs.isEmpty {
-                    let cfgDB = URL(fileURLWithPath: WorkspaceNormalizer.normalizePath(rhs)).appendingPathComponent("state_5.sqlite")
-                    if fm.fileExists(atPath: cfgDB.path) {
-                        return cfgDB
+                    let cfgDir = URL(fileURLWithPath: WorkspaceNormalizer.normalizePath(rhs))
+                    if let discovered = SQLiteReadOnlyHelper.discoverHighestVersionedSQLite(in: cfgDir) {
+                        return discovered
                     }
                 }
             }
         }
-        let subdirDB = codexDir.appendingPathComponent("sqlite/state_5.sqlite")
-        if fm.fileExists(atPath: subdirDB.path) {
-            return subdirDB
+        let subdir = codexDir.appendingPathComponent("sqlite")
+        if let discovered = SQLiteReadOnlyHelper.discoverHighestVersionedSQLite(in: subdir) {
+            return discovered
+        }
+        if let discovered = SQLiteReadOnlyHelper.discoverHighestVersionedSQLite(in: codexDir) {
+            return discovered
         }
         return codexDir.appendingPathComponent("state_5.sqlite")
     }
@@ -229,26 +231,39 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         if sqlite3_prepare_v2(db, query, -1, &stmt, nil) == SQLITE_OK {
             defer { sqlite3_finalize(stmt) }
             sqlite3_bind_int64(stmt, 1, Int64(recencyCutoff))
-            while sqlite3_step(stmt) == SQLITE_ROW {
-                let row = ThreadRow(
-                    id: SQLiteReadOnly.columnText(stmt, 0),
-                    rolloutPath: SQLiteReadOnly.columnText(stmt, 1),
-                    updatedAt: Int(SQLiteReadOnly.columnInt64(stmt, 2)),
-                    source: SQLiteReadOnly.columnText(stmt, 3),
-                    cwd: SQLiteReadOnly.columnText(stmt, 4),
-                    title: SQLiteReadOnly.columnText(stmt, 5),
-                    preview: SQLiteReadOnly.columnText(stmt, 6),
-                    model: SQLiteReadOnly.columnText(stmt, 7),
-                    agentNickname: SQLiteReadOnly.columnText(stmt, 8),
-                    isPinned: SQLiteReadOnly.columnInt64(stmt, 9) != 0,
-                    projectId: SQLiteReadOnly.columnText(stmt, 10),
-                    tokensUsed: SQLiteReadOnly.columnInt64(stmt, 11)
-                )
-                rowsById[row.id] = row
-                let isSubagent = row.source.trimmingCharacters(in: .whitespaces).hasPrefix("{")
-                if !isSubagent {
-                    topLevel.append(row)
+            var stepErr: String?
+            var done = false
+            while !done {
+                switch SQLiteReadOnlyHelper.stepWithRetry(stmt!, db: db) {
+                case .success(SQLITE_ROW):
+                    let row = ThreadRow(
+                        id: SQLiteReadOnly.columnText(stmt, 0),
+                        rolloutPath: SQLiteReadOnly.columnText(stmt, 1),
+                        updatedAt: Int(SQLiteReadOnly.columnInt64(stmt, 2)),
+                        source: SQLiteReadOnly.columnText(stmt, 3),
+                        cwd: SQLiteReadOnly.columnText(stmt, 4),
+                        title: SQLiteReadOnly.columnText(stmt, 5),
+                        preview: SQLiteReadOnly.columnText(stmt, 6),
+                        model: SQLiteReadOnly.columnText(stmt, 7),
+                        agentNickname: SQLiteReadOnly.columnText(stmt, 8),
+                        isPinned: SQLiteReadOnly.columnInt64(stmt, 9) != 0,
+                        projectId: SQLiteReadOnly.columnText(stmt, 10),
+                        tokensUsed: SQLiteReadOnly.columnInt64(stmt, 11)
+                    )
+                    rowsById[row.id] = row
+                    let isSubagent = row.source.trimmingCharacters(in: .whitespaces).hasPrefix("{")
+                    if !isSubagent {
+                        topLevel.append(row)
+                    }
+                case .success:
+                    done = true
+                case .failure(let err):
+                    stepErr = err.description
+                    done = true
                 }
+            }
+            if let stepErr, rowsById.isEmpty {
+                return HarnessCollectionResult(projects: [], error: stepErr)
             }
         } else {
             return HarnessCollectionResult(projects: [], error: "Codex threads 查询失败")

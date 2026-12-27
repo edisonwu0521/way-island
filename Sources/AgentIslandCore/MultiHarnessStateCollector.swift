@@ -26,8 +26,9 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
     private let quotaLock = NSLock()
     private let quotaCacheURL = AppConstants.cacheDir.appendingPathComponent("quota_cache_v2.json")
 
-    public init(adapters: [HarnessAdapter]? = nil, isDemoMode: Bool = false) {
+    public init(adapters: [HarnessAdapter]? = nil, isDemoMode: Bool = false, initialOfficeModeEnabled: Bool = true) {
         self.isDemoMode = isDemoMode
+        self.isOfficeModeEnabled = initialOfficeModeEnabled
         self.adapters = adapters ?? [
             AntigravityAdapter(),
             CodexAdapter(),
@@ -125,11 +126,13 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
                 self.desktopProbe.stop()
                 self.lastAdaptiveHasRunning = nil
                 for a in self.adapters { a.clearCaches() }
-                self.scheduleFallbackTimer(interval: 60.0)
+                self.scheduleQuotaTimer(interval: 120.0)
+                self.scheduleFallbackTimer(interval: 120.0)
                 self.collectAndEmit(reason: "office_mode_off", forceEmit: true)
             } else {
                 self.startOfficeSubsystems()
                 self.lastAdaptiveHasRunning = nil
+                self.scheduleQuotaTimer(interval: 30.0)
                 self.scheduleFallbackTimer(interval: 20.0)
                 self.collectAndEmit(reason: "office_mode_on", forceEmit: true)
             }
@@ -235,8 +238,12 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
         quotaQueue.async { [weak self] in
             self?.refreshQuotasSync(force: false)
         }
+        scheduleQuotaTimer(interval: isOfficeModeEnabled ? 30.0 : 120.0)
+    }
+
+    private func scheduleQuotaTimer(interval: TimeInterval) {
         let t = DispatchSource.makeTimerSource(queue: quotaQueue)
-        t.schedule(deadline: .now() + 30.0, repeating: 30.0, leeway: .seconds(5))
+        t.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(10))
         t.setEventHandler { [weak self] in
             self?.refreshQuotasSync(force: false)
         }
