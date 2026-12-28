@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07080A" />
+  <title>Privacy Policy — WayIsland</title>
+  <meta name="description" content="Privacy policy for WayIsland — local-first, read-only macOS app with zero telemetry and explicit opt-in controls for outbound features." />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="canonical" href="https://island.waystudio.dev/privacy" />
+  <link rel="stylesheet" href="./assets/way-site.css?v=20261229e" />
+  <script>try{var l=localStorage.getItem("wayisland-lang")||((navigator.language||"").toLowerCase().indexOf("zh")===0?"zh":"en");document.documentElement.lang=l==="zh"?"zh-Hans":"en";}catch(_){}</script>
+  <meta property="og:title" content="Privacy Policy — WayIsland" />
+  <meta property="og:url" content="https://island.waystudio.dev/privacy" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="product-brand" href="/" aria-label="WayIsland Home">
+        <img class="product-icon" src="./assets/apple-touch-icon.png" alt="WayIsland" width="26" height="26" />
+        <span>WayIsland</span>
+      </a>
+      <nav class="nav-group" aria-label="Primary navigation">
+        <a class="nav-link" href="/" data-en="Home" data-zh="首页">Home</a>
+        <a class="nav-link" href="/terms" data-en="Terms" data-zh="服务条款">Terms</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-seg" type="button" data-set-lang="en">EN</button>
+          <button class="lang-seg" type="button" data-set-lang="zh">中文</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="prose-shell">
+    <a class="back-link" href="/" data-en="← Back to Home" data-zh="← 返回首页">← Back to Home</a>
+
+    <article class="prose-sheet">
+      <h1 data-en="Privacy Policy" data-zh="隐私政策">Privacy Policy</h1>
+      <p class="prose-updated" data-en="Last updated: December 29, 2026" data-zh="最后更新：2026 年 12 月 29 日">Last updated: December 29, 2026</p>
+
+      <h2 data-en="1. Local-First &amp; Read-Only Data Categories" data-zh="1. 本地优先与只读读取的数据类别">1. Local-First &amp; Read-Only Data Categories</h2>
+      <p data-en="WayIsland reads local workspace data and logs from your installed AI coding tools strictly read-only (PRAGMA query_only=ON). Local data categories inspected in memory on your Mac include session titles, workspace paths, timestamps, token/usage counters, background task statuses, and local tool logs (which may contain prompts, code snippets, or paths written by those tools on disk)."
+         data-zh="WayIsland 严格以只读方式（PRAGMA query_only=ON）读取你本机已安装 AI 编程工具的本地数据。在你的 Mac 内存中读取的数据类别包括：会话标题、工作区路径、时间戳、Token/额度计数、后台任务状态以及工具自身落在本地磁盘的日志（其中可能包含你原本写入工具的提示词、代码片段或路径）。">
+        WayIsland reads local workspace data and logs from your installed AI coding tools strictly read-only (PRAGMA query_only=ON). Local data categories inspected in memory on your Mac include session titles, workspace paths, timestamps, token/usage counters, background task statuses, and local tool logs (which may contain prompts, code snippets, or paths written by those tools on disk).
+      </p>
+      <ul>
+        <li><code>~/.claude</code> (Claude Code)</li>
+        <li><code>~/.codex</code> (Codex)</li>
+        <li><code>~/.gemini</code> (Antigravity)</li>
+        <li><code>~/.workbuddy</code> / <code>~/.codebuddy</code> (WorkBuddy / CodeBuddy)</li>
+        <li data-en="Cursor local workspace databases (indexed primary-key read-only SQLite lookups)" data-zh="Cursor 本地工作区数据库（仅按主键只读查询）">Cursor local workspace databases (indexed primary-key read-only SQLite lookups)</li>
+      </ul>
+      <p data-en="WayIsland performs zero data or schema writes and never injects code into source tools. Closed or unrecovered WAL databases are staged into an isolated temporary directory inside WayIsland's own cache folder so zero sidecar files are created inside source directories; active live WAL databases attach via standard SQLite shared-memory coordination."
+         data-zh="WayIsland 不写入任何表数据或结构，也不向工具注入代码。已关闭及未恢复的 WAL 数据库会复制到 WayIsland 自身缓存目录下的隔离临时目录中打开，原目录零旁路文件创建；正在写入的活跃 WAL 数据库按 SQLite 标准共享内存机制只读附着。">
+        WayIsland performs zero data or schema writes and never injects code into source tools. Closed or unrecovered WAL databases are staged into an isolated temporary directory inside WayIsland's own cache folder so zero sidecar files are created inside source directories; active live WAL databases attach via standard SQLite shared-memory coordination.
+      </p>
+      <p data-en="Local Cache on Your Mac: To keep restarts fast and retain recent activity views, WayIsland stores a local cache inside ~/Library/Caches/WayIsland/ (parsed session titles, short activity excerpts, background command/prompt previews and log tails in telemetry_cache.json, optional AI summaries in flash_lite_cache.json, and a local navigation log in ax_nav.log). This folder never leaves your Mac; deleting ~/Library/Caches/WayIsland/ clears all cached records."
+         data-zh="本机缓存说明：为加快重启并保留近期动态视图，WayIsland 会在 ~/Library/Caches/WayIsland/ 下保存本地缓存（telemetry_cache.json 中的会话标题、简短活动摘要及后台命令/提示词预览与日志尾，可选 AI 摘要 flash_lite_cache.json，以及本地跳转日志 ax_nav.log）。该目录全程不出本机，删除 ~/Library/Caches/WayIsland/ 即可一键清空。">
+        Local Cache on Your Mac: To keep restarts fast and retain recent activity views, WayIsland stores a local cache inside ~/Library/Caches/WayIsland/ (parsed session titles, short activity excerpts, background command/prompt previews and log tails in telemetry_cache.json, optional AI summaries in flash_lite_cache.json, and a local navigation log in ax_nav.log). This folder never leaves your Mac; deleting ~/Library/Caches/WayIsland/ clears all cached records.
+      </p>
+      <p data-en="Local Jump-to-Session Permissions &amp; Legacy Migration: When you click a CLI session (Claude Code, Codex, agy CLI, or CodeBuddy), WayIsland performs read-only local process inspection (ps, lsof, and macOS KERN_PROCARGS2 argv for your own matching CLI processes) strictly in memory to match the right TTY tab, and requests optional macOS Automation (Apple Events) permission on first click solely to bring the matching Terminal.app or iTerm2 tab to the front. It never injects commands, installs hooks, or reads/uploads terminal screen output; declining still copies the resume command. Optional Accessibility permission is used only for switching inside the Antigravity desktop sidebar. When upgrading from WayIsland's own prior pre-rename bundle ID (io.github.agent-island.AgentIsland — not a third-party app), WayIsland performs a one-time, strictly local read-only copy of missing app preferences into io.github.way-island.WayIsland without uploading them."
+         data-zh="本地点击跳转权限与旧版偏好迁移：当你点击 CLI 会话（Claude Code、Codex、agy CLI 或 CodeBuddy）时，WayIsland 仅在本地内存中只读查询你本人的匹配进程信息（ps、lsof 及 macOS KERN_PROCARGS2 原始启动参数，用于精准匹配会话标签页，不上传）；首次点击会请求可选的 macOS 自动化（Apple Events）权限，仅用于将对应的 Terminal.app 或 iTerm2 标签页切到前台。绝不注入命令、不安装钩子、不读取或上传终端画面内容；拒绝后仍可正常复制恢复命令。可选辅助功能权限仅用于切换 Antigravity 桌面端侧边栏对话。若从 WayIsland 自身改名前的旧版包名（io.github.agent-island.AgentIsland，非第三方应用）升级，应用会在本机一次性只读迁移缺失的偏好设置至新域 io.github.way-island.WayIsland，全程不联网。">
+        Local Jump-to-Session Permissions &amp; Legacy Migration: When you click a CLI session (Claude Code, Codex, agy CLI, or CodeBuddy), WayIsland performs read-only local process inspection (ps, lsof, and macOS KERN_PROCARGS2 argv for your own matching CLI processes) strictly in memory to match the right TTY tab, and requests optional macOS Automation (Apple Events) permission on first click solely to bring the matching Terminal.app or iTerm2 tab to the front. It never injects commands, installs hooks, or reads/uploads terminal screen output; declining still copies the resume command. Optional Accessibility permission is used only for switching inside the Antigravity desktop sidebar. When upgrading from WayIsland's own prior pre-rename bundle ID (io.github.agent-island.AgentIsland — not a third-party app), WayIsland performs a one-time, strictly local read-only copy of missing app preferences into io.github.way-island.WayIsland without uploading them.
+      </p>
+
+      <h2 data-en="2. Zero Telemetry &amp; No Tracking" data-zh="2. 零遥测、无追踪">2. Zero Telemetry &amp; No Tracking</h2>
+      <p data-en="The WayIsland desktop app collects zero telemetry, analytics, usage statistics, or crash reports and never sends behavioral data to Way Studio servers. The official website runs zero analytics scripts or third-party tracking pixels."
+         data-zh="WayIsland 桌面应用不收集任何遥测、行为分析、使用统计或崩溃日志，也绝不向 Way Studio 服务器回传使用数据；官网不加载任何统计脚本或追踪像素。">
+        The WayIsland desktop app collects zero telemetry, analytics, usage statistics, or crash reports and never sends behavioral data to Way Studio servers. The official website runs zero analytics scripts or third-party tracking pixels.
+      </p>
+
+      <h2 data-en="3. Optional &amp; Manual Network Features" data-zh="3. 可选与手动联网功能（默认关闭或仅手动触发）">3. Optional &amp; Manual Network Features</h2>
+      <ul>
+        <li data-en="Manual Update Check: Zero background polling. Only when you click &quot;Check for Updates…&quot; does WayIsland send one HTTPS GET to GitHub Releases to check the latest tag. No local files, project names, or telemetry are sent."
+            data-zh="手动检查更新：无任何后台轮询。仅在你点击「检查更新…」时向 GitHub Releases 发起一次 HTTPS 版本查询，不上传任何本地文件或项目名。">
+          Manual Update Check: Zero background polling. Only when you click "Check for Updates…" does WayIsland send one HTTPS GET to GitHub Releases to check the latest tag. No local files, project names, or telemetry are sent.
+        </li>
+        <li data-en="Antigravity Quota Polling: Off by default. When enabled in Settings (or triggered manually), WayIsland invokes your local agy usage --json CLI (cached 5 minutes), which contacts Google using your existing agy login."
+            data-zh="Antigravity 额度查询：默认关闭。开启后（或手动点击刷新时）调用你本机的 agy usage --json（缓存 5 分钟），由你原有的 agy 登录向 Google 查询。">
+          Antigravity Quota Polling: Off by default. When enabled in Settings (or triggered manually), WayIsland invokes your local agy usage --json CLI (cached 5 minutes), which contacts Google using your existing agy login.
+        </li>
+        <li data-en="AI Secretary (Off by Default, Granular Outbound Controls): By default when enabled, ONLY structured non-content metadata is sent directly from your Mac to your selected provider (project name, status, waiting flag, tool badge, step count, context %). Optional redacted message snippets (truncated per field; primary snippet ≤280 chars, and worker check-ins may combine multiple short redacted fields) and optional redacted background log tails / process names (≤500 chars) are SEPARATELY opt-in and OFF by default; you can preview permitted fields right inside Settings. When you actively type a question in the Ask HQ Secretary box, your redacted question text (≤240 chars) is also sent with the workspace snapshot to your selected provider. Plain HTTP is restricted strictly to loopback addresses (localhost / 127.0.0.1 / ::1). Keys are stored in macOS Keychain isolated by provider + origin. Choosing third-party cloud providers (such as DeepSeek or OpenRouter) sends data directly under that provider's privacy terms and may involve cross-border transfers outside your region. Sensitive projects can be excluded via the Settings keyword list."
+            data-zh="AI 秘书（默认关闭，细粒度发送控制）：开启后默认仅发送结构化状态元数据（项目名、状态、是否待回复、工具角标、步数、上下文百分比）。脱敏对话摘要片段（按字段截断：主摘要 ≤280 字，单任务巡检可能包含多条简短脱敏字段）以及脱敏后台日志尾/进程名（≤500 字）均为独立开关、默认关闭，可在设置页直接预览当前允许发送的字段。当你主动在「问问 HQ 秘书」输入框提问时，你输入的脱敏问题文本（≤240 字）也会连同工作区快照一并发送至你选定的服务商。明文 HTTP 严格仅限本机回环地址（localhost / 127.0.0.1 / ::1）。密钥按接口与域名隔离保存于 macOS 钥匙串。若你主动选择第三方云服务（如 DeepSeek、OpenRouter），数据将按其条款由你的 Mac 直连发往该服务商，可能涉及跨境传输。敏感项目可在设置页关键词列表中排除。">
+          AI Secretary (Off by Default, Granular Outbound Controls): By default when enabled, ONLY structured non-content metadata is sent directly from your Mac to your selected provider (project name, status, waiting flag, tool badge, step count, context %). Optional redacted message snippets (truncated per field; primary snippet ≤280 chars, and worker check-ins may combine multiple short redacted fields) and optional redacted background log tails / process names (≤500 chars) are SEPARATELY opt-in and OFF by default; you can preview permitted fields right inside Settings. When you actively type a question in the Ask HQ Secretary box, your redacted question text (≤240 chars) is also sent with the workspace snapshot to your selected provider. Plain HTTP is restricted strictly to loopback addresses (localhost / 127.0.0.1 / ::1). Keys are stored in macOS Keychain isolated by provider + origin. Choosing third-party cloud providers (such as DeepSeek or OpenRouter) sends data directly under that provider's privacy terms and may involve cross-border transfers outside your region. Sensitive projects can be excluded via the Settings keyword list.
+        </li>
+        <li data-en="Remote GPU Monitor (SSH): Off by default. When enabled, SSH connects only to hosts you configure."
+            data-zh="远程 GPU 监控（SSH）：默认关闭。开启后 SSH 仅连接你指定的别名主机。">
+          Remote GPU Monitor (SSH): Off by default. When enabled, SSH connects only to hosts you configure.
+        </li>
+      </ul>
+
+      <h2 data-en="4. Support Correspondence &amp; Your Rights" data-zh="4. 客服通信与你的权利">4. Support Correspondence &amp; Your Rights</h2>
+      <p>
+        <span data-lang="en">WayIsland is 100% free and MIT open source — there are no payments, accounts, or merchant processors. If you email <a href="mailto:support@waystudio.dev">support@waystudio.dev</a> for support or questions, Way Studio retains your message only as long as needed to reply and deletes it promptly upon request.</span>
+        <span data-lang="zh">WayIsland 为 100% 免费 MIT 开源软件，无任何付费、账号体系或第三方支付处理。如果你通过 <a href="mailto:support@waystudio.dev">support@waystudio.dev</a> 联系我们，Way Studio 仅在回复问题所需的期限内保留邮件记录，并可按你的要求随时删除。</span>
+      </p>
+
+      <h2 data-en="5. Contact" data-zh="5. 联系方式">5. Contact</h2>
+      <p>
+        <span data-en="For privacy questions, support, or data requests, email: " data-zh="如有隐私、售后或数据相关问题，请联系：">For privacy questions, support, or data requests, email: </span>
+        <a href="mailto:support@waystudio.dev">support@waystudio.dev</a>
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand">
+        <img class="footer-wordmark" src="./assets/way-wordmark-sm-paper.svg" alt="Way Studio" width="46" height="15" />
+        <span class="footer-branch">01</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span data-en="100% MIT · Native Swift" data-zh="100% MIT 开源 · 原生 Swift">100% MIT · Native Swift</span>
+      </div>
+      <div class="footer-links">
+        <a href="/" data-en="Home" data-zh="首页">Home</a>
+        <a href="/terms" data-en="Terms" data-zh="服务条款">Terms</a>
+        <a href="mailto:support@waystudio.dev">support@waystudio.dev</a>
+        <a href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const LANG_KEY = "wayisland-lang";
+    const langSegs = document.querySelectorAll("[data-set-lang]");
+    function readSavedLang() {
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved === "zh" || saved === "en") return saved;
+      } catch (_) {}
+      return (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+    }
+    let lang = readSavedLang();
+    function applyLang() {
+      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
+      document.title = lang === "zh" ? "隐私政策 — WayIsland" : "Privacy Policy — WayIsland";
+      langSegs.forEach((btn) => {
+        const isActive = btn.getAttribute("data-set-lang") === lang;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      });
+      document.querySelectorAll("[data-en]").forEach((el) => {
+        el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
+      });
+    }
+    langSegs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("data-set-lang");
+        if (next === lang) return;
+        lang = next;
+        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+        applyLang();
+      });
+    });
+    applyLang();
+  </script>
+</body>
+</html>

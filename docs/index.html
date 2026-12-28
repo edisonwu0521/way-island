@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07080A" />
+  <title>WayIsland — Every agent, one notch.</title>
+  <meta name="description" content="A ~10 MB native Swift pixel office in your Mac notch for Claude Code, Codex, Cursor, Antigravity and WorkBuddy. 100% MIT open source, read-only, local." />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="canonical" href="https://island.waystudio.dev/" />
+  <link rel="stylesheet" href="./assets/way-site.css?v=20261229f" />
+  <script>try{var l=localStorage.getItem("wayisland-lang");if(l!=="zh"&&l!=="en"){l=(navigator.language||"").toLowerCase().indexOf("zh")===0?"zh":"en";}document.documentElement.lang=l==="zh"?"zh-Hans":"en";}catch(_){}</script>
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="WayIsland — Every agent, one notch." />
+  <meta property="og:description" content="~10 MB native Swift pixel office for 5 AI coding tools. Pure local read-only, 100% MIT open source." />
+  <meta property="og:image" content="https://island.waystudio.dev/assets/island-showcase.png?v=20261229f" />
+  <meta property="og:url" content="https://island.waystudio.dev/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WayIsland — Every agent, one notch." />
+  <meta name="twitter:description" content="~10 MB native Swift pixel office for 5 AI coding tools. Pure local read-only, 100% MIT open source." />
+  <meta name="twitter:image" content="https://island.waystudio.dev/assets/island-showcase.png?v=20261229f" />
+</head>
+<body data-title-en="WayIsland — Every agent, one notch."
+      data-title-zh="WayIsland — 所有 AI 代理，收进一个刘海">
+
+  <!-- Compiled PixelArtAtlas Pure-Vector Sprite Library (exact Swift ports) -->
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+    <defs>
+<symbol id="spr-plant" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M8 1h1v1h-1zM6 2h2v1h-2zM9 2h2v1h-2zM5 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM14 6h1v1h-1zM2 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM15 8h1v1h-1zM2 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM14 10h1v1h-1zM3 11h1v1h-1zM12 11h2v1h-2zM3 12h1v1h-1zM12 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1zM4 14h1v1h-1zM11 14h1v1h-1zM4 15h1v1h-1zM11 15h1v1h-1zM4 16h1v1h-1zM11 16h1v1h-1zM4 17h1v1h-1zM11 17h1v1h-1z"/><path fill="#5EC27D" d="M8 2h1v1h-1zM6 3h5v1h-5zM5 4h7v1h-7zM6 5h5v1h-5zM8 6h1v1h-1z"/><path fill="#2F6E49" d="M4 5h1v1h-1zM12 5h1v1h-1zM8 7h1v1h-1zM8 9h1v1h-1zM8 10h1v1h-1z"/><path fill="#3D8A5B" d="M5 5h1v1h-1zM3 6h5v1h-5zM3 7h5v1h-5zM2 8h6v1h-6zM3 9h5v1h-5zM3 10h5v1h-5z"/><path fill="#4CA36B" d="M11 5h1v1h-1zM9 6h5v1h-5zM9 7h5v1h-5zM8 8h7v1h-7zM9 9h5v1h-5zM9 10h5v1h-5z"/><path fill="#DF8F66" d="M4 11h8v1h-8zM4 12h8v1h-8z"/><path fill="#C97A54" d="M5 13h6v1h-6zM5 14h6v1h-6zM5 15h6v1h-6zM5 16h6v1h-6zM5 17h6v1h-6z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M4 18h1v1h-1zM11 18h2v1h-2zM3 19h11v1h-11zM4 20h9v1h-9zM8 21h1v1h-1z"/><path fill="#9E5A3A" d="M5 18h6v1h-6z"/></symbol>
+<symbol id="spr-solo-on" viewBox="0 0 44 24" shape-rendering="crispEdges"><path fill="#161520" d="M2 2h40v1h-40zM1 3h1v1h-1zM42 3h1v1h-1zM1 4h1v1h-1zM42 4h1v1h-1zM1 5h1v1h-1zM42 5h1v1h-1zM1 6h1v1h-1zM42 6h1v1h-1zM1 7h1v1h-1zM42 7h1v1h-1zM1 8h1v1h-1zM42 8h1v1h-1zM1 9h1v1h-1zM42 9h1v1h-1zM1 10h1v1h-1zM42 10h1v1h-1zM1 11h1v1h-1zM42 11h1v1h-1zM1 12h1v1h-1zM42 12h1v1h-1zM1 13h1v1h-1zM42 13h1v1h-1zM1 14h1v1h-1zM42 14h1v1h-1zM1 15h1v1h-1zM42 15h1v1h-1zM1 16h1v1h-1zM42 16h1v1h-1zM1 17h1v1h-1zM42 17h1v1h-1zM1 18h1v1h-1zM42 18h1v1h-1zM1 19h1v1h-1zM42 19h1v1h-1z"/><path fill="#BC946B" d="M2 3h1v1h-1zM41 3h1v1h-1zM2 4h2v1h-2zM8 4h19v1h-19zM39 4h3v1h-3zM2 5h2v1h-2zM8 5h19v1h-19zM39 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM25 6h2v1h-2zM39 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM25 7h2v1h-2zM39 7h3v1h-3zM2 8h3v1h-3zM8 8h2v1h-2zM25 8h2v1h-2zM39 8h3v1h-3zM2 9h3v1h-3zM25 9h2v1h-2zM39 9h3v1h-3zM2 10h2v1h-2zM25 10h2v1h-2zM39 10h3v1h-3zM2 11h3v1h-3zM25 11h2v1h-2zM39 11h3v1h-3zM2 12h5v1h-5zM8 12h2v1h-2zM25 12h2v1h-2zM39 12h3v1h-3zM2 13h8v1h-8zM25 13h6v1h-6zM35 13h7v1h-7zM2 14h29v1h-29zM35 14h7v1h-7zM2 15h40v1h-40z"/><path fill="#CEA87E" d="M3 3h38v1h-38z"/><path fill="#E2B159" d="M4 4h4v1h-4zM4 5h4v1h-4z"/><path fill="#8D99AE" d="M27 4h12v1h-12zM27 5h1v1h-1zM38 5h1v1h-1zM27 6h1v1h-1zM38 6h1v1h-1zM27 7h1v1h-1zM38 7h1v1h-1zM27 8h1v1h-1zM38 8h1v1h-1zM27 9h1v1h-1zM38 9h1v1h-1zM27 10h1v1h-1zM38 10h1v1h-1zM27 11h1v1h-1zM38 11h1v1h-1zM27 12h12v1h-12z"/><path fill="#111A2B" d="M28 5h10v1h-10zM28 6h1v1h-1zM35 6h3v1h-3zM28 7h10v1h-10zM28 8h2v1h-2zM35 8h3v1h-3zM28 9h10v1h-10zM28 10h1v1h-1zM36 10h2v1h-2zM28 11h10v1h-10z"/><path fill="#8F6B2A" d="M5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2z"/><path fill="#EEF2F7" d="M10 6h15v1h-15z"/><path fill="#61D6FB" d="M29 6h6v1h-6z"/><path fill="#DDE3EC" d="M10 7h3v1h-3zM22 7h1v1h-1zM10 8h3v1h-3zM22 8h1v1h-1zM10 9h15v1h-15zM11 10h14v1h-14zM10 11h15v1h-15zM10 12h15v1h-15zM10 13h15v1h-15z"/><path fill="#556075" d="M13 7h9v1h-9zM13 8h9v1h-9z"/><path fill="#7A879E" d="M23 7h2v1h-2zM23 8h2v1h-2z"/><path fill="#E2C38B" d="M7 8h1v1h-1zM7 9h3v1h-3zM4 10h6v1h-6zM5 11h5v1h-5zM7 12h1v1h-1z"/><path fill="#4CE098" d="M30 8h5v1h-5z"/><path fill="#CEB26E" d="M5 9h2v1h-2z"/><path fill="#F0E6C3" d="M10 10h1v1h-1z"/><path fill="#F7B955" d="M29 10h7v1h-7z"/><path fill="#E2E8F0" d="M31 13h4v1h-4zM31 14h4v1h-4z"/><path fill="#96704B" d="M2 16h40v1h-40zM2 17h40v1h-40zM2 18h40v1h-40zM2 19h1v1h-1zM5 19h34v1h-34zM41 19h1v1h-1z"/><path fill="#3D4759" d="M3 19h2v1h-2zM39 19h2v1h-2zM3 20h2v1h-2zM39 20h2v1h-2zM3 21h2v1h-2zM39 21h2v1h-2z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 20h1v1h-1zM5 20h34v1h-34zM41 20h1v1h-1zM2 21h1v1h-1zM5 21h34v1h-34zM41 21h1v1h-1zM2 22h40v1h-40z"/></symbol>
+<symbol id="spr-solo-on-2" viewBox="0 0 44 24" shape-rendering="crispEdges"><path fill="#161520" d="M2 2h40v1h-40zM1 3h1v1h-1zM42 3h1v1h-1zM1 4h1v1h-1zM42 4h1v1h-1zM1 5h1v1h-1zM42 5h1v1h-1zM1 6h1v1h-1zM42 6h1v1h-1zM1 7h1v1h-1zM42 7h1v1h-1zM1 8h1v1h-1zM42 8h1v1h-1zM1 9h1v1h-1zM42 9h1v1h-1zM1 10h1v1h-1zM42 10h1v1h-1zM1 11h1v1h-1zM42 11h1v1h-1zM1 12h1v1h-1zM42 12h1v1h-1zM1 13h1v1h-1zM42 13h1v1h-1zM1 14h1v1h-1zM42 14h1v1h-1zM1 15h1v1h-1zM42 15h1v1h-1zM1 16h1v1h-1zM42 16h1v1h-1zM1 17h1v1h-1zM42 17h1v1h-1zM1 18h1v1h-1zM42 18h1v1h-1zM1 19h1v1h-1zM42 19h1v1h-1z"/><path fill="#BC946B" d="M2 3h1v1h-1zM41 3h1v1h-1zM2 4h2v1h-2zM8 4h19v1h-19zM39 4h3v1h-3zM2 5h2v1h-2zM8 5h19v1h-19zM39 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM25 6h2v1h-2zM39 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM25 7h2v1h-2zM39 7h3v1h-3zM2 8h3v1h-3zM8 8h2v1h-2zM25 8h2v1h-2zM39 8h3v1h-3zM2 9h3v1h-3zM25 9h2v1h-2zM39 9h3v1h-3zM2 10h2v1h-2zM25 10h2v1h-2zM39 10h3v1h-3zM2 11h3v1h-3zM25 11h2v1h-2zM39 11h3v1h-3zM2 12h5v1h-5zM8 12h2v1h-2zM25 12h2v1h-2zM39 12h3v1h-3zM2 13h8v1h-8zM25 13h6v1h-6zM35 13h7v1h-7zM2 14h29v1h-29zM35 14h7v1h-7zM2 15h40v1h-40z"/><path fill="#CEA87E" d="M3 3h38v1h-38z"/><path fill="#E2B159" d="M4 4h4v1h-4zM4 5h4v1h-4z"/><path fill="#8D99AE" d="M27 4h12v1h-12zM27 5h1v1h-1zM38 5h1v1h-1zM27 6h1v1h-1zM38 6h1v1h-1zM27 7h1v1h-1zM38 7h1v1h-1zM27 8h1v1h-1zM38 8h1v1h-1zM27 9h1v1h-1zM38 9h1v1h-1zM27 10h1v1h-1zM38 10h1v1h-1zM27 11h1v1h-1zM38 11h1v1h-1zM27 12h12v1h-12z"/><path fill="#111A2B" d="M28 5h10v1h-10zM28 6h1v1h-1zM35 6h3v1h-3zM28 7h10v1h-10zM28 8h3v1h-3zM36 8h2v1h-2zM28 9h10v1h-10zM28 10h1v1h-1zM35 10h3v1h-3zM28 11h10v1h-10z"/><path fill="#8F6B2A" d="M5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2z"/><path fill="#EEF2F7" d="M10 6h15v1h-15z"/><path fill="#61D6FB" d="M29 6h6v1h-6z"/><path fill="#DDE3EC" d="M10 7h3v1h-3zM22 7h1v1h-1zM10 8h3v1h-3zM22 8h1v1h-1zM10 9h15v1h-15zM11 10h14v1h-14zM10 11h15v1h-15zM10 12h15v1h-15zM10 13h15v1h-15z"/><path fill="#556075" d="M13 7h9v1h-9zM13 8h9v1h-9z"/><path fill="#7A879E" d="M23 7h2v1h-2zM23 8h2v1h-2z"/><path fill="#E2C38B" d="M7 8h1v1h-1zM7 9h3v1h-3zM4 10h6v1h-6zM5 11h5v1h-5zM7 12h1v1h-1z"/><path fill="#4CE098" d="M31 8h5v1h-5z"/><path fill="#CEB26E" d="M5 9h2v1h-2z"/><path fill="#F0E6C3" d="M10 10h1v1h-1z"/><path fill="#F7B955" d="M29 10h6v1h-6z"/><path fill="#E2E8F0" d="M31 13h4v1h-4zM31 14h4v1h-4z"/><path fill="#96704B" d="M2 16h40v1h-40zM2 17h40v1h-40zM2 18h40v1h-40zM2 19h1v1h-1zM5 19h34v1h-34zM41 19h1v1h-1z"/><path fill="#3D4759" d="M3 19h2v1h-2zM39 19h2v1h-2zM3 20h2v1h-2zM39 20h2v1h-2zM3 21h2v1h-2zM39 21h2v1h-2z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 20h1v1h-1zM5 20h34v1h-34zM41 20h1v1h-1zM2 21h1v1h-1zM5 21h34v1h-34zM41 21h1v1h-1zM2 22h40v1h-40z"/></symbol>
+<symbol id="spr-solo-off" viewBox="0 0 44 24" shape-rendering="crispEdges"><path fill="#161520" d="M2 2h40v1h-40zM1 3h1v1h-1zM42 3h1v1h-1zM1 4h1v1h-1zM42 4h1v1h-1zM1 5h1v1h-1zM42 5h1v1h-1zM1 6h1v1h-1zM42 6h1v1h-1zM1 7h1v1h-1zM42 7h1v1h-1zM1 8h1v1h-1zM42 8h1v1h-1zM1 9h1v1h-1zM42 9h1v1h-1zM1 10h1v1h-1zM42 10h1v1h-1zM1 11h1v1h-1zM42 11h1v1h-1zM1 12h1v1h-1zM42 12h1v1h-1zM1 13h1v1h-1zM42 13h1v1h-1zM1 14h1v1h-1zM42 14h1v1h-1zM1 15h1v1h-1zM42 15h1v1h-1zM1 16h1v1h-1zM42 16h1v1h-1zM1 17h1v1h-1zM42 17h1v1h-1zM1 18h1v1h-1zM42 18h1v1h-1zM1 19h1v1h-1zM42 19h1v1h-1z"/><path fill="#BC946B" d="M2 3h1v1h-1zM41 3h1v1h-1zM2 4h2v1h-2zM8 4h19v1h-19zM39 4h3v1h-3zM2 5h2v1h-2zM8 5h19v1h-19zM39 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM25 6h2v1h-2zM39 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM25 7h2v1h-2zM39 7h3v1h-3zM2 8h3v1h-3zM7 8h3v1h-3zM25 8h2v1h-2zM39 8h3v1h-3zM2 9h3v1h-3zM7 9h3v1h-3zM25 9h2v1h-2zM39 9h3v1h-3zM2 10h8v1h-8zM25 10h2v1h-2zM39 10h3v1h-3zM2 11h8v1h-8zM25 11h2v1h-2zM39 11h3v1h-3zM2 12h8v1h-8zM25 12h2v1h-2zM39 12h3v1h-3zM2 13h8v1h-8zM25 13h6v1h-6zM35 13h7v1h-7zM2 14h29v1h-29zM35 14h7v1h-7zM2 15h40v1h-40z"/><path fill="#CEA87E" d="M3 3h38v1h-38z"/><path fill="#E2B159" d="M4 4h4v1h-4zM4 5h4v1h-4z"/><path fill="#8D99AE" d="M27 4h12v1h-12zM27 5h1v1h-1zM38 5h1v1h-1zM27 6h1v1h-1zM38 6h1v1h-1zM27 7h1v1h-1zM38 7h1v1h-1zM27 8h1v1h-1zM38 8h1v1h-1zM27 9h1v1h-1zM38 9h1v1h-1zM27 10h1v1h-1zM38 10h1v1h-1zM27 11h1v1h-1zM38 11h1v1h-1zM27 12h12v1h-12z"/><path fill="#1B2538" d="M28 5h10v1h-10zM28 6h10v1h-10zM28 7h10v1h-10zM28 8h4v1h-4zM33 8h5v1h-5zM28 9h10v1h-10zM28 10h10v1h-10zM28 11h10v1h-10z"/><path fill="#8F6B2A" d="M5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2z"/><path fill="#EEF2F7" d="M10 6h15v1h-15z"/><path fill="#DDE3EC" d="M10 7h3v1h-3zM22 7h1v1h-1zM10 8h3v1h-3zM22 8h1v1h-1zM10 9h15v1h-15zM10 10h15v1h-15zM10 11h15v1h-15zM10 12h15v1h-15zM10 13h15v1h-15z"/><path fill="#556075" d="M13 7h9v1h-9zM13 8h9v1h-9z"/><path fill="#7A879E" d="M23 7h2v1h-2zM23 8h2v1h-2z"/><path fill="#354B6E" d="M32 8h1v1h-1z"/><path fill="#E2E8F0" d="M31 13h4v1h-4zM31 14h4v1h-4z"/><path fill="#96704B" d="M2 16h40v1h-40zM2 17h40v1h-40zM2 18h40v1h-40zM2 19h1v1h-1zM5 19h34v1h-34zM41 19h1v1h-1z"/><path fill="#3D4759" d="M3 19h2v1h-2zM39 19h2v1h-2zM3 20h2v1h-2zM39 20h2v1h-2zM3 21h2v1h-2zM39 21h2v1h-2z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 20h1v1h-1zM5 20h34v1h-34zM41 20h1v1h-1zM2 21h1v1h-1zM5 21h34v1h-34zM41 21h1v1h-1zM2 22h40v1h-40z"/></symbol>
+<symbol id="spr-swarm" viewBox="0 0 76 44" shape-rendering="crispEdges"><path fill="#161520" d="M6 2h64v1h-64zM4 3h2v1h-2zM70 3h2v1h-2zM3 4h1v1h-1zM72 4h1v1h-1zM3 5h1v1h-1zM72 5h1v1h-1zM3 6h1v1h-1zM72 6h1v1h-1zM3 7h1v1h-1zM72 7h1v1h-1zM3 8h1v1h-1zM72 8h1v1h-1zM3 9h1v1h-1zM72 9h1v1h-1zM3 10h1v1h-1zM72 10h1v1h-1zM3 11h1v1h-1zM72 11h1v1h-1zM3 12h1v1h-1zM72 12h1v1h-1zM3 13h1v1h-1zM72 13h1v1h-1zM3 14h1v1h-1zM72 14h1v1h-1zM3 15h1v1h-1zM72 15h1v1h-1zM3 16h1v1h-1zM72 16h1v1h-1zM3 17h1v1h-1zM72 17h1v1h-1zM3 18h1v1h-1zM72 18h1v1h-1zM3 19h1v1h-1zM72 19h1v1h-1zM3 20h1v1h-1zM72 20h1v1h-1zM3 21h1v1h-1zM72 21h1v1h-1zM3 22h1v1h-1zM72 22h1v1h-1zM3 23h1v1h-1zM72 23h1v1h-1zM3 24h1v1h-1zM72 24h1v1h-1zM3 25h1v1h-1zM72 25h1v1h-1zM3 26h1v1h-1zM72 26h1v1h-1zM3 27h1v1h-1zM72 27h1v1h-1zM3 28h1v1h-1zM72 28h1v1h-1zM3 29h1v1h-1zM72 29h1v1h-1zM3 30h1v1h-1zM72 30h1v1h-1zM3 31h1v1h-1zM72 31h1v1h-1zM3 32h1v1h-1zM72 32h1v1h-1zM3 33h1v1h-1zM72 33h1v1h-1zM3 34h1v1h-1zM72 34h1v1h-1zM3 35h1v1h-1zM72 35h1v1h-1zM3 36h1v1h-1zM72 36h1v1h-1zM3 37h1v1h-1zM72 37h1v1h-1zM6 41h4v1h-4zM66 41h4v1h-4z"/><path fill="#CEA87E" d="M6 3h64v1h-64z"/><path fill="#BC946B" d="M4 4h68v1h-68zM4 5h68v1h-68zM4 6h68v1h-68zM4 7h68v1h-68zM4 8h6v1h-6zM66 8h6v1h-6zM4 9h6v1h-6zM66 9h6v1h-6zM4 10h6v1h-6zM66 10h6v1h-6zM4 11h6v1h-6zM66 11h6v1h-6zM4 12h6v1h-6zM66 12h6v1h-6zM4 13h6v1h-6zM66 13h6v1h-6zM4 14h6v1h-6zM66 14h6v1h-6zM4 15h6v1h-6zM66 15h6v1h-6zM4 16h6v1h-6zM66 16h6v1h-6zM4 17h6v1h-6zM66 17h6v1h-6zM4 18h6v1h-6zM66 18h6v1h-6zM4 19h6v1h-6zM66 19h6v1h-6zM4 20h6v1h-6zM66 20h6v1h-6zM4 21h6v1h-6zM66 21h6v1h-6zM4 22h6v1h-6zM66 22h6v1h-6zM4 23h6v1h-6zM66 23h6v1h-6zM4 24h6v1h-6zM66 24h6v1h-6zM4 25h6v1h-6zM66 25h6v1h-6zM4 26h6v1h-6zM66 26h6v1h-6zM4 27h6v1h-6zM66 27h6v1h-6zM4 28h6v1h-6zM66 28h6v1h-6zM4 29h6v1h-6zM66 29h6v1h-6zM4 30h68v1h-68zM4 31h68v1h-68z"/><path fill="#C6D2E0" d="M10 8h1v1h-1zM65 8h1v1h-1zM10 9h56v1h-56zM10 10h5v1h-5zM22 10h32v1h-32zM61 10h5v1h-5zM10 11h5v1h-5zM22 11h32v1h-32zM61 11h5v1h-5zM10 12h5v1h-5zM22 12h32v1h-32zM61 12h5v1h-5zM10 13h5v1h-5zM22 13h32v1h-32zM61 13h5v1h-5zM10 14h56v1h-56zM10 15h56v1h-56zM10 16h28v1h-28zM39 16h27v1h-27zM10 17h26v1h-26zM41 17h25v1h-25zM10 18h25v1h-25zM42 18h24v1h-24zM10 19h24v1h-24zM43 19h23v1h-23zM10 20h25v1h-25zM42 20h24v1h-24zM10 21h26v1h-26zM41 21h25v1h-25zM10 22h28v1h-28zM39 22h27v1h-27zM10 23h56v1h-56zM10 24h5v1h-5zM22 24h32v1h-32zM61 24h5v1h-5zM10 25h5v1h-5zM22 25h32v1h-32zM61 25h5v1h-5zM10 26h5v1h-5zM22 26h32v1h-32zM61 26h5v1h-5zM10 27h5v1h-5zM22 27h32v1h-32zM61 27h5v1h-5zM10 28h56v1h-56zM10 29h56v1h-56z"/><path fill="#DEE7F2" d="M11 8h54v1h-54z"/><path fill="#3D4759" d="M15 10h7v1h-7zM54 10h7v1h-7zM15 11h1v1h-1zM21 11h1v1h-1zM54 11h1v1h-1zM60 11h1v1h-1zM15 12h1v1h-1zM21 12h1v1h-1zM54 12h1v1h-1zM60 12h1v1h-1zM15 13h7v1h-7zM54 13h7v1h-7zM15 24h7v1h-7zM54 24h7v1h-7zM15 25h1v1h-1zM21 25h1v1h-1zM54 25h1v1h-1zM60 25h1v1h-1zM15 26h1v1h-1zM21 26h1v1h-1zM54 26h1v1h-1zM60 26h1v1h-1zM15 27h7v1h-7zM54 27h7v1h-7zM6 37h4v1h-4zM66 37h4v1h-4zM6 38h4v1h-4zM66 38h4v1h-4zM6 39h4v1h-4zM66 39h4v1h-4zM6 40h4v1h-4zM66 40h4v1h-4z"/><path fill="#61D6FB" d="M16 11h5v1h-5zM16 12h5v1h-5zM16 25h5v1h-5zM16 26h5v1h-5z"/><path fill="#4CE098" d="M55 11h5v1h-5zM55 12h5v1h-5zM55 25h5v1h-5zM55 26h5v1h-5z"/><path fill="#3D4B63" d="M38 16h1v1h-1zM36 17h5v1h-5zM35 18h3v1h-3zM39 18h3v1h-3zM34 19h2v1h-2zM41 19h2v1h-2zM35 20h3v1h-3zM39 20h3v1h-3zM36 21h5v1h-5zM38 22h1v1h-1z"/><path fill="#18B8E8" d="M38 18h1v1h-1zM36 19h5v1h-5zM38 20h1v1h-1z"/><path fill="#96704B" d="M4 32h68v1h-68zM4 33h68v1h-68zM4 34h68v1h-68zM4 35h68v1h-68zM4 36h68v1h-68zM4 37h2v1h-2zM10 37h56v1h-56zM70 37h2v1h-2z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M4 38h2v1h-2zM10 38h56v1h-56zM70 38h2v1h-2zM4 39h2v1h-2zM10 39h56v1h-56zM70 39h2v1h-2zM4 40h2v1h-2zM10 40h56v1h-56zM70 40h2v1h-2z"/></symbol>
+<symbol id="spr-swarm-2" viewBox="0 0 76 44" shape-rendering="crispEdges"><path fill="#161520" d="M6 2h64v1h-64zM4 3h2v1h-2zM70 3h2v1h-2zM3 4h1v1h-1zM72 4h1v1h-1zM3 5h1v1h-1zM72 5h1v1h-1zM3 6h1v1h-1zM72 6h1v1h-1zM3 7h1v1h-1zM72 7h1v1h-1zM3 8h1v1h-1zM72 8h1v1h-1zM3 9h1v1h-1zM72 9h1v1h-1zM3 10h1v1h-1zM72 10h1v1h-1zM3 11h1v1h-1zM72 11h1v1h-1zM3 12h1v1h-1zM72 12h1v1h-1zM3 13h1v1h-1zM72 13h1v1h-1zM3 14h1v1h-1zM72 14h1v1h-1zM3 15h1v1h-1zM72 15h1v1h-1zM3 16h1v1h-1zM72 16h1v1h-1zM3 17h1v1h-1zM72 17h1v1h-1zM3 18h1v1h-1zM72 18h1v1h-1zM3 19h1v1h-1zM72 19h1v1h-1zM3 20h1v1h-1zM72 20h1v1h-1zM3 21h1v1h-1zM72 21h1v1h-1zM3 22h1v1h-1zM72 22h1v1h-1zM3 23h1v1h-1zM72 23h1v1h-1zM3 24h1v1h-1zM72 24h1v1h-1zM3 25h1v1h-1zM72 25h1v1h-1zM3 26h1v1h-1zM72 26h1v1h-1zM3 27h1v1h-1zM72 27h1v1h-1zM3 28h1v1h-1zM72 28h1v1h-1zM3 29h1v1h-1zM72 29h1v1h-1zM3 30h1v1h-1zM72 30h1v1h-1zM3 31h1v1h-1zM72 31h1v1h-1zM3 32h1v1h-1zM72 32h1v1h-1zM3 33h1v1h-1zM72 33h1v1h-1zM3 34h1v1h-1zM72 34h1v1h-1zM3 35h1v1h-1zM72 35h1v1h-1zM3 36h1v1h-1zM72 36h1v1h-1zM3 37h1v1h-1zM72 37h1v1h-1zM6 41h4v1h-4zM66 41h4v1h-4z"/><path fill="#CEA87E" d="M6 3h64v1h-64z"/><path fill="#BC946B" d="M4 4h68v1h-68zM4 5h68v1h-68zM4 6h68v1h-68zM4 7h68v1h-68zM4 8h6v1h-6zM66 8h6v1h-6zM4 9h6v1h-6zM66 9h6v1h-6zM4 10h6v1h-6zM66 10h6v1h-6zM4 11h6v1h-6zM66 11h6v1h-6zM4 12h6v1h-6zM66 12h6v1h-6zM4 13h6v1h-6zM66 13h6v1h-6zM4 14h6v1h-6zM66 14h6v1h-6zM4 15h6v1h-6zM66 15h6v1h-6zM4 16h6v1h-6zM66 16h6v1h-6zM4 17h6v1h-6zM66 17h6v1h-6zM4 18h6v1h-6zM66 18h6v1h-6zM4 19h6v1h-6zM66 19h6v1h-6zM4 20h6v1h-6zM66 20h6v1h-6zM4 21h6v1h-6zM66 21h6v1h-6zM4 22h6v1h-6zM66 22h6v1h-6zM4 23h6v1h-6zM66 23h6v1h-6zM4 24h6v1h-6zM66 24h6v1h-6zM4 25h6v1h-6zM66 25h6v1h-6zM4 26h6v1h-6zM66 26h6v1h-6zM4 27h6v1h-6zM66 27h6v1h-6zM4 28h6v1h-6zM66 28h6v1h-6zM4 29h6v1h-6zM66 29h6v1h-6zM4 30h68v1h-68zM4 31h68v1h-68z"/><path fill="#C6D2E0" d="M10 8h1v1h-1zM65 8h1v1h-1zM10 9h56v1h-56zM10 10h5v1h-5zM22 10h32v1h-32zM61 10h5v1h-5zM10 11h5v1h-5zM22 11h32v1h-32zM61 11h5v1h-5zM10 12h5v1h-5zM22 12h32v1h-32zM61 12h5v1h-5zM10 13h5v1h-5zM22 13h32v1h-32zM61 13h5v1h-5zM10 14h56v1h-56zM10 15h56v1h-56zM10 16h28v1h-28zM39 16h27v1h-27zM10 17h26v1h-26zM41 17h25v1h-25zM10 18h25v1h-25zM42 18h24v1h-24zM10 19h24v1h-24zM43 19h23v1h-23zM10 20h25v1h-25zM42 20h24v1h-24zM10 21h26v1h-26zM41 21h25v1h-25zM10 22h28v1h-28zM39 22h27v1h-27zM10 23h56v1h-56zM10 24h5v1h-5zM22 24h32v1h-32zM61 24h5v1h-5zM10 25h5v1h-5zM22 25h32v1h-32zM61 25h5v1h-5zM10 26h5v1h-5zM22 26h32v1h-32zM61 26h5v1h-5zM10 27h5v1h-5zM22 27h32v1h-32zM61 27h5v1h-5zM10 28h56v1h-56zM10 29h56v1h-56z"/><path fill="#DEE7F2" d="M11 8h54v1h-54z"/><path fill="#3D4759" d="M15 10h7v1h-7zM54 10h7v1h-7zM15 11h1v1h-1zM21 11h1v1h-1zM54 11h1v1h-1zM60 11h1v1h-1zM15 12h1v1h-1zM21 12h1v1h-1zM54 12h1v1h-1zM60 12h1v1h-1zM15 13h7v1h-7zM54 13h7v1h-7zM15 24h7v1h-7zM54 24h7v1h-7zM15 25h1v1h-1zM21 25h1v1h-1zM54 25h1v1h-1zM60 25h1v1h-1zM15 26h1v1h-1zM21 26h1v1h-1zM54 26h1v1h-1zM60 26h1v1h-1zM15 27h7v1h-7zM54 27h7v1h-7zM6 37h4v1h-4zM66 37h4v1h-4zM6 38h4v1h-4zM66 38h4v1h-4zM6 39h4v1h-4zM66 39h4v1h-4zM6 40h4v1h-4zM66 40h4v1h-4z"/><path fill="#4CE098" d="M16 11h5v1h-5zM16 12h5v1h-5zM16 25h5v1h-5zM16 26h5v1h-5z"/><path fill="#61D6FB" d="M55 11h5v1h-5zM55 12h5v1h-5zM55 25h5v1h-5zM55 26h5v1h-5z"/><path fill="#3D4B63" d="M38 16h1v1h-1zM36 17h5v1h-5zM35 18h3v1h-3zM39 18h3v1h-3zM34 19h2v1h-2zM41 19h2v1h-2zM35 20h3v1h-3zM39 20h3v1h-3zM36 21h5v1h-5zM38 22h1v1h-1z"/><path fill="#20D48C" d="M38 18h1v1h-1zM36 19h5v1h-5zM38 20h1v1h-1z"/><path fill="#96704B" d="M4 32h68v1h-68zM4 33h68v1h-68zM4 34h68v1h-68zM4 35h68v1h-68zM4 36h68v1h-68zM4 37h2v1h-2zM10 37h56v1h-56zM70 37h2v1h-2z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M4 38h2v1h-2zM10 38h56v1h-56zM70 38h2v1h-2zM4 39h2v1h-2zM10 39h56v1h-56zM70 39h2v1h-2zM4 40h2v1h-2zM10 40h56v1h-56zM70 40h2v1h-2z"/></symbol>
+<symbol id="spr-swarm-off" viewBox="0 0 76 44" shape-rendering="crispEdges"><path fill="#161520" d="M6 2h64v1h-64zM4 3h2v1h-2zM70 3h2v1h-2zM3 4h1v1h-1zM72 4h1v1h-1zM3 5h1v1h-1zM72 5h1v1h-1zM3 6h1v1h-1zM72 6h1v1h-1zM3 7h1v1h-1zM72 7h1v1h-1zM3 8h1v1h-1zM72 8h1v1h-1zM3 9h1v1h-1zM72 9h1v1h-1zM3 10h1v1h-1zM72 10h1v1h-1zM3 11h1v1h-1zM72 11h1v1h-1zM3 12h1v1h-1zM72 12h1v1h-1zM3 13h1v1h-1zM72 13h1v1h-1zM3 14h1v1h-1zM72 14h1v1h-1zM3 15h1v1h-1zM72 15h1v1h-1zM3 16h1v1h-1zM72 16h1v1h-1zM3 17h1v1h-1zM72 17h1v1h-1zM3 18h1v1h-1zM72 18h1v1h-1zM3 19h1v1h-1zM72 19h1v1h-1zM3 20h1v1h-1zM72 20h1v1h-1zM3 21h1v1h-1zM72 21h1v1h-1zM3 22h1v1h-1zM72 22h1v1h-1zM3 23h1v1h-1zM72 23h1v1h-1zM3 24h1v1h-1zM72 24h1v1h-1zM3 25h1v1h-1zM72 25h1v1h-1zM3 26h1v1h-1zM72 26h1v1h-1zM3 27h1v1h-1zM72 27h1v1h-1zM3 28h1v1h-1zM72 28h1v1h-1zM3 29h1v1h-1zM72 29h1v1h-1zM3 30h1v1h-1zM72 30h1v1h-1zM3 31h1v1h-1zM72 31h1v1h-1zM3 32h1v1h-1zM72 32h1v1h-1zM3 33h1v1h-1zM72 33h1v1h-1zM3 34h1v1h-1zM72 34h1v1h-1zM3 35h1v1h-1zM72 35h1v1h-1zM3 36h1v1h-1zM72 36h1v1h-1zM3 37h1v1h-1zM72 37h1v1h-1zM6 41h4v1h-4zM66 41h4v1h-4z"/><path fill="#CEA87E" d="M6 3h64v1h-64z"/><path fill="#BC946B" d="M4 4h68v1h-68zM4 5h68v1h-68zM4 6h68v1h-68zM4 7h68v1h-68zM4 8h6v1h-6zM66 8h6v1h-6zM4 9h6v1h-6zM66 9h6v1h-6zM4 10h6v1h-6zM66 10h6v1h-6zM4 11h6v1h-6zM66 11h6v1h-6zM4 12h6v1h-6zM66 12h6v1h-6zM4 13h6v1h-6zM66 13h6v1h-6zM4 14h6v1h-6zM66 14h6v1h-6zM4 15h6v1h-6zM66 15h6v1h-6zM4 16h6v1h-6zM66 16h6v1h-6zM4 17h6v1h-6zM66 17h6v1h-6zM4 18h6v1h-6zM66 18h6v1h-6zM4 19h6v1h-6zM66 19h6v1h-6zM4 20h6v1h-6zM66 20h6v1h-6zM4 21h6v1h-6zM66 21h6v1h-6zM4 22h6v1h-6zM66 22h6v1h-6zM4 23h6v1h-6zM66 23h6v1h-6zM4 24h6v1h-6zM66 24h6v1h-6zM4 25h6v1h-6zM66 25h6v1h-6zM4 26h6v1h-6zM66 26h6v1h-6zM4 27h6v1h-6zM66 27h6v1h-6zM4 28h6v1h-6zM66 28h6v1h-6zM4 29h6v1h-6zM66 29h6v1h-6zM4 30h68v1h-68zM4 31h68v1h-68z"/><path fill="#C6D2E0" d="M10 8h1v1h-1zM65 8h1v1h-1zM10 9h56v1h-56zM10 10h5v1h-5zM22 10h32v1h-32zM61 10h5v1h-5zM10 11h5v1h-5zM22 11h32v1h-32zM61 11h5v1h-5zM10 12h5v1h-5zM22 12h32v1h-32zM61 12h5v1h-5zM10 13h5v1h-5zM22 13h32v1h-32zM61 13h5v1h-5zM10 14h56v1h-56zM10 15h56v1h-56zM10 16h28v1h-28zM39 16h27v1h-27zM10 17h26v1h-26zM41 17h25v1h-25zM10 18h25v1h-25zM42 18h24v1h-24zM10 19h24v1h-24zM43 19h23v1h-23zM10 20h25v1h-25zM42 20h24v1h-24zM10 21h26v1h-26zM41 21h25v1h-25zM10 22h28v1h-28zM39 22h27v1h-27zM10 23h56v1h-56zM10 24h5v1h-5zM22 24h32v1h-32zM61 24h5v1h-5zM10 25h5v1h-5zM22 25h32v1h-32zM61 25h5v1h-5zM10 26h5v1h-5zM22 26h32v1h-32zM61 26h5v1h-5zM10 27h5v1h-5zM22 27h32v1h-32zM61 27h5v1h-5zM10 28h56v1h-56zM10 29h56v1h-56z"/><path fill="#DEE7F2" d="M11 8h54v1h-54z"/><path fill="#3D4759" d="M15 10h7v1h-7zM54 10h7v1h-7zM15 11h1v1h-1zM21 11h1v1h-1zM54 11h1v1h-1zM60 11h1v1h-1zM15 12h1v1h-1zM21 12h1v1h-1zM54 12h1v1h-1zM60 12h1v1h-1zM15 13h7v1h-7zM54 13h7v1h-7zM15 24h7v1h-7zM54 24h7v1h-7zM15 25h1v1h-1zM21 25h1v1h-1zM54 25h1v1h-1zM60 25h1v1h-1zM15 26h1v1h-1zM21 26h1v1h-1zM54 26h1v1h-1zM60 26h1v1h-1zM15 27h7v1h-7zM54 27h7v1h-7zM6 37h4v1h-4zM66 37h4v1h-4zM6 38h4v1h-4zM66 38h4v1h-4zM6 39h4v1h-4zM66 39h4v1h-4zM6 40h4v1h-4zM66 40h4v1h-4z"/><path fill="#1B2538" d="M16 11h5v1h-5zM55 11h5v1h-5zM16 12h5v1h-5zM55 12h5v1h-5zM16 25h5v1h-5zM55 25h5v1h-5zM16 26h5v1h-5zM55 26h5v1h-5z"/><path fill="#3D4B63" d="M38 16h1v1h-1zM36 17h5v1h-5zM35 18h3v1h-3zM39 18h3v1h-3zM34 19h2v1h-2zM41 19h2v1h-2zM35 20h3v1h-3zM39 20h3v1h-3zM36 21h5v1h-5zM38 22h1v1h-1z"/><path fill="#566275" d="M38 18h1v1h-1zM36 19h5v1h-5zM38 20h1v1h-1z"/><path fill="#96704B" d="M4 32h68v1h-68zM4 33h68v1h-68zM4 34h68v1h-68zM4 35h68v1h-68zM4 36h68v1h-68zM4 37h2v1h-2zM10 37h56v1h-56zM70 37h2v1h-2z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M4 38h2v1h-2zM10 38h56v1h-56zM70 38h2v1h-2zM4 39h2v1h-2zM10 39h56v1h-56zM70 39h2v1h-2zM4 40h2v1h-2zM10 40h56v1h-56zM70 40h2v1h-2z"/></symbol>
+<symbol id="spr-chair-side-r" viewBox="0 0 12 16" shape-rendering="crispEdges"><path fill="#161520" d="M2 2h3v1h-3zM1 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM1 8h1v1h-1zM5 8h1v1h-1zM1 9h1v1h-1zM5 9h4v1h-4zM1 10h1v1h-1zM9 10h1v1h-1zM1 11h1v1h-1zM9 11h1v1h-1zM2 12h1v1h-1zM9 12h1v1h-1zM3 13h2v1h-2zM7 13h2v1h-2zM4 14h1v1h-1zM7 14h1v1h-1zM5 15h2v1h-2z"/><path fill="#63708A" d="M2 3h3v1h-3zM2 4h3v1h-3zM2 5h3v1h-3zM2 6h3v1h-3zM2 7h3v1h-3zM2 8h3v1h-3zM2 9h3v1h-3zM2 10h1v1h-1zM2 11h1v1h-1z"/><path fill="#505B70" d="M3 10h6v1h-6zM3 11h6v1h-6zM3 12h6v1h-6z"/><path fill="#3D4759" d="M5 13h2v1h-2zM5 14h2v1h-2z"/></symbol>
+<symbol id="spr-paper-hi" viewBox="0 0 12 16" shape-rendering="crispEdges"><path fill="#161520" d="M3 1h7v1h-7zM2 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM9 5h1v1h-1zM1 6h1v1h-1zM9 6h1v1h-1zM1 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM10 10h1v1h-1zM1 11h1v1h-1zM9 11h1v1h-1zM1 12h1v1h-1zM9 12h1v1h-1zM1 13h1v1h-1zM9 13h1v1h-1zM2 14h7v1h-7z"/><path fill="#EAE6DC" d="M3 2h2v1h-2zM9 2h1v1h-1zM3 3h2v1h-2zM9 3h1v1h-1zM3 4h1v1h-1zM9 4h1v1h-1zM2 5h7v1h-7zM2 6h7v1h-7zM2 7h1v1h-1zM8 7h1v1h-1zM3 8h7v1h-7zM3 9h7v1h-7zM3 10h1v1h-1zM9 10h1v1h-1zM2 11h7v1h-7zM2 12h7v1h-7zM2 13h1v1h-1zM8 13h1v1h-1z"/><path fill="#F5645B" d="M5 2h4v1h-4zM5 3h4v1h-4zM5 4h4v1h-4z"/><path fill="#C2BCB0" d="M4 4h1v1h-1zM3 7h5v1h-5zM4 10h5v1h-5zM3 13h5v1h-5z"/></symbol>
+<symbol id="spr-paper-norm" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#161520" d="M3 3h7v1h-7zM2 4h1v1h-1zM10 4h1v1h-1zM2 5h1v1h-1zM10 5h1v1h-1zM2 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM9 9h1v1h-1zM2 10h7v1h-7z"/><path fill="#EAE6DC" d="M3 4h7v1h-7zM3 5h7v1h-7zM3 6h1v1h-1zM9 6h1v1h-1zM2 7h7v1h-7zM2 8h7v1h-7zM2 9h1v1h-1zM8 9h1v1h-1z"/><path fill="#C2BCB0" d="M4 6h5v1h-5zM3 9h5v1h-5z"/></symbol>
+<symbol id="spr-espresso" viewBox="0 0 48 26" shape-rendering="crispEdges"><path fill="#161520" d="M13 1h1v1h-1zM8 2h5v1h-5zM14 2h6v1h-6zM7 3h1v1h-1zM20 3h1v1h-1zM7 4h1v1h-1zM20 4h1v1h-1zM7 5h1v1h-1zM20 5h1v1h-1zM7 6h1v1h-1zM20 6h1v1h-1zM25 6h1v1h-1zM35 6h7v1h-7zM2 7h6v1h-6zM20 7h5v1h-5zM26 7h9v1h-9zM42 7h4v1h-4zM1 8h1v1h-1zM46 8h1v1h-1zM1 9h1v1h-1zM46 9h1v1h-1zM1 10h1v1h-1zM46 10h1v1h-1zM1 11h1v1h-1zM46 11h1v1h-1zM1 12h1v1h-1zM46 12h1v1h-1zM1 13h1v1h-1zM46 13h1v1h-1zM1 14h1v1h-1zM46 14h1v1h-1zM1 15h1v1h-1zM46 15h1v1h-1zM1 16h1v1h-1zM46 16h1v1h-1zM1 17h1v1h-1zM46 17h1v1h-1zM1 18h1v1h-1zM46 18h1v1h-1zM1 19h1v1h-1zM46 19h1v1h-1zM1 20h1v1h-1zM46 20h1v1h-1zM1 21h1v1h-1zM46 21h1v1h-1zM1 22h1v1h-1zM46 22h1v1h-1z"/><path fill="#FFFFFF" fill-opacity="0.47" d="M14 1h1v1h-1z"/><path fill="#FFFFFF" fill-opacity="0.73" d="M13 2h1v1h-1z"/><path fill="#8D99AE" d="M8 3h12v1h-12zM8 4h1v1h-1zM19 4h1v1h-1zM8 5h1v1h-1zM19 5h1v1h-1zM8 6h1v1h-1zM19 6h1v1h-1zM8 7h12v1h-12zM8 8h2v1h-2zM18 8h2v1h-2zM8 9h2v1h-2zM18 9h2v1h-2zM8 10h2v1h-2zM18 10h2v1h-2z"/><path fill="#E2E8F0" d="M9 4h10v1h-10zM9 5h8v1h-8zM18 5h1v1h-1zM9 6h10v1h-10z"/><path fill="#4CE098" d="M17 5h1v1h-1z"/><path fill="#FFFFFF" fill-opacity="0.67" d="M25 7h1v1h-1z"/><path fill="#A8D5EE" fill-opacity="0.53" d="M35 7h7v1h-7z"/><path fill="#CEA87E" d="M2 8h6v1h-6zM20 8h15v1h-15zM42 8h4v1h-4z"/><path fill="#262B36" d="M10 8h8v1h-8zM10 9h8v1h-8zM10 10h8v1h-8z"/><path fill="#BAC0BA" d="M35 8h7v1h-7z"/><path fill="#BC946B" d="M2 9h1v1h-1zM45 9h1v1h-1zM2 10h1v1h-1zM45 10h1v1h-1zM2 11h1v1h-1zM45 11h1v1h-1zM2 12h1v1h-1zM45 12h1v1h-1zM2 13h1v1h-1zM45 13h1v1h-1zM2 14h1v1h-1zM45 14h1v1h-1zM2 15h1v1h-1zM45 15h1v1h-1zM2 16h44v1h-44z"/><path fill="#D7D3CA" d="M3 9h5v1h-5zM20 9h4v1h-4zM27 9h2v1h-2zM32 9h3v1h-3zM42 9h3v1h-3zM3 10h5v1h-5zM20 10h4v1h-4zM27 10h2v1h-2zM32 10h3v1h-3zM42 10h3v1h-3zM3 11h21v1h-21zM27 11h2v1h-2zM32 11h13v1h-13zM3 12h42v1h-42zM3 13h42v1h-42zM3 14h42v1h-42zM3 15h42v1h-42z"/><path fill="#F5EFE6" d="M24 9h3v1h-3zM24 10h3v1h-3zM24 11h3v1h-3z"/><path fill="#E6A96E" d="M29 9h3v1h-3zM29 10h3v1h-3zM29 11h3v1h-3z"/><path fill="#BED4DD" d="M35 9h2v1h-2zM40 9h2v1h-2zM35 10h2v1h-2zM40 10h2v1h-2z"/><path fill="#D48A4A" d="M37 9h3v1h-3zM37 10h3v1h-3z"/><path fill="#96704B" d="M2 17h44v1h-44zM2 18h44v1h-44zM2 19h44v1h-44zM2 20h44v1h-44zM2 21h44v1h-44zM2 22h44v1h-44z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 23h44v1h-44z"/></symbol>
+<symbol id="spr-espresso-2" viewBox="0 0 48 26" shape-rendering="crispEdges"><path fill="#161520" d="M13 0h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM8 2h12v1h-12zM7 3h1v1h-1zM20 3h1v1h-1zM7 4h1v1h-1zM20 4h1v1h-1zM7 5h1v1h-1zM20 5h1v1h-1zM25 5h1v1h-1zM7 6h1v1h-1zM20 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM35 6h7v1h-7zM2 7h6v1h-6zM20 7h15v1h-15zM42 7h4v1h-4zM1 8h1v1h-1zM46 8h1v1h-1zM1 9h1v1h-1zM46 9h1v1h-1zM1 10h1v1h-1zM46 10h1v1h-1zM1 11h1v1h-1zM46 11h1v1h-1zM1 12h1v1h-1zM46 12h1v1h-1zM1 13h1v1h-1zM46 13h1v1h-1zM1 14h1v1h-1zM46 14h1v1h-1zM1 15h1v1h-1zM46 15h1v1h-1zM1 16h1v1h-1zM46 16h1v1h-1zM1 17h1v1h-1zM46 17h1v1h-1zM1 18h1v1h-1zM46 18h1v1h-1zM1 19h1v1h-1zM46 19h1v1h-1zM1 20h1v1h-1zM46 20h1v1h-1zM1 21h1v1h-1zM46 21h1v1h-1zM1 22h1v1h-1zM46 22h1v1h-1z"/><path fill="#FFFFFF" fill-opacity="0.47" d="M14 0h1v1h-1z"/><path fill="#FFFFFF" fill-opacity="0.73" d="M13 1h1v1h-1z"/><path fill="#8D99AE" d="M8 3h12v1h-12zM8 4h1v1h-1zM19 4h1v1h-1zM8 5h1v1h-1zM19 5h1v1h-1zM8 6h1v1h-1zM19 6h1v1h-1zM8 7h12v1h-12zM8 8h2v1h-2zM18 8h2v1h-2zM8 9h2v1h-2zM18 9h2v1h-2zM8 10h2v1h-2zM18 10h2v1h-2z"/><path fill="#E2E8F0" d="M9 4h10v1h-10zM9 5h8v1h-8zM18 5h1v1h-1zM9 6h10v1h-10z"/><path fill="#4CE098" d="M17 5h1v1h-1z"/><path fill="#FFFFFF" fill-opacity="0.67" d="M25 6h1v1h-1z"/><path fill="#A8D5EE" fill-opacity="0.53" d="M35 7h7v1h-7z"/><path fill="#CEA87E" d="M2 8h6v1h-6zM20 8h15v1h-15zM42 8h4v1h-4z"/><path fill="#262B36" d="M10 8h8v1h-8zM10 9h8v1h-8zM10 10h8v1h-8z"/><path fill="#BAC0BA" d="M35 8h7v1h-7z"/><path fill="#BC946B" d="M2 9h1v1h-1zM45 9h1v1h-1zM2 10h1v1h-1zM45 10h1v1h-1zM2 11h1v1h-1zM45 11h1v1h-1zM2 12h1v1h-1zM45 12h1v1h-1zM2 13h1v1h-1zM45 13h1v1h-1zM2 14h1v1h-1zM45 14h1v1h-1zM2 15h1v1h-1zM45 15h1v1h-1zM2 16h44v1h-44z"/><path fill="#D7D3CA" d="M3 9h5v1h-5zM20 9h4v1h-4zM27 9h2v1h-2zM32 9h3v1h-3zM42 9h3v1h-3zM3 10h5v1h-5zM20 10h4v1h-4zM27 10h2v1h-2zM32 10h3v1h-3zM42 10h3v1h-3zM3 11h21v1h-21zM27 11h2v1h-2zM32 11h13v1h-13zM3 12h42v1h-42zM3 13h42v1h-42zM3 14h42v1h-42zM3 15h42v1h-42z"/><path fill="#F5EFE6" d="M24 9h3v1h-3zM24 10h3v1h-3zM24 11h3v1h-3z"/><path fill="#E6A96E" d="M29 9h3v1h-3zM29 10h3v1h-3zM29 11h3v1h-3z"/><path fill="#BED4DD" d="M35 9h2v1h-2zM40 9h2v1h-2zM35 10h2v1h-2zM40 10h2v1h-2z"/><path fill="#D48A4A" d="M37 9h3v1h-3zM37 10h3v1h-3z"/><path fill="#96704B" d="M2 17h44v1h-44zM2 18h44v1h-44zM2 19h44v1h-44zM2 20h44v1h-44zM2 21h44v1h-44zM2 22h44v1h-44z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 23h44v1h-44z"/></symbol>
+<symbol id="spr-stool" viewBox="0 0 10 12" shape-rendering="crispEdges"><path fill="#161520" d="M5 1h1v1h-1zM3 2h2v1h-2zM6 2h2v1h-2zM2 3h1v1h-1zM8 3h1v1h-1zM1 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM6 6h2v1h-2zM3 7h1v1h-1zM6 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM2 10h1v1h-1zM7 10h1v1h-1zM3 11h4v1h-4z"/><path fill="#CEA87E" d="M5 2h1v1h-1zM3 3h5v1h-5zM2 4h7v1h-7zM3 5h5v1h-5z"/><path fill="#8D99AE" d="M4 6h2v1h-2zM4 7h2v1h-2zM4 8h2v1h-2zM4 9h2v1h-2z"/><path fill="#3D4759" d="M3 10h4v1h-4z"/></symbol>
+<symbol id="spr-water" viewBox="0 0 12 22" shape-rendering="crispEdges"><path fill="#161520" d="M3 1h6v1h-6zM2 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM9 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM2 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM1 11h1v1h-1zM10 11h1v1h-1zM1 12h1v1h-1zM10 12h1v1h-1zM1 13h1v1h-1zM10 13h1v1h-1zM1 14h1v1h-1zM10 14h1v1h-1zM1 15h1v1h-1zM10 15h1v1h-1zM1 16h1v1h-1zM10 16h1v1h-1zM1 17h1v1h-1zM10 17h1v1h-1zM1 18h1v1h-1zM10 18h1v1h-1z"/><path fill="#62C8ED" d="M3 2h6v1h-6zM3 3h1v1h-1zM6 3h3v1h-3zM3 4h1v1h-1zM6 4h3v1h-3zM3 5h1v1h-1zM6 5h3v1h-3zM3 6h1v1h-1zM6 6h3v1h-3zM3 7h6v1h-6zM3 8h6v1h-6z"/><path fill="#A8E7FA" d="M4 3h2v1h-2zM4 4h2v1h-2zM4 5h2v1h-2zM4 6h2v1h-2z"/><path fill="#DCE3EB" d="M2 9h8v1h-8zM2 10h8v1h-8zM2 11h8v1h-8zM2 12h2v1h-2zM5 12h2v1h-2zM8 12h2v1h-2zM2 13h8v1h-8zM2 14h8v1h-8zM2 15h8v1h-8zM2 16h8v1h-8zM2 17h8v1h-8zM2 18h8v1h-8z"/><path fill="#4086C4" d="M4 12h1v1h-1z"/><path fill="#DE665B" d="M7 12h1v1h-1z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 19h9v1h-9zM3 20h7v1h-7zM6 21h1v1h-1z"/></symbol>
+<symbol id="spr-sofa" viewBox="0 0 44 22" shape-rendering="crispEdges"><path fill="#161520" d="M4 2h36v1h-36zM3 3h1v1h-1zM40 3h1v1h-1zM2 4h1v1h-1zM41 4h1v1h-1zM2 5h1v1h-1zM41 5h1v1h-1zM2 6h1v1h-1zM41 6h1v1h-1zM2 7h1v1h-1zM41 7h1v1h-1zM2 8h1v1h-1zM41 8h1v1h-1zM2 9h1v1h-1zM41 9h1v1h-1zM2 10h1v1h-1zM41 10h1v1h-1zM2 11h1v1h-1zM41 11h1v1h-1zM2 12h1v1h-1zM41 12h1v1h-1zM2 13h1v1h-1zM41 13h1v1h-1zM2 14h1v1h-1zM41 14h1v1h-1zM2 15h1v1h-1zM41 15h1v1h-1zM2 16h1v1h-1zM41 16h1v1h-1z"/><path fill="#4F7B73" d="M4 3h36v1h-36zM4 4h36v1h-36zM4 5h36v1h-36zM3 6h6v1h-6zM14 6h16v1h-16zM35 6h6v1h-6zM3 7h5v1h-5zM36 7h5v1h-5zM3 8h5v1h-5zM36 8h5v1h-5zM3 9h5v1h-5zM36 9h5v1h-5zM3 10h5v1h-5zM36 10h5v1h-5zM3 11h5v1h-5zM36 11h5v1h-5zM3 12h5v1h-5zM36 12h5v1h-5zM3 13h5v1h-5zM36 13h5v1h-5zM3 14h5v1h-5zM36 14h5v1h-5zM3 15h5v1h-5zM36 15h5v1h-5zM3 16h5v1h-5zM36 16h5v1h-5z"/><path fill="#3D615B" d="M3 4h1v1h-1zM40 4h1v1h-1zM3 5h1v1h-1zM40 5h1v1h-1zM8 7h1v1h-1zM14 7h16v1h-16zM35 7h1v1h-1zM8 15h28v1h-28z"/><path fill="#D99B5E" d="M9 6h5v1h-5zM9 7h5v1h-5zM9 8h5v1h-5zM9 9h5v1h-5z"/><path fill="#72A6C4" d="M30 6h5v1h-5zM30 7h5v1h-5zM30 8h5v1h-5zM30 9h5v1h-5z"/><path fill="#4A736C" d="M8 8h1v1h-1zM14 8h8v1h-8zM23 8h7v1h-7zM35 8h1v1h-1zM8 9h1v1h-1zM14 9h8v1h-8zM23 9h7v1h-7zM35 9h1v1h-1zM8 10h14v1h-14zM23 10h13v1h-13zM8 11h14v1h-14zM23 11h13v1h-13zM8 12h14v1h-14zM23 12h13v1h-13zM8 13h14v1h-14zM23 13h13v1h-13zM8 14h14v1h-14zM23 14h13v1h-13z"/><path fill="#2E4B46" d="M22 8h1v1h-1zM22 9h1v1h-1zM22 10h1v1h-1zM22 11h1v1h-1zM22 12h1v1h-1zM22 13h1v1h-1zM22 14h1v1h-1z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M8 16h28v1h-28zM3 17h38v1h-38zM3 18h38v1h-38zM3 19h38v1h-38zM3 20h38v1h-38z"/></symbol>
+<symbol id="spr-ctable" viewBox="0 0 24 14" shape-rendering="crispEdges"><path fill="#161520" d="M2 2h20v1h-20zM1 3h1v1h-1zM22 3h1v1h-1zM1 4h1v1h-1zM22 4h1v1h-1zM1 5h1v1h-1zM22 5h1v1h-1zM1 6h1v1h-1zM22 6h1v1h-1zM1 7h1v1h-1zM22 7h1v1h-1zM1 8h1v1h-1zM22 8h1v1h-1zM1 9h1v1h-1zM22 9h1v1h-1zM1 10h1v1h-1zM22 10h1v1h-1z"/><path fill="#BC946B" d="M2 3h1v1h-1zM21 3h1v1h-1zM2 4h20v1h-20zM2 5h4v1h-4zM10 5h4v1h-4zM17 5h5v1h-5zM2 6h4v1h-4zM10 6h4v1h-4zM17 6h5v1h-5zM2 7h4v1h-4zM10 7h4v1h-4zM17 7h5v1h-5zM2 8h20v1h-20z"/><path fill="#CEA87E" d="M3 3h18v1h-18z"/><path fill="#EAE6DC" d="M6 5h4v1h-4zM6 6h4v1h-4zM6 7h4v1h-4z"/><path fill="#F5ECE0" d="M14 5h3v1h-3zM14 6h3v1h-3zM14 7h3v1h-3z"/><path fill="#96704B" d="M2 9h20v1h-20zM2 10h20v1h-20z"/><path fill="#1A1E2E" fill-opacity="0.21" d="M2 11h20v1h-20zM2 12h20v1h-20z"/></symbol>
+<symbol id="spr-badge-red" viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#161520" d="M2 1h10v1h-10zM1 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM12 5h1v1h-1zM1 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM12 7h1v1h-1zM1 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM2 10h4v1h-4zM8 10h4v1h-4zM5 11h1v1h-1zM8 11h1v1h-1zM5 12h1v1h-1zM8 12h1v1h-1zM6 13h2v1h-2z"/><path fill="#F43F5E" d="M2 2h1v1h-1zM11 2h1v1h-1zM2 3h4v1h-4zM8 3h4v1h-4zM2 4h4v1h-4zM8 4h4v1h-4zM2 5h4v1h-4zM8 5h4v1h-4zM2 6h10v1h-10zM2 7h4v1h-4zM8 7h4v1h-4zM2 8h4v1h-4zM8 8h4v1h-4zM2 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#FDA4AF" d="M3 2h8v1h-8z"/><path fill="#FFFFFF" d="M6 3h2v1h-2zM6 4h2v1h-2zM6 5h2v1h-2zM6 7h2v1h-2zM6 8h2v1h-2z"/><path fill="#BE123C" d="M3 9h8v1h-8z"/><path fill="#CEA87E" d="M6 10h2v1h-2zM6 11h2v1h-2zM6 12h2v1h-2z"/></symbol>
+<symbol id="spr-badge-blue" viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#161520" d="M2 1h10v1h-10zM1 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM12 5h1v1h-1zM1 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM12 7h1v1h-1zM1 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM2 10h4v1h-4zM8 10h4v1h-4zM5 11h1v1h-1zM8 11h1v1h-1zM5 12h1v1h-1zM8 12h1v1h-1zM6 13h2v1h-2z"/><path fill="#0EA5E9" d="M2 2h1v1h-1zM11 2h1v1h-1zM2 3h10v1h-10zM2 4h6v1h-6zM9 4h3v1h-3zM2 5h5v1h-5zM8 5h4v1h-4zM2 6h2v1h-2zM5 6h1v1h-1zM7 6h5v1h-5zM2 7h3v1h-3zM6 7h6v1h-6zM2 8h10v1h-10zM2 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#7DD3FC" d="M3 2h8v1h-8z"/><path fill="#FFFFFF" d="M8 4h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1z"/><path fill="#0369A1" d="M3 9h8v1h-8z"/><path fill="#CEA87E" d="M6 10h2v1h-2zM6 11h2v1h-2zM6 12h2v1h-2z"/></symbol>
+<symbol id="spr-badge-flame" viewBox="0 0 10 12" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM8 8h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM3 10h4v1h-4z"/><path fill="#FFB347" d="M4 2h2v1h-2zM4 3h2v1h-2z"/><path fill="#FF8C1A" d="M3 4h4v1h-4zM3 5h4v1h-4zM2 6h2v1h-2zM6 6h2v1h-2zM2 7h2v1h-2zM6 7h2v1h-2zM2 8h2v1h-2zM6 8h2v1h-2zM3 9h4v1h-4z"/><path fill="#FFE885" d="M4 6h2v1h-2zM4 7h2v1h-2zM4 8h2v1h-2z"/></symbol>
+<symbol id="spr-badge-flame-2" viewBox="0 0 10 12" shape-rendering="crispEdges"><path fill="#161520" d="M5 0h2v1h-2zM4 1h1v1h-1zM7 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM3 3h2v1h-2zM7 3h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM8 7h1v1h-1zM1 8h1v1h-1zM8 8h1v1h-1zM2 9h1v1h-1zM7 9h1v1h-1zM3 10h4v1h-4z"/><path fill="#FFB347" d="M5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2z"/><path fill="#FF8C1A" d="M3 4h4v1h-4zM3 5h4v1h-4zM2 6h2v1h-2zM6 6h2v1h-2zM2 7h2v1h-2zM6 7h2v1h-2zM2 8h2v1h-2zM6 8h2v1h-2zM3 9h4v1h-4z"/><path fill="#FFE885" d="M4 6h2v1h-2zM4 7h2v1h-2zM4 8h2v1h-2z"/></symbol>
+<symbol id="spr-badge-bg" viewBox="0 0 10 10" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM8 5h1v1h-1zM2 6h1v1h-1zM7 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM4 8h2v1h-2z"/><path fill="#38E8FF" d="M4 2h2v1h-2zM3 3h4v1h-4zM2 4h2v1h-2zM6 4h2v1h-2zM2 5h2v1h-2zM6 5h2v1h-2zM3 6h4v1h-4zM4 7h2v1h-2z"/><path fill="#E0FCFF" d="M4 4h2v1h-2zM4 5h2v1h-2z"/></symbol>
+<symbol id="spr-badge-cx" viewBox="0 0 18 12" shape-rendering="crispEdges"><path fill="#161520" d="M2 0h14v1h-14zM1 1h1v1h-1zM16 1h1v1h-1zM1 2h1v1h-1zM16 2h1v1h-1zM1 3h1v1h-1zM16 3h1v1h-1zM1 4h1v1h-1zM16 4h1v1h-1zM1 5h1v1h-1zM16 5h1v1h-1zM1 6h1v1h-1zM16 6h1v1h-1zM1 7h1v1h-1zM16 7h1v1h-1zM1 8h1v1h-1zM16 8h1v1h-1zM1 9h1v1h-1zM16 9h1v1h-1zM1 10h1v1h-1zM16 10h1v1h-1zM2 11h14v1h-14z"/><path fill="#34F5C5" d="M2 1h14v1h-14z"/><path fill="#151424" d="M2 2h14v1h-14zM2 3h12v1h-12zM15 3h1v1h-1zM2 4h2v1h-2zM7 4h2v1h-2zM10 4h3v1h-3zM14 4h2v1h-2zM2 5h2v1h-2zM5 5h5v1h-5zM11 5h1v1h-1zM13 5h3v1h-3zM2 6h2v1h-2zM5 6h6v1h-6zM12 6h4v1h-4zM2 7h2v1h-2zM5 7h5v1h-5zM11 7h1v1h-1zM13 7h3v1h-3zM2 8h2v1h-2zM7 8h2v1h-2zM10 8h3v1h-3zM14 8h2v1h-2zM2 9h14v1h-14z"/><path fill="#FFFFFF" d="M14 3h1v1h-1z"/><path fill="#52FFC8" d="M4 4h3v1h-3zM9 4h1v1h-1zM13 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM4 8h3v1h-3zM9 8h1v1h-1zM13 8h1v1h-1z"/><path fill="#E2C4FF" d="M11 6h1v1h-1z"/><path fill="#A855F7" d="M2 10h14v1h-14z"/></symbol>
+<symbol id="spr-badge-cx-2" viewBox="0 0 18 12" shape-rendering="crispEdges"><path fill="#161520" d="M2 0h14v1h-14zM1 1h1v1h-1zM16 1h1v1h-1zM1 2h1v1h-1zM16 2h1v1h-1zM1 3h1v1h-1zM16 3h1v1h-1zM1 4h1v1h-1zM16 4h1v1h-1zM1 5h1v1h-1zM16 5h1v1h-1zM1 6h1v1h-1zM16 6h1v1h-1zM1 7h1v1h-1zM16 7h1v1h-1zM1 8h1v1h-1zM16 8h1v1h-1zM1 9h1v1h-1zM16 9h1v1h-1zM1 10h1v1h-1zM16 10h1v1h-1zM2 11h14v1h-14z"/><path fill="#A855F7" d="M2 1h14v1h-14z"/><path fill="#151424" d="M2 2h14v1h-14zM2 3h12v1h-12zM15 3h1v1h-1zM2 4h2v1h-2zM7 4h2v1h-2zM10 4h3v1h-3zM14 4h2v1h-2zM2 5h2v1h-2zM5 5h5v1h-5zM11 5h1v1h-1zM13 5h3v1h-3zM2 6h2v1h-2zM5 6h6v1h-6zM12 6h4v1h-4zM2 7h2v1h-2zM5 7h5v1h-5zM11 7h1v1h-1zM13 7h3v1h-3zM2 8h2v1h-2zM7 8h2v1h-2zM10 8h3v1h-3zM14 8h2v1h-2zM2 9h14v1h-14z"/><path fill="#C084FC" d="M14 3h1v1h-1z"/><path fill="#52FFC8" d="M4 4h3v1h-3zM9 4h1v1h-1zM13 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM4 8h3v1h-3zM9 8h1v1h-1zM13 8h1v1h-1z"/><path fill="#E2C4FF" d="M11 6h1v1h-1z"/><path fill="#34F5C5" d="M2 10h14v1h-14z"/></symbol>
+<symbol id="spr-badge-zzz" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#161520" d="M7 0h3v1h-3zM6 1h1v1h-1zM10 1h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM2 4h4v1h-4zM7 4h3v1h-3zM1 5h1v1h-1zM6 5h1v1h-1zM2 6h2v1h-2zM5 6h1v1h-1zM2 7h1v1h-1zM4 7h2v1h-2zM1 8h1v1h-1zM6 8h1v1h-1zM2 9h4v1h-4z"/><path fill="#CBEBFF" d="M7 1h3v1h-3zM8 2h1v1h-1zM7 3h3v1h-3z"/><path fill="#9AD8FF" d="M2 5h4v1h-4zM4 6h1v1h-1zM3 7h1v1h-1zM2 8h4v1h-4z"/></symbol>
+<symbol id="spr-badge-zzz-2" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#161520" d="M7 1h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM2 3h4v1h-4zM7 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM2 5h2v1h-2zM5 5h1v1h-1zM7 5h3v1h-3zM2 6h1v1h-1zM4 6h2v1h-2zM1 7h1v1h-1zM6 7h1v1h-1zM2 8h4v1h-4z"/><path fill="#CBEBFF" d="M7 2h3v1h-3zM8 3h1v1h-1zM7 4h3v1h-3z"/><path fill="#9AD8FF" d="M2 4h4v1h-4zM4 5h1v1h-1zM3 6h1v1h-1zM2 7h4v1h-4z"/></symbol>
+<symbol id="spr-codex-orb" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#A855F7" fill-opacity="0.24" d="M6 1h1v1h-1zM3 2h7v1h-7zM2 3h1v1h-1zM9 3h2v1h-2zM2 4h1v1h-1zM9 4h2v1h-2zM2 5h1v1h-1zM9 5h2v1h-2zM1 6h2v1h-2zM9 6h3v1h-3zM2 7h1v1h-1zM9 7h2v1h-2zM2 8h1v1h-1zM9 8h2v1h-2zM2 9h9v1h-9zM3 10h7v1h-7zM6 11h1v1h-1z"/><path fill="#1D1936" d="M3 3h6v1h-6zM3 4h1v1h-1zM8 4h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM3 8h6v1h-6z"/><path fill="#A855F7" d="M4 4h4v1h-4zM4 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h2v1h-2zM4 7h4v1h-4z"/><path fill="#52FFC8" d="M5 5h2v1h-2z"/><path fill="#FFFFFF" d="M5 6h1v1h-1z"/></symbol>
+<symbol id="spr-codex-orb-2" viewBox="0 0 12 12" shape-rendering="crispEdges"><path fill="#34F5C5" fill-opacity="0.27" d="M6 1h1v1h-1zM3 2h7v1h-7zM2 3h1v1h-1zM9 3h2v1h-2zM2 4h1v1h-1zM9 4h2v1h-2zM2 5h1v1h-1zM9 5h2v1h-2zM1 6h2v1h-2zM9 6h3v1h-3zM2 7h1v1h-1zM9 7h2v1h-2zM2 8h1v1h-1zM9 8h2v1h-2zM2 9h9v1h-9zM3 10h7v1h-7zM6 11h1v1h-1z"/><path fill="#1D1936" d="M3 3h6v1h-6zM3 4h1v1h-1zM8 4h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM3 8h6v1h-6z"/><path fill="#7C3AED" d="M4 4h4v1h-4zM4 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h2v1h-2zM4 7h4v1h-4z"/><path fill="#52FFC8" d="M5 5h2v1h-2z"/><path fill="#FFFFFF" d="M5 6h1v1h-1z"/></symbol>
+<symbol id="spr-char-cc-raise" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h2v1h-2zM3 3h1v1h-1zM14 3h1v1h-1zM3 4h1v1h-1zM14 4h1v1h-1zM3 5h1v1h-1zM14 5h1v1h-1zM3 6h1v1h-1zM14 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM14 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM3 9h1v1h-1zM14 9h1v1h-1zM3 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM14 11h1v1h-1zM2 12h1v1h-1zM12 12h2v1h-2zM2 13h1v1h-1zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM2 15h1v1h-1zM12 15h1v1h-1zM2 16h1v1h-1zM12 16h1v1h-1zM3 17h2v1h-2zM11 17h1v1h-1zM4 18h1v1h-1zM11 18h1v1h-1zM4 19h1v1h-1zM11 19h1v1h-1zM5 20h6v1h-6z"/><path fill="#6D4531" d="M4 2h8v1h-8zM4 3h1v1h-1zM10 3h2v1h-2zM4 4h8v1h-8z"/><path fill="#916047" d="M5 3h5v1h-5z"/><path fill="#EBB995" d="M12 3h2v1h-2zM12 4h2v1h-2zM5 5h6v1h-6zM4 6h8v1h-8zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h1v1h-1zM7 8h2v1h-2zM11 8h1v1h-1zM4 9h8v1h-8zM4 10h1v1h-1zM11 10h1v1h-1zM3 16h1v1h-1z"/><path fill="#4B2D1F" d="M4 5h1v1h-1zM11 5h1v1h-1z"/><path fill="#1BA86E" d="M12 5h2v1h-2zM12 6h2v1h-2zM12 7h2v1h-2zM12 8h2v1h-2zM12 9h2v1h-2zM12 10h2v1h-2zM4 11h3v1h-3zM9 11h5v1h-5zM4 12h8v1h-8zM4 13h8v1h-8zM4 14h8v1h-8zM4 15h8v1h-8z"/><path fill="#ECAA95" d="M5 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#CC906B" d="M5 10h6v1h-6z"/><path fill="#11734A" d="M3 11h1v1h-1zM3 12h1v1h-1zM3 13h1v1h-1zM3 14h1v1h-1zM3 15h1v1h-1zM4 16h8v1h-8z"/><path fill="#EAEFF5" d="M7 11h2v1h-2z"/><path fill="#1E2D29" d="M5 17h6v1h-6zM5 18h6v1h-6zM5 19h6v1h-6z"/></symbol>
+<symbol id="spr-char-cc-side" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 2h6v1h-6zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM12 5h1v1h-1zM4 6h1v1h-1zM12 6h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM4 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM12 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM11 12h4v1h-4zM4 13h1v1h-1zM15 13h1v1h-1zM4 14h1v1h-1zM15 14h1v1h-1zM4 15h1v1h-1zM11 15h4v1h-4zM4 16h1v1h-1zM11 16h1v1h-1zM4 17h1v1h-1zM10 17h1v1h-1zM4 18h1v1h-1zM10 18h1v1h-1zM4 19h1v1h-1zM10 19h1v1h-1zM5 20h5v1h-5z"/><path fill="#222733" d="M5 3h6v1h-6zM5 4h6v1h-6zM5 5h3v1h-3zM5 6h3v1h-3zM5 7h3v1h-3zM5 8h3v1h-3zM5 9h3v1h-3zM5 10h3v1h-3z"/><path fill="#F6D2B8" d="M8 5h4v1h-4zM8 6h4v1h-4zM8 7h2v1h-2zM11 7h1v1h-1zM8 8h2v1h-2zM11 8h1v1h-1zM8 9h4v1h-4zM8 10h4v1h-4zM13 13h2v1h-2zM13 14h2v1h-2z"/><path fill="#1BA86E" d="M5 11h6v1h-6zM5 12h6v1h-6zM5 13h8v1h-8zM5 14h8v1h-8zM5 15h6v1h-6zM5 16h6v1h-6z"/><path fill="#1E2D29" d="M5 17h5v1h-5zM5 18h5v1h-5zM5 19h5v1h-5z"/></symbol>
+<symbol id="spr-char-agy-top" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM13 13h1v1h-1zM2 14h1v1h-1zM13 14h1v1h-1zM2 15h1v1h-1zM13 15h1v1h-1zM3 16h1v1h-1zM12 16h1v1h-1zM4 17h1v1h-1zM11 17h1v1h-1zM4 18h1v1h-1zM11 18h1v1h-1zM4 19h1v1h-1zM11 19h1v1h-1zM5 20h6v1h-6z"/><path fill="#222733" d="M4 2h8v1h-8zM4 3h1v1h-1zM10 3h2v1h-2zM4 4h8v1h-8z"/><path fill="#3E465C" d="M5 3h5v1h-5z"/><path fill="#161922" d="M4 5h1v1h-1zM11 5h1v1h-1z"/><path fill="#F6D2B8" d="M5 5h6v1h-6zM4 6h8v1h-8zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h1v1h-1zM7 8h2v1h-2zM11 8h1v1h-1zM4 9h8v1h-8zM4 10h1v1h-1zM11 10h1v1h-1z"/><path fill="#F1B4A3" d="M5 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#DDA88A" d="M5 10h6v1h-6z"/><path fill="#11734A" d="M3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM3 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM4 16h8v1h-8z"/><path fill="#1BA86E" d="M4 11h3v1h-3zM9 11h3v1h-3zM4 12h8v1h-8zM4 13h8v1h-8zM4 14h8v1h-8zM4 15h8v1h-8z"/><path fill="#EAEFF5" d="M7 11h2v1h-2z"/><path fill="#1E2D29" d="M5 17h6v1h-6zM5 18h6v1h-6zM5 19h6v1h-6z"/></symbol>
+<symbol id="spr-hands-agy" viewBox="0 0 16 10" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h2v1h-2zM3 2h1v1h-1zM6 2h1v1h-1zM10 2h2v1h-2zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM12 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM3 6h2v1h-2zM10 6h1v1h-1zM13 6h1v1h-1zM11 7h2v1h-2z"/><path fill="#F6D2B8" d="M4 2h2v1h-2zM4 3h2v1h-2zM10 3h2v1h-2zM10 4h2v1h-2z"/><path fill="#1BA86E" d="M3 4h2v1h-2zM3 5h2v1h-2zM11 5h2v1h-2zM11 6h2v1h-2z"/></symbol>
+<symbol id="spr-hands-agy-2" viewBox="0 0 16 10" shape-rendering="crispEdges"><path fill="#161520" d="M10 1h2v1h-2zM4 2h2v1h-2zM9 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM11 6h2v1h-2zM3 7h2v1h-2z"/><path fill="#F6D2B8" d="M10 2h2v1h-2zM4 3h2v1h-2zM10 3h2v1h-2zM4 4h2v1h-2z"/><path fill="#1BA86E" d="M11 4h2v1h-2zM3 5h2v1h-2zM11 5h2v1h-2zM3 6h2v1h-2z"/></symbol>
+<symbol id="spr-char-agy-side" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 2h6v1h-6zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM12 5h1v1h-1zM4 6h1v1h-1zM12 6h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM4 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM12 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM11 12h4v1h-4zM4 13h1v1h-1zM15 13h1v1h-1zM4 14h1v1h-1zM15 14h1v1h-1zM4 15h1v1h-1zM11 15h4v1h-4zM4 16h1v1h-1zM11 16h1v1h-1zM4 17h1v1h-1zM10 17h1v1h-1zM4 18h1v1h-1zM10 18h1v1h-1zM4 19h1v1h-1zM10 19h1v1h-1zM5 20h5v1h-5z"/><path fill="#6D4531" d="M5 3h6v1h-6zM5 4h6v1h-6zM5 5h3v1h-3zM5 6h3v1h-3zM5 7h3v1h-3zM5 8h3v1h-3zM5 9h3v1h-3zM5 10h3v1h-3z"/><path fill="#EBB995" d="M8 5h4v1h-4zM8 6h4v1h-4zM8 7h2v1h-2zM11 7h1v1h-1zM8 8h2v1h-2zM11 8h1v1h-1zM8 9h4v1h-4zM8 10h4v1h-4zM13 13h2v1h-2zM13 14h2v1h-2z"/><path fill="#1BA86E" d="M5 11h6v1h-6zM5 12h6v1h-6zM5 13h8v1h-8zM5 14h8v1h-8zM5 15h6v1h-6zM5 16h6v1h-6z"/><path fill="#1E2D29" d="M5 17h5v1h-5zM5 18h5v1h-5zM5 19h5v1h-5z"/></symbol>
+<symbol id="spr-char-cdx-check" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h2v1h-2zM3 3h1v1h-1zM14 3h1v1h-1zM3 4h1v1h-1zM14 4h1v1h-1zM3 5h1v1h-1zM14 5h1v1h-1zM3 6h1v1h-1zM14 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM14 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM14 8h1v1h-1zM3 9h1v1h-1zM14 9h1v1h-1zM3 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM14 11h1v1h-1zM2 12h1v1h-1zM12 12h2v1h-2zM2 13h1v1h-1zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM2 15h1v1h-1zM12 15h1v1h-1zM2 16h1v1h-1zM12 16h1v1h-1zM3 17h2v1h-2zM11 17h1v1h-1zM4 18h1v1h-1zM11 18h1v1h-1zM4 19h1v1h-1zM11 19h1v1h-1zM5 20h6v1h-6z"/><path fill="#2D242C" d="M4 2h8v1h-8zM4 3h2v1h-2zM11 3h1v1h-1zM4 4h8v1h-8zM4 5h2v1h-2zM4 6h2v1h-2z"/><path fill="#4A3C49" d="M6 3h5v1h-5z"/><path fill="#F6D2B8" d="M12 3h2v1h-2zM12 4h2v1h-2zM6 5h5v1h-5zM6 6h6v1h-6zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h1v1h-1zM7 8h2v1h-2zM11 8h1v1h-1zM4 9h8v1h-8zM4 10h1v1h-1zM11 10h1v1h-1zM3 16h1v1h-1z"/><path fill="#1E171E" d="M11 5h1v1h-1z"/><path fill="#1BA86E" d="M12 5h2v1h-2zM12 6h2v1h-2zM12 7h2v1h-2zM12 8h2v1h-2zM12 9h2v1h-2zM12 10h2v1h-2zM4 11h3v1h-3zM9 11h5v1h-5zM4 12h8v1h-8zM4 13h8v1h-8zM4 14h8v1h-8zM4 15h8v1h-8z"/><path fill="#F1B4A3" d="M5 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#DDA88A" d="M5 10h6v1h-6z"/><path fill="#11734A" d="M3 11h1v1h-1zM3 12h1v1h-1zM3 13h1v1h-1zM3 14h1v1h-1zM3 15h1v1h-1zM4 16h8v1h-8z"/><path fill="#EAEFF5" d="M7 11h2v1h-2z"/><path fill="#1E2D29" d="M5 17h6v1h-6zM5 18h6v1h-6zM5 19h6v1h-6z"/></symbol>
+<symbol id="spr-char-cur-type" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM13 13h1v1h-1zM2 14h1v1h-1zM13 14h1v1h-1zM2 15h1v1h-1zM13 15h1v1h-1zM3 16h1v1h-1zM12 16h1v1h-1zM4 17h1v1h-1zM11 17h1v1h-1zM4 18h1v1h-1zM11 18h1v1h-1zM4 19h1v1h-1zM11 19h1v1h-1zM5 20h6v1h-6z"/><path fill="#6D4531" d="M4 2h8v1h-8zM4 3h1v1h-1zM10 3h2v1h-2zM4 4h8v1h-8z"/><path fill="#916047" d="M5 3h5v1h-5z"/><path fill="#4B2D1F" d="M4 5h1v1h-1zM11 5h1v1h-1z"/><path fill="#EBB995" d="M5 5h6v1h-6zM4 6h8v1h-8zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h1v1h-1zM7 8h2v1h-2zM11 8h1v1h-1zM4 9h8v1h-8zM4 10h1v1h-1zM11 10h1v1h-1z"/><path fill="#ECAA95" d="M5 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#CC906B" d="M5 10h6v1h-6z"/><path fill="#11734A" d="M3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM3 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM4 16h8v1h-8z"/><path fill="#1BA86E" d="M4 11h3v1h-3zM9 11h3v1h-3zM4 12h8v1h-8zM4 13h8v1h-8zM4 14h8v1h-8zM4 15h8v1h-8z"/><path fill="#EAEFF5" d="M7 11h2v1h-2z"/><path fill="#1E2D29" d="M5 17h6v1h-6zM5 18h6v1h-6zM5 19h6v1h-6z"/></symbol>
+<symbol id="spr-char-agy-bun" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 0h1v1h-1zM10 0h1v1h-1zM4 1h2v1h-2zM10 1h2v1h-2zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM13 13h1v1h-1zM2 14h1v1h-1zM13 14h1v1h-1zM2 15h1v1h-1zM13 15h1v1h-1zM3 16h1v1h-1zM12 16h1v1h-1zM4 17h1v1h-1zM11 17h1v1h-1zM4 18h1v1h-1zM11 18h1v1h-1zM4 19h1v1h-1zM11 19h1v1h-1zM5 20h6v1h-6z"/><path fill="#4B2D1F" d="M6 0h4v1h-4zM6 1h4v1h-4z"/><path fill="#6D4531" d="M4 2h8v1h-8zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h8v1h-8z"/><path fill="#916047" d="M5 3h6v1h-6z"/><path fill="#F6D2B8" d="M4 5h8v1h-8zM4 6h8v1h-8zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h1v1h-1zM7 8h2v1h-2zM11 8h1v1h-1zM4 9h8v1h-8zM4 10h1v1h-1zM11 10h1v1h-1z"/><path fill="#F1B4A3" d="M5 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#DDA88A" d="M5 10h6v1h-6z"/><path fill="#11734A" d="M3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM3 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM4 16h8v1h-8z"/><path fill="#1BA86E" d="M4 11h3v1h-3zM9 11h3v1h-3zM4 12h8v1h-8zM4 13h8v1h-8zM4 14h8v1h-8zM4 15h8v1h-8z"/><path fill="#EAEFF5" d="M7 11h2v1h-2z"/><path fill="#1E2D29" d="M5 17h6v1h-6zM5 18h6v1h-6zM5 19h6v1h-6z"/></symbol>
+<symbol id="spr-char-wb-type" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM13 13h1v1h-1zM2 14h1v1h-1zM13 14h1v1h-1zM2 15h1v1h-1zM13 15h1v1h-1zM3 16h1v1h-1zM12 16h1v1h-1zM4 17h1v1h-1zM11 17h1v1h-1zM4 18h1v1h-1zM11 18h1v1h-1zM4 19h1v1h-1zM11 19h1v1h-1zM5 20h6v1h-6z"/><path fill="#6D4531" d="M4 2h8v1h-8zM4 3h2v1h-2zM11 3h1v1h-1zM4 4h8v1h-8zM4 5h2v1h-2zM4 6h2v1h-2z"/><path fill="#916047" d="M6 3h5v1h-5z"/><path fill="#F6D2B8" d="M6 5h5v1h-5zM6 6h6v1h-6zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h1v1h-1zM7 8h2v1h-2zM11 8h1v1h-1zM4 9h8v1h-8zM4 10h1v1h-1zM11 10h1v1h-1z"/><path fill="#4B2D1F" d="M11 5h1v1h-1z"/><path fill="#F1B4A3" d="M5 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#DDA88A" d="M5 10h6v1h-6z"/><path fill="#11734A" d="M3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM3 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM4 16h8v1h-8z"/><path fill="#1BA86E" d="M4 11h3v1h-3zM9 11h3v1h-3zM4 12h8v1h-8zM4 13h8v1h-8zM4 14h8v1h-8zM4 15h8v1h-8z"/><path fill="#EAEFF5" d="M7 11h2v1h-2z"/><path fill="#1E2D29" d="M5 17h6v1h-6zM5 18h6v1h-6zM5 19h6v1h-6z"/></symbol>
+<symbol id="spr-char-sleep-body" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 11h6v1h-6zM4 12h1v1h-1zM11 12h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM3 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM12 15h1v1h-1zM3 16h1v1h-1zM12 16h1v1h-1zM3 17h1v1h-1zM12 17h1v1h-1zM3 18h1v1h-1zM12 18h1v1h-1zM3 19h1v1h-1zM12 19h1v1h-1zM4 20h8v1h-8z"/><path fill="#161922" d="M5 12h6v1h-6z"/><path fill="#11734A" d="M4 13h8v1h-8z"/><path fill="#1BA86E" d="M4 14h8v1h-8zM4 15h8v1h-8zM4 16h8v1h-8zM4 17h8v1h-8zM4 18h8v1h-8zM4 19h8v1h-8z"/></symbol>
+<symbol id="spr-char-sleep-head" viewBox="0 0 16 12" shape-rendering="crispEdges"><path fill="#161520" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM2 6h2v1h-2zM5 6h2v1h-2zM9 6h2v1h-2zM12 6h2v1h-2zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM2 10h12v1h-12z"/><path fill="#222733" d="M4 2h1v1h-1zM10 2h2v1h-2zM4 3h8v1h-8zM4 4h8v1h-8z"/><path fill="#3E465C" d="M5 2h5v1h-5z"/><path fill="#EBB995" d="M4 5h8v1h-8zM4 6h1v1h-1zM7 6h2v1h-2zM11 6h1v1h-1zM4 7h8v1h-8z"/><path fill="#1BA86E" d="M2 7h2v1h-2zM12 7h2v1h-2zM2 8h12v1h-12zM2 9h1v1h-1zM13 9h1v1h-1z"/><path fill="#11734A" d="M3 9h10v1h-10z"/></symbol>
+<symbol id="spr-sec-walk" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M3 1h10v1h-10zM2 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM14 13h1v1h-1zM2 14h1v1h-1zM14 14h1v1h-1zM2 15h1v1h-1zM14 15h1v1h-1zM2 16h1v1h-1zM13 16h1v1h-1zM3 17h2v1h-2zM7 17h2v1h-2zM11 17h2v1h-2zM4 18h1v1h-1zM7 18h2v1h-2zM11 18h1v1h-1zM4 19h1v1h-1zM7 19h2v1h-2zM11 19h1v1h-1zM4 20h1v1h-1zM7 20h2v1h-2zM11 20h1v1h-1zM5 21h2v1h-2zM9 21h2v1h-2z"/><path fill="#222C47" d="M3 2h10v1h-10zM3 3h2v1h-2zM8 3h5v1h-5zM3 4h10v1h-10zM3 5h1v1h-1zM12 5h1v1h-1zM12 6h1v1h-1zM12 7h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1z"/><path fill="#55C7F2" d="M5 3h3v1h-3zM3 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1z"/><path fill="#FCE0CB" d="M4 5h8v1h-8zM4 6h8v1h-8zM4 7h2v1h-2zM7 7h2v1h-2zM10 7h2v1h-2zM4 8h2v1h-2zM7 8h2v1h-2zM10 8h2v1h-2zM4 9h8v1h-8zM4 10h8v1h-8z"/><path fill="#28334A" d="M4 11h3v1h-3zM9 11h3v1h-3zM4 12h3v1h-3zM9 12h3v1h-3zM4 13h1v1h-1zM6 13h1v1h-1zM9 13h2v1h-2zM4 14h7v1h-7zM4 15h7v1h-7z"/><path fill="#F3F6FA" d="M7 11h2v1h-2zM7 12h2v1h-2zM7 13h2v1h-2z"/><path fill="#1A2233" d="M3 12h1v1h-1zM12 12h1v1h-1zM3 13h1v1h-1zM3 14h1v1h-1zM3 15h1v1h-1zM3 16h10v1h-10zM5 17h2v1h-2zM9 17h2v1h-2zM5 18h2v1h-2zM9 18h2v1h-2zM5 19h2v1h-2zM9 19h2v1h-2zM5 20h2v1h-2zM9 20h2v1h-2z"/><path fill="#F7D37E" d="M5 13h1v1h-1z"/><path fill="#4ED8F8" d="M11 13h3v1h-3zM11 14h3v1h-3zM11 15h3v1h-3z"/></symbol>
+<symbol id="spr-sec-l0" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 1h6v1h-6zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM3 4h1v1h-1zM11 4h1v1h-1zM3 5h1v1h-1zM11 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM3 11h2v1h-2zM11 11h1v1h-1zM2 12h1v1h-1zM11 12h1v1h-1zM2 13h1v1h-1zM11 13h1v1h-1zM2 14h1v1h-1zM11 14h1v1h-1zM3 15h2v1h-2zM11 15h1v1h-1zM5 16h6v1h-6zM4 17h1v1h-1zM7 17h2v1h-2zM11 17h1v1h-1zM4 18h1v1h-1zM7 18h2v1h-2zM11 18h1v1h-1zM4 19h1v1h-1zM7 19h2v1h-2zM11 19h1v1h-1zM4 20h1v1h-1zM7 20h2v1h-2zM11 20h1v1h-1zM5 21h2v1h-2zM9 21h2v1h-2z"/><path fill="#222C47" d="M5 2h6v1h-6zM5 3h1v1h-1zM9 3h2v1h-2zM8 4h3v1h-3zM8 5h3v1h-3zM8 6h3v1h-3zM8 7h3v1h-3zM8 8h3v1h-3zM8 9h3v1h-3zM5 10h6v1h-6z"/><path fill="#55C7F2" d="M6 3h3v1h-3z"/><path fill="#FCE0CB" d="M4 4h4v1h-4zM4 5h4v1h-4zM4 6h1v1h-1zM6 6h2v1h-2zM4 7h1v1h-1zM6 7h2v1h-2zM4 8h4v1h-4zM4 9h4v1h-4zM8 15h1v1h-1z"/><path fill="#28334A" d="M5 11h3v1h-3zM10 11h1v1h-1zM5 12h3v1h-3zM10 12h1v1h-1zM5 13h3v1h-3zM10 13h1v1h-1zM5 14h3v1h-3zM10 14h1v1h-1zM5 15h3v1h-3zM9 15h2v1h-2z"/><path fill="#1A2233" d="M8 11h2v1h-2zM8 12h2v1h-2zM8 13h2v1h-2zM8 14h2v1h-2zM5 17h2v1h-2zM9 17h2v1h-2zM5 18h2v1h-2zM9 18h2v1h-2zM5 19h2v1h-2zM9 19h2v1h-2zM5 20h2v1h-2zM9 20h2v1h-2z"/><path fill="#4ED8F8" d="M3 12h2v1h-2zM3 13h2v1h-2zM3 14h2v1h-2z"/></symbol>
+<symbol id="spr-sec-l1" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 1h6v1h-6zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM3 4h1v1h-1zM11 4h1v1h-1zM3 5h1v1h-1zM11 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM11 7h1v1h-1zM3 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM3 11h2v1h-2zM11 11h1v1h-1zM2 12h1v1h-1zM11 12h1v1h-1zM2 13h1v1h-1zM11 13h1v1h-1zM2 14h1v1h-1zM11 14h1v1h-1zM3 15h2v1h-2zM11 15h1v1h-1zM5 16h6v1h-6zM6 17h1v1h-1zM9 17h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM7 21h2v1h-2z"/><path fill="#222C47" d="M5 2h6v1h-6zM5 3h1v1h-1zM9 3h2v1h-2zM8 4h3v1h-3zM8 5h3v1h-3zM8 6h3v1h-3zM8 7h3v1h-3zM8 8h3v1h-3zM8 9h3v1h-3zM5 10h6v1h-6z"/><path fill="#55C7F2" d="M6 3h3v1h-3z"/><path fill="#FCE0CB" d="M4 4h4v1h-4zM4 5h4v1h-4zM4 6h1v1h-1zM6 6h2v1h-2zM4 7h1v1h-1zM6 7h2v1h-2zM4 8h4v1h-4zM4 9h4v1h-4zM6 15h1v1h-1z"/><path fill="#28334A" d="M5 11h1v1h-1zM8 11h3v1h-3zM5 12h1v1h-1zM8 12h3v1h-3zM5 13h1v1h-1zM8 13h3v1h-3zM5 14h1v1h-1zM8 14h3v1h-3zM5 15h1v1h-1zM7 15h4v1h-4z"/><path fill="#1A2233" d="M6 11h2v1h-2zM6 12h2v1h-2zM6 13h2v1h-2zM6 14h2v1h-2zM7 17h2v1h-2zM7 18h2v1h-2zM7 19h2v1h-2zM7 20h2v1h-2z"/><path fill="#4ED8F8" d="M3 12h2v1h-2zM3 13h2v1h-2zM3 14h2v1h-2z"/></symbol>
+<symbol id="spr-sec-r0" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 1h6v1h-6zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM12 4h1v1h-1zM4 5h1v1h-1zM12 5h1v1h-1zM4 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM4 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM11 11h2v1h-2zM4 12h1v1h-1zM13 12h1v1h-1zM4 13h1v1h-1zM13 13h1v1h-1zM4 14h1v1h-1zM13 14h1v1h-1zM4 15h1v1h-1zM11 15h2v1h-2zM5 16h6v1h-6zM4 17h1v1h-1zM7 17h2v1h-2zM11 17h1v1h-1zM4 18h1v1h-1zM7 18h2v1h-2zM11 18h1v1h-1zM4 19h1v1h-1zM7 19h2v1h-2zM11 19h1v1h-1zM4 20h1v1h-1zM7 20h2v1h-2zM11 20h1v1h-1zM5 21h2v1h-2zM9 21h2v1h-2z"/><path fill="#222C47" d="M5 2h6v1h-6zM5 3h1v1h-1zM9 3h2v1h-2zM5 4h3v1h-3zM5 5h3v1h-3zM5 6h3v1h-3zM5 7h3v1h-3zM5 8h3v1h-3zM5 9h3v1h-3zM5 10h6v1h-6z"/><path fill="#55C7F2" d="M6 3h3v1h-3z"/><path fill="#FCE0CB" d="M8 4h4v1h-4zM8 5h4v1h-4zM8 6h2v1h-2zM11 6h1v1h-1zM8 7h2v1h-2zM11 7h1v1h-1zM8 8h4v1h-4zM8 9h4v1h-4zM8 15h1v1h-1z"/><path fill="#28334A" d="M5 11h3v1h-3zM10 11h1v1h-1zM5 12h3v1h-3zM10 12h1v1h-1zM5 13h3v1h-3zM10 13h1v1h-1zM5 14h3v1h-3zM10 14h1v1h-1zM5 15h3v1h-3zM9 15h2v1h-2z"/><path fill="#1A2233" d="M8 11h2v1h-2zM8 12h2v1h-2zM8 13h2v1h-2zM8 14h2v1h-2zM5 17h2v1h-2zM9 17h2v1h-2zM5 18h2v1h-2zM9 18h2v1h-2zM5 19h2v1h-2zM9 19h2v1h-2zM5 20h2v1h-2zM9 20h2v1h-2z"/><path fill="#4ED8F8" d="M11 12h2v1h-2zM11 13h2v1h-2zM11 14h2v1h-2z"/></symbol>
+<symbol id="spr-sec-r1" viewBox="0 0 16 22" shape-rendering="crispEdges"><path fill="#161520" d="M5 1h6v1h-6zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM12 4h1v1h-1zM4 5h1v1h-1zM12 5h1v1h-1zM4 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM4 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM4 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM4 11h1v1h-1zM11 11h2v1h-2zM4 12h1v1h-1zM13 12h1v1h-1zM4 13h1v1h-1zM13 13h1v1h-1zM4 14h1v1h-1zM13 14h1v1h-1zM4 15h1v1h-1zM11 15h2v1h-2zM5 16h6v1h-6zM6 17h1v1h-1zM9 17h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM7 21h2v1h-2z"/><path fill="#222C47" d="M5 2h6v1h-6zM5 3h1v1h-1zM9 3h2v1h-2zM5 4h3v1h-3zM5 5h3v1h-3zM5 6h3v1h-3zM5 7h3v1h-3zM5 8h3v1h-3zM5 9h3v1h-3zM5 10h6v1h-6z"/><path fill="#55C7F2" d="M6 3h3v1h-3z"/><path fill="#FCE0CB" d="M8 4h4v1h-4zM8 5h4v1h-4zM8 6h2v1h-2zM11 6h1v1h-1zM8 7h2v1h-2zM11 7h1v1h-1zM8 8h4v1h-4zM8 9h4v1h-4zM6 15h1v1h-1z"/><path fill="#28334A" d="M5 11h1v1h-1zM8 11h3v1h-3zM5 12h1v1h-1zM8 12h3v1h-3zM5 13h1v1h-1zM8 13h3v1h-3zM5 14h1v1h-1zM8 14h3v1h-3zM5 15h1v1h-1zM7 15h4v1h-4z"/><path fill="#1A2233" d="M6 11h2v1h-2zM6 12h2v1h-2zM6 13h2v1h-2zM6 14h2v1h-2zM7 17h2v1h-2zM7 18h2v1h-2zM7 19h2v1h-2zM7 20h2v1h-2z"/><path fill="#4ED8F8" d="M11 12h2v1h-2zM11 13h2v1h-2zM11 14h2v1h-2z"/></symbol>
+<symbol id="spr-sec-portrait" viewBox="0 0 32 36" shape-rendering="crispEdges"><path fill="#161520" d="M25 1h4v1h-4zM11 2h10v1h-10zM24 2h1v1h-1zM29 2h1v1h-1zM9 3h2v1h-2zM21 3h2v1h-2zM24 3h1v1h-1zM29 3h1v1h-1zM8 4h1v1h-1zM23 4h2v1h-2zM29 4h1v1h-1zM8 5h1v1h-1zM23 5h2v1h-2zM29 5h1v1h-1zM8 6h1v1h-1zM23 6h2v1h-2zM29 6h1v1h-1zM7 7h1v1h-1zM24 7h1v1h-1zM29 7h1v1h-1zM7 8h1v1h-1zM24 8h1v1h-1zM29 8h1v1h-1zM7 9h1v1h-1zM24 9h1v1h-1zM29 9h1v1h-1zM7 10h1v1h-1zM24 10h5v1h-5zM7 11h1v1h-1zM24 11h1v1h-1zM6 12h1v1h-1zM24 12h1v1h-1zM6 13h1v1h-1zM24 13h1v1h-1zM6 14h1v1h-1zM24 14h1v1h-1zM6 15h1v1h-1zM24 15h1v1h-1zM7 16h1v1h-1zM24 16h1v1h-1zM7 17h1v1h-1zM24 17h1v1h-1zM7 18h1v1h-1zM24 18h1v1h-1zM7 19h1v1h-1zM24 19h1v1h-1zM7 20h1v1h-1zM24 20h1v1h-1zM7 21h1v1h-1zM24 21h1v1h-1zM6 22h1v1h-1zM25 22h1v1h-1zM6 23h1v1h-1zM25 23h1v1h-1zM6 24h1v1h-1zM25 24h4v1h-4zM6 25h1v1h-1zM29 25h1v1h-1zM6 26h1v1h-1zM29 26h1v1h-1zM6 27h1v1h-1zM29 27h1v1h-1zM6 28h1v1h-1zM29 28h1v1h-1zM6 29h1v1h-1zM29 29h1v1h-1zM6 30h1v1h-1zM29 30h1v1h-1zM6 31h1v1h-1zM29 31h1v1h-1zM6 32h1v1h-1zM29 32h1v1h-1zM6 33h1v1h-1zM29 33h1v1h-1zM7 34h22v1h-22z"/><path fill="#F5584F" d="M25 2h4v1h-4zM25 3h1v1h-1zM28 3h1v1h-1zM25 4h1v1h-1zM28 4h1v1h-1zM25 5h1v1h-1zM28 5h1v1h-1zM25 6h4v1h-4zM25 7h1v1h-1zM28 7h1v1h-1zM25 8h1v1h-1zM28 8h1v1h-1zM25 9h4v1h-4z"/><path fill="#222C47" d="M11 3h10v1h-10zM9 4h14v1h-14zM9 5h3v1h-3zM20 5h3v1h-3zM9 6h14v1h-14zM9 7h14v1h-14zM9 8h14v1h-14zM8 9h6v1h-6zM17 9h1v1h-1zM19 9h5v1h-5zM8 10h5v1h-5zM19 10h5v1h-5zM9 11h1v1h-1zM22 11h2v1h-2zM9 12h1v1h-1zM22 12h2v1h-2zM9 13h1v1h-1zM22 13h2v1h-2zM9 14h1v1h-1zM22 14h2v1h-2zM9 15h1v1h-1zM22 15h2v1h-2zM22 16h2v1h-2zM8 17h2v1h-2zM22 17h2v1h-2zM8 18h2v1h-2zM22 18h2v1h-2z"/><path fill="#FFFFFF" d="M26 3h2v1h-2zM26 4h2v1h-2zM26 5h2v1h-2zM26 7h2v1h-2zM26 8h2v1h-2zM12 12h1v1h-1zM18 12h1v1h-1z"/><path fill="#3D5280" d="M12 5h2v1h-2zM17 5h3v1h-3z"/><path fill="#55C7F2" d="M14 5h3v1h-3z"/><path fill="#151B2E" d="M8 7h1v1h-1zM23 7h1v1h-1zM8 8h1v1h-1zM23 8h1v1h-1zM8 19h6v1h-6zM18 19h6v1h-6zM8 20h6v1h-6zM18 20h6v1h-6z"/><path fill="#FCE0CB" d="M14 9h3v1h-3zM18 9h1v1h-1zM13 10h6v1h-6zM10 11h12v1h-12zM10 12h2v1h-2zM14 12h4v1h-4zM20 12h2v1h-2zM10 13h2v1h-2zM14 13h4v1h-4zM20 13h2v1h-2zM10 14h2v1h-2zM14 14h4v1h-4zM20 14h2v1h-2zM10 15h1v1h-1zM13 15h6v1h-6zM21 15h1v1h-1zM13 16h2v1h-2zM17 16h5v1h-5zM10 17h12v1h-12zM10 18h1v1h-1zM21 18h1v1h-1zM18 28h2v1h-2zM18 29h2v1h-2zM18 30h2v1h-2z"/><path fill="#D8F8FF" d="M8 11h1v1h-1z"/><path fill="#64E3FF" d="M7 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM12 16h1v1h-1zM21 27h6v1h-6z"/><path fill="#191F30" d="M13 12h1v1h-1zM19 12h1v1h-1zM12 13h2v1h-2zM18 13h2v1h-2zM12 14h1v1h-1zM18 14h1v1h-1z"/><path fill="#5AD2F4" d="M13 14h1v1h-1zM19 14h1v1h-1z"/><path fill="#F29B9B" d="M11 15h2v1h-2zM19 15h2v1h-2z"/><path fill="#E2E8F0" d="M8 16h4v1h-4z"/><path fill="#D16B74" d="M15 16h2v1h-2z"/><path fill="#E3B292" d="M11 18h10v1h-10zM14 19h4v1h-4zM14 20h4v1h-4z"/><path fill="#28334A" d="M8 21h5v1h-5zM19 21h5v1h-5zM7 22h5v1h-5zM20 22h5v1h-5zM8 23h4v1h-4zM20 23h4v1h-4zM8 24h2v1h-2zM11 24h1v1h-1zM20 24h4v1h-4zM8 25h1v1h-1zM11 25h1v1h-1zM8 26h4v1h-4zM8 27h6v1h-6zM18 27h1v1h-1zM8 28h7v1h-7zM17 28h1v1h-1zM8 29h7v1h-7zM17 29h1v1h-1zM8 30h7v1h-7zM17 30h1v1h-1zM8 31h11v1h-11zM8 32h11v1h-11zM8 33h11v1h-11z"/><path fill="#F3F6FA" d="M13 21h6v1h-6zM14 22h4v1h-4zM14 23h4v1h-4zM14 24h4v1h-4zM14 25h4v1h-4zM14 26h4v1h-4zM14 27h4v1h-4zM15 28h2v1h-2zM15 29h2v1h-2zM15 30h2v1h-2z"/><path fill="#1A2233" d="M12 22h2v1h-2zM18 22h2v1h-2zM7 23h1v1h-1zM12 23h2v1h-2zM18 23h2v1h-2zM24 23h1v1h-1zM7 24h1v1h-1zM12 24h2v1h-2zM18 24h2v1h-2zM24 24h1v1h-1zM7 25h1v1h-1zM12 25h2v1h-2zM18 25h1v1h-1zM7 26h1v1h-1zM12 26h2v1h-2zM18 26h1v1h-1zM7 27h1v1h-1zM7 28h1v1h-1zM7 29h1v1h-1zM7 30h1v1h-1zM7 31h1v1h-1zM7 32h1v1h-1zM7 33h1v1h-1z"/><path fill="#F7D37E" d="M10 24h1v1h-1zM10 25h1v1h-1zM21 31h5v1h-5z"/><path fill="#FFF2AA" d="M9 25h1v1h-1z"/><path fill="#26324A" d="M19 25h10v1h-10zM19 26h1v1h-1zM28 26h1v1h-1zM19 27h1v1h-1zM28 27h1v1h-1zM28 28h1v1h-1zM28 29h1v1h-1zM28 30h1v1h-1zM19 31h1v1h-1zM28 31h1v1h-1zM19 32h1v1h-1zM28 32h1v1h-1zM19 33h10v1h-10z"/><path fill="#101829" d="M20 26h8v1h-8zM20 27h1v1h-1zM27 27h1v1h-1zM20 28h8v1h-8zM20 29h1v1h-1zM25 29h3v1h-3zM20 30h8v1h-8zM20 31h1v1h-1zM26 31h2v1h-2zM20 32h8v1h-8z"/><path fill="#4CE098" d="M21 29h4v1h-4z"/></symbol>
+<symbol id="spr-sec-portrait-2" viewBox="0 0 32 36" shape-rendering="crispEdges"><path fill="#161520" d="M25 0h4v1h-4zM11 1h10v1h-10zM24 1h1v1h-1zM29 1h1v1h-1zM9 2h2v1h-2zM21 2h2v1h-2zM24 2h1v1h-1zM29 2h1v1h-1zM8 3h1v1h-1zM23 3h2v1h-2zM29 3h1v1h-1zM8 4h1v1h-1zM23 4h2v1h-2zM29 4h1v1h-1zM8 5h1v1h-1zM23 5h2v1h-2zM29 5h1v1h-1zM7 6h1v1h-1zM24 6h1v1h-1zM29 6h1v1h-1zM7 7h1v1h-1zM24 7h1v1h-1zM29 7h1v1h-1zM7 8h1v1h-1zM24 8h1v1h-1zM29 8h1v1h-1zM7 9h1v1h-1zM24 9h5v1h-5zM7 10h1v1h-1zM24 10h1v1h-1zM6 11h1v1h-1zM24 11h1v1h-1zM6 12h1v1h-1zM24 12h1v1h-1zM6 13h1v1h-1zM24 13h1v1h-1zM6 14h1v1h-1zM24 14h1v1h-1zM7 15h1v1h-1zM24 15h1v1h-1zM7 16h1v1h-1zM24 16h1v1h-1zM7 17h1v1h-1zM24 17h1v1h-1zM7 18h1v1h-1zM24 18h1v1h-1zM7 19h1v1h-1zM24 19h1v1h-1zM7 20h1v1h-1zM24 20h1v1h-1zM6 21h1v1h-1zM25 21h1v1h-1zM6 22h1v1h-1zM25 22h1v1h-1zM6 23h1v1h-1zM25 23h1v1h-1zM6 24h1v1h-1zM25 24h4v1h-4zM6 25h1v1h-1zM29 25h1v1h-1zM6 26h1v1h-1zM29 26h1v1h-1zM6 27h1v1h-1zM29 27h1v1h-1zM6 28h1v1h-1zM29 28h1v1h-1zM6 29h1v1h-1zM29 29h1v1h-1zM6 30h1v1h-1zM29 30h1v1h-1zM6 31h1v1h-1zM29 31h1v1h-1zM6 32h1v1h-1zM29 32h1v1h-1zM7 33h12v1h-12zM29 33h1v1h-1zM19 34h10v1h-10z"/><path fill="#F5584F" d="M25 1h4v1h-4zM25 2h1v1h-1zM28 2h1v1h-1zM25 3h1v1h-1zM28 3h1v1h-1zM25 4h1v1h-1zM28 4h1v1h-1zM25 5h4v1h-4zM25 6h1v1h-1zM28 6h1v1h-1zM25 7h1v1h-1zM28 7h1v1h-1zM25 8h4v1h-4z"/><path fill="#222C47" d="M11 2h10v1h-10zM9 3h14v1h-14zM9 4h3v1h-3zM20 4h3v1h-3zM9 5h14v1h-14zM9 6h14v1h-14zM9 7h14v1h-14zM8 8h6v1h-6zM17 8h1v1h-1zM19 8h5v1h-5zM8 9h5v1h-5zM19 9h5v1h-5zM9 10h1v1h-1zM22 10h2v1h-2zM9 11h1v1h-1zM22 11h2v1h-2zM9 12h1v1h-1zM22 12h2v1h-2zM9 13h1v1h-1zM22 13h2v1h-2zM9 14h1v1h-1zM22 14h2v1h-2zM22 15h2v1h-2zM8 16h2v1h-2zM22 16h2v1h-2zM8 17h2v1h-2zM22 17h2v1h-2z"/><path fill="#FFFFFF" d="M26 2h2v1h-2zM26 3h2v1h-2zM26 4h2v1h-2zM26 6h2v1h-2zM26 7h2v1h-2zM12 11h1v1h-1zM18 11h1v1h-1z"/><path fill="#3D5280" d="M12 4h2v1h-2zM17 4h3v1h-3z"/><path fill="#55C7F2" d="M14 4h3v1h-3z"/><path fill="#151B2E" d="M8 6h1v1h-1zM23 6h1v1h-1zM8 7h1v1h-1zM23 7h1v1h-1zM8 18h6v1h-6zM18 18h6v1h-6zM8 19h6v1h-6zM18 19h6v1h-6z"/><path fill="#FCE0CB" d="M14 8h3v1h-3zM18 8h1v1h-1zM13 9h6v1h-6zM10 10h12v1h-12zM10 11h2v1h-2zM14 11h4v1h-4zM20 11h2v1h-2zM10 12h2v1h-2zM14 12h4v1h-4zM20 12h2v1h-2zM10 13h2v1h-2zM14 13h4v1h-4zM20 13h2v1h-2zM10 14h1v1h-1zM13 14h6v1h-6zM21 14h1v1h-1zM13 15h2v1h-2zM17 15h5v1h-5zM10 16h5v1h-5zM17 16h5v1h-5zM10 17h1v1h-1zM21 17h1v1h-1zM18 28h2v1h-2zM18 29h2v1h-2zM18 30h2v1h-2z"/><path fill="#D8F8FF" d="M8 10h1v1h-1z"/><path fill="#64E3FF" d="M7 11h2v1h-2zM7 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2zM12 15h1v1h-1zM21 27h6v1h-6z"/><path fill="#191F30" d="M13 11h1v1h-1zM19 11h1v1h-1zM12 12h2v1h-2zM18 12h2v1h-2zM12 13h1v1h-1zM18 13h1v1h-1z"/><path fill="#5AD2F4" d="M13 13h1v1h-1zM19 13h1v1h-1z"/><path fill="#F29B9B" d="M11 14h2v1h-2zM19 14h2v1h-2z"/><path fill="#E2E8F0" d="M8 15h4v1h-4z"/><path fill="#D16B74" d="M15 15h2v1h-2zM15 16h2v1h-2z"/><path fill="#E3B292" d="M11 17h10v1h-10zM14 18h4v1h-4zM14 19h4v1h-4z"/><path fill="#28334A" d="M8 20h5v1h-5zM19 20h5v1h-5zM7 21h5v1h-5zM20 21h5v1h-5zM8 22h4v1h-4zM20 22h4v1h-4zM8 23h2v1h-2zM11 23h1v1h-1zM20 23h4v1h-4zM8 24h1v1h-1zM11 24h1v1h-1zM20 24h4v1h-4zM8 25h4v1h-4zM8 26h6v1h-6zM18 26h1v1h-1zM8 27h7v1h-7zM17 27h2v1h-2zM8 28h7v1h-7zM17 28h1v1h-1zM8 29h7v1h-7zM17 29h1v1h-1zM8 30h10v1h-10zM8 31h11v1h-11zM8 32h11v1h-11z"/><path fill="#F3F6FA" d="M13 20h6v1h-6zM14 21h4v1h-4zM14 22h4v1h-4zM14 23h4v1h-4zM14 24h4v1h-4zM14 25h4v1h-4zM14 26h4v1h-4zM15 27h2v1h-2zM15 28h2v1h-2zM15 29h2v1h-2z"/><path fill="#1A2233" d="M12 21h2v1h-2zM18 21h2v1h-2zM7 22h1v1h-1zM12 22h2v1h-2zM18 22h2v1h-2zM24 22h1v1h-1zM7 23h1v1h-1zM12 23h2v1h-2zM18 23h2v1h-2zM24 23h1v1h-1zM7 24h1v1h-1zM12 24h2v1h-2zM18 24h2v1h-2zM24 24h1v1h-1zM7 25h1v1h-1zM12 25h2v1h-2zM18 25h1v1h-1zM7 26h1v1h-1zM7 27h1v1h-1zM7 28h1v1h-1zM7 29h1v1h-1zM7 30h1v1h-1zM7 31h1v1h-1zM7 32h1v1h-1z"/><path fill="#F7D37E" d="M10 23h1v1h-1zM10 24h1v1h-1zM21 31h5v1h-5z"/><path fill="#FFF2AA" d="M9 24h1v1h-1z"/><path fill="#26324A" d="M19 25h10v1h-10zM19 26h1v1h-1zM28 26h1v1h-1zM19 27h1v1h-1zM28 27h1v1h-1zM28 28h1v1h-1zM28 29h1v1h-1zM28 30h1v1h-1zM19 31h1v1h-1zM28 31h1v1h-1zM19 32h1v1h-1zM28 32h1v1h-1zM19 33h10v1h-10z"/><path fill="#101829" d="M20 26h8v1h-8zM20 27h1v1h-1zM27 27h1v1h-1zM20 28h8v1h-8zM20 29h1v1h-1zM25 29h3v1h-3zM20 30h8v1h-8zM20 31h1v1h-1zM26 31h2v1h-2zM20 32h8v1h-8z"/><path fill="#4CE098" d="M21 29h4v1h-4z"/></symbol>
+<symbol id="spr-sec-portrait-calm" viewBox="0 0 32 36" shape-rendering="crispEdges"><path fill="#161520" d="M11 2h10v1h-10zM9 3h2v1h-2zM21 3h2v1h-2zM27 3h1v1h-1zM8 4h1v1h-1zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM8 5h1v1h-1zM23 5h1v1h-1zM25 5h1v1h-1zM27 5h1v1h-1zM8 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM7 7h1v1h-1zM24 7h1v1h-1zM7 8h1v1h-1zM24 8h1v1h-1zM7 9h1v1h-1zM24 9h1v1h-1zM7 10h1v1h-1zM24 10h1v1h-1zM7 11h1v1h-1zM24 11h1v1h-1zM6 12h1v1h-1zM24 12h1v1h-1zM6 13h1v1h-1zM24 13h1v1h-1zM6 14h1v1h-1zM24 14h1v1h-1zM6 15h1v1h-1zM24 15h1v1h-1zM7 16h1v1h-1zM24 16h1v1h-1zM7 17h1v1h-1zM24 17h1v1h-1zM7 18h1v1h-1zM24 18h1v1h-1zM7 19h1v1h-1zM24 19h1v1h-1zM7 20h1v1h-1zM24 20h1v1h-1zM7 21h1v1h-1zM24 21h1v1h-1zM6 22h1v1h-1zM25 22h1v1h-1zM6 23h1v1h-1zM25 23h1v1h-1zM6 24h1v1h-1zM25 24h4v1h-4zM6 25h1v1h-1zM29 25h1v1h-1zM6 26h1v1h-1zM29 26h1v1h-1zM6 27h1v1h-1zM29 27h1v1h-1zM6 28h1v1h-1zM29 28h1v1h-1zM6 29h1v1h-1zM29 29h1v1h-1zM6 30h1v1h-1zM29 30h1v1h-1zM6 31h1v1h-1zM29 31h1v1h-1zM6 32h1v1h-1zM29 32h1v1h-1zM6 33h1v1h-1zM29 33h1v1h-1zM7 34h22v1h-22z"/><path fill="#222C47" d="M11 3h10v1h-10zM9 4h14v1h-14zM9 5h3v1h-3zM20 5h3v1h-3zM9 6h14v1h-14zM9 7h14v1h-14zM9 8h14v1h-14zM8 9h6v1h-6zM17 9h1v1h-1zM19 9h5v1h-5zM8 10h5v1h-5zM19 10h5v1h-5zM9 11h1v1h-1zM22 11h2v1h-2zM9 12h1v1h-1zM22 12h2v1h-2zM9 13h1v1h-1zM22 13h2v1h-2zM9 14h1v1h-1zM22 14h2v1h-2zM9 15h1v1h-1zM22 15h2v1h-2zM22 16h2v1h-2zM8 17h2v1h-2zM22 17h2v1h-2zM8 18h2v1h-2zM22 18h2v1h-2z"/><path fill="#FFF6C2" d="M27 4h1v1h-1z"/><path fill="#3D5280" d="M12 5h2v1h-2zM17 5h3v1h-3z"/><path fill="#55C7F2" d="M14 5h3v1h-3z"/><path fill="#F7D37E" d="M26 5h1v1h-1zM10 24h1v1h-1zM10 25h1v1h-1zM21 31h5v1h-5z"/><path fill="#151B2E" d="M8 7h1v1h-1zM23 7h1v1h-1zM8 8h1v1h-1zM23 8h1v1h-1zM8 19h6v1h-6zM18 19h6v1h-6zM8 20h6v1h-6zM18 20h6v1h-6z"/><path fill="#FCE0CB" d="M14 9h3v1h-3zM18 9h1v1h-1zM13 10h6v1h-6zM10 11h12v1h-12zM10 12h2v1h-2zM14 12h4v1h-4zM20 12h2v1h-2zM10 13h2v1h-2zM14 13h4v1h-4zM20 13h2v1h-2zM10 14h2v1h-2zM14 14h4v1h-4zM20 14h2v1h-2zM10 15h1v1h-1zM13 15h6v1h-6zM21 15h1v1h-1zM13 16h2v1h-2zM17 16h5v1h-5zM10 17h12v1h-12zM10 18h1v1h-1zM21 18h1v1h-1zM18 28h2v1h-2zM18 29h2v1h-2zM18 30h2v1h-2z"/><path fill="#D8F8FF" d="M8 11h1v1h-1z"/><path fill="#64E3FF" d="M7 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM12 16h1v1h-1zM21 27h6v1h-6z"/><path fill="#FFFFFF" d="M12 12h1v1h-1zM18 12h1v1h-1z"/><path fill="#191F30" d="M13 12h1v1h-1zM19 12h1v1h-1zM12 13h2v1h-2zM18 13h2v1h-2zM12 14h1v1h-1zM18 14h1v1h-1z"/><path fill="#5AD2F4" d="M13 14h1v1h-1zM19 14h1v1h-1z"/><path fill="#F29B9B" d="M11 15h2v1h-2zM19 15h2v1h-2z"/><path fill="#E2E8F0" d="M8 16h4v1h-4z"/><path fill="#C97D7A" d="M15 16h2v1h-2z"/><path fill="#E3B292" d="M11 18h10v1h-10zM14 19h4v1h-4zM14 20h4v1h-4z"/><path fill="#28334A" d="M8 21h5v1h-5zM19 21h5v1h-5zM7 22h5v1h-5zM20 22h5v1h-5zM8 23h4v1h-4zM20 23h4v1h-4zM8 24h2v1h-2zM11 24h1v1h-1zM20 24h4v1h-4zM8 25h1v1h-1zM11 25h1v1h-1zM8 26h4v1h-4zM8 27h6v1h-6zM18 27h1v1h-1zM8 28h7v1h-7zM17 28h1v1h-1zM8 29h7v1h-7zM17 29h1v1h-1zM8 30h7v1h-7zM17 30h1v1h-1zM8 31h11v1h-11zM8 32h11v1h-11zM8 33h11v1h-11z"/><path fill="#F3F6FA" d="M13 21h6v1h-6zM14 22h4v1h-4zM14 23h4v1h-4zM14 24h4v1h-4zM14 25h4v1h-4zM14 26h4v1h-4zM14 27h4v1h-4zM15 28h2v1h-2zM15 29h2v1h-2zM15 30h2v1h-2z"/><path fill="#1A2233" d="M12 22h2v1h-2zM18 22h2v1h-2zM7 23h1v1h-1zM12 23h2v1h-2zM18 23h2v1h-2zM24 23h1v1h-1zM7 24h1v1h-1zM12 24h2v1h-2zM18 24h2v1h-2zM24 24h1v1h-1zM7 25h1v1h-1zM12 25h2v1h-2zM18 25h1v1h-1zM7 26h1v1h-1zM12 26h2v1h-2zM18 26h1v1h-1zM7 27h1v1h-1zM7 28h1v1h-1zM7 29h1v1h-1zM7 30h1v1h-1zM7 31h1v1h-1zM7 32h1v1h-1zM7 33h1v1h-1z"/><path fill="#FFF2AA" d="M9 25h1v1h-1z"/><path fill="#26324A" d="M19 25h10v1h-10zM19 26h1v1h-1zM28 26h1v1h-1zM19 27h1v1h-1zM28 27h1v1h-1zM28 28h1v1h-1zM28 29h1v1h-1zM28 30h1v1h-1zM19 31h1v1h-1zM28 31h1v1h-1zM19 32h1v1h-1zM28 32h1v1h-1zM19 33h10v1h-10z"/><path fill="#101829" d="M20 26h8v1h-8zM20 27h1v1h-1zM27 27h1v1h-1zM20 28h8v1h-8zM20 29h1v1h-1zM25 29h3v1h-3zM20 30h8v1h-8zM20 31h1v1h-1zM26 31h2v1h-2zM20 32h8v1h-8z"/><path fill="#4CE098" d="M21 29h4v1h-4z"/></symbol>
+<symbol id="spr-sec-portrait-calm-2" viewBox="0 0 32 36" shape-rendering="crispEdges"><path fill="#161520" d="M11 2h10v1h-10zM9 3h2v1h-2zM21 3h2v1h-2zM27 3h1v1h-1zM8 4h1v1h-1zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM8 5h1v1h-1zM23 5h1v1h-1zM25 5h1v1h-1zM27 5h1v1h-1zM8 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM7 7h1v1h-1zM24 7h1v1h-1zM7 8h1v1h-1zM24 8h1v1h-1zM7 9h1v1h-1zM24 9h1v1h-1zM7 10h1v1h-1zM24 10h1v1h-1zM7 11h1v1h-1zM24 11h1v1h-1zM6 12h1v1h-1zM24 12h1v1h-1zM6 13h1v1h-1zM24 13h1v1h-1zM6 14h1v1h-1zM12 14h2v1h-2zM18 14h2v1h-2zM24 14h1v1h-1zM6 15h1v1h-1zM24 15h1v1h-1zM7 16h1v1h-1zM24 16h1v1h-1zM7 17h1v1h-1zM24 17h1v1h-1zM7 18h1v1h-1zM24 18h1v1h-1zM7 19h1v1h-1zM24 19h1v1h-1zM7 20h1v1h-1zM24 20h1v1h-1zM7 21h1v1h-1zM24 21h1v1h-1zM6 22h1v1h-1zM25 22h1v1h-1zM6 23h1v1h-1zM25 23h1v1h-1zM6 24h1v1h-1zM25 24h4v1h-4zM6 25h1v1h-1zM29 25h1v1h-1zM6 26h1v1h-1zM29 26h1v1h-1zM6 27h1v1h-1zM29 27h1v1h-1zM6 28h1v1h-1zM29 28h1v1h-1zM6 29h1v1h-1zM29 29h1v1h-1zM6 30h1v1h-1zM29 30h1v1h-1zM6 31h1v1h-1zM29 31h1v1h-1zM6 32h1v1h-1zM29 32h1v1h-1zM6 33h1v1h-1zM29 33h1v1h-1zM7 34h22v1h-22z"/><path fill="#222C47" d="M11 3h10v1h-10zM9 4h14v1h-14zM9 5h3v1h-3zM20 5h3v1h-3zM9 6h14v1h-14zM9 7h14v1h-14zM9 8h14v1h-14zM8 9h6v1h-6zM17 9h1v1h-1zM19 9h5v1h-5zM8 10h5v1h-5zM19 10h5v1h-5zM9 11h1v1h-1zM22 11h2v1h-2zM9 12h1v1h-1zM22 12h2v1h-2zM9 13h1v1h-1zM22 13h2v1h-2zM9 14h1v1h-1zM22 14h2v1h-2zM9 15h1v1h-1zM22 15h2v1h-2zM22 16h2v1h-2zM8 17h2v1h-2zM22 17h2v1h-2zM8 18h2v1h-2zM22 18h2v1h-2z"/><path fill="#FFF6C2" d="M27 4h1v1h-1z"/><path fill="#3D5280" d="M12 5h2v1h-2zM17 5h3v1h-3z"/><path fill="#55C7F2" d="M14 5h3v1h-3z"/><path fill="#F7D37E" d="M26 5h1v1h-1zM10 24h1v1h-1zM10 25h1v1h-1zM21 31h5v1h-5z"/><path fill="#151B2E" d="M8 7h1v1h-1zM23 7h1v1h-1zM8 8h1v1h-1zM23 8h1v1h-1zM8 19h6v1h-6zM18 19h6v1h-6zM8 20h6v1h-6zM18 20h6v1h-6z"/><path fill="#FCE0CB" d="M14 9h3v1h-3zM18 9h1v1h-1zM13 10h6v1h-6zM10 11h12v1h-12zM10 12h12v1h-12zM10 13h12v1h-12zM10 14h2v1h-2zM14 14h4v1h-4zM20 14h2v1h-2zM10 15h1v1h-1zM13 15h6v1h-6zM21 15h1v1h-1zM13 16h2v1h-2zM17 16h5v1h-5zM10 17h12v1h-12zM10 18h1v1h-1zM21 18h1v1h-1zM18 28h2v1h-2zM18 29h2v1h-2zM18 30h2v1h-2z"/><path fill="#D8F8FF" d="M8 11h1v1h-1z"/><path fill="#64E3FF" d="M7 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2zM12 16h1v1h-1zM21 27h6v1h-6z"/><path fill="#F29B9B" d="M11 15h2v1h-2zM19 15h2v1h-2z"/><path fill="#E2E8F0" d="M8 16h4v1h-4z"/><path fill="#C97D7A" d="M15 16h2v1h-2z"/><path fill="#E3B292" d="M11 18h10v1h-10zM14 19h4v1h-4zM14 20h4v1h-4z"/><path fill="#28334A" d="M8 21h5v1h-5zM19 21h5v1h-5zM7 22h5v1h-5zM20 22h5v1h-5zM8 23h4v1h-4zM20 23h4v1h-4zM8 24h2v1h-2zM11 24h1v1h-1zM20 24h4v1h-4zM8 25h1v1h-1zM11 25h1v1h-1zM8 26h4v1h-4zM8 27h6v1h-6zM18 27h1v1h-1zM8 28h7v1h-7zM17 28h1v1h-1zM8 29h7v1h-7zM17 29h1v1h-1zM8 30h7v1h-7zM17 30h1v1h-1zM8 31h11v1h-11zM8 32h11v1h-11zM8 33h11v1h-11z"/><path fill="#F3F6FA" d="M13 21h6v1h-6zM14 22h4v1h-4zM14 23h4v1h-4zM14 24h4v1h-4zM14 25h4v1h-4zM14 26h4v1h-4zM14 27h4v1h-4zM15 28h2v1h-2zM15 29h2v1h-2zM15 30h2v1h-2z"/><path fill="#1A2233" d="M12 22h2v1h-2zM18 22h2v1h-2zM7 23h1v1h-1zM12 23h2v1h-2zM18 23h2v1h-2zM24 23h1v1h-1zM7 24h1v1h-1zM12 24h2v1h-2zM18 24h2v1h-2zM24 24h1v1h-1zM7 25h1v1h-1zM12 25h2v1h-2zM18 25h1v1h-1zM7 26h1v1h-1zM12 26h2v1h-2zM18 26h1v1h-1zM7 27h1v1h-1zM7 28h1v1h-1zM7 29h1v1h-1zM7 30h1v1h-1zM7 31h1v1h-1zM7 32h1v1h-1zM7 33h1v1h-1z"/><path fill="#FFF2AA" d="M9 25h1v1h-1z"/><path fill="#26324A" d="M19 25h10v1h-10zM19 26h1v1h-1zM28 26h1v1h-1zM19 27h1v1h-1zM28 27h1v1h-1zM28 28h1v1h-1zM28 29h1v1h-1zM28 30h1v1h-1zM19 31h1v1h-1zM28 31h1v1h-1zM19 32h1v1h-1zM28 32h1v1h-1zM19 33h10v1h-10z"/><path fill="#101829" d="M20 26h8v1h-8zM20 27h1v1h-1zM27 27h1v1h-1zM20 28h8v1h-8zM20 29h1v1h-1zM25 29h3v1h-3zM20 30h8v1h-8zM20 31h1v1h-1zM26 31h2v1h-2zM20 32h8v1h-8z"/><path fill="#4CE098" d="M21 29h4v1h-4z"/></symbol>
+    </defs>
+  </svg>
+
+<!-- Floating Precision Glass Nav Pill (Pure Vector Brand Mark) -->
+  <nav class="b-nav" aria-label="Primary navigation">
+    <a class="b-brand" href="#top" aria-label="WayIsland Home">
+      <svg class="b-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
+        <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="5.5" fill="#0B0D11" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+        <path d="M5 6.5h14v2.6a2.4 2.4 0 0 1-2.4 2.4H7.4A2.4 2.4 0 0 1 5 9.1V6.5z" fill="#000" stroke="rgba(255,255,255,0.22)" stroke-width="0.9"/>
+        <circle cx="8.5" cy="9" r="1.35" fill="#52B8FF"/>
+        <circle cx="12" cy="9" r="1.35" fill="#3DE699"/>
+        <circle cx="15.5" cy="9" r="1.35" fill="#F59E57"/>
+        <rect x="5" y="14" width="5" height="4.2" rx="0.8" fill="rgba(255,255,255,0.22)"/>
+        <rect x="11.2" y="14" width="7.8" height="4.2" rx="0.8" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.22)" stroke-width="0.7"/>
+      </svg>
+      <span>WayIsland</span>
+    </a>
+
+    <div class="b-nav-links">
+      <a href="#blueprint"><span data-lang="en">Floor Plan</span><span data-lang="zh">平面图</span></a>
+      <a href="#secretary"><span data-lang="en">Secretary</span><span data-lang="zh">AI 秘书</span></a>
+      <a href="#architecture"><span data-lang="en">Architecture</span><span data-lang="zh">架构</span></a>
+      <a href="#install"><span data-lang="en">Install</span><span data-lang="zh">安装</span></a>
+      <a href="#faq"><span data-lang="en">FAQ</span><span data-lang="zh">问答</span></a>
+    </div>
+
+    <div class="b-nav-right">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-seg" type="button" data-set-lang="en">EN</button>
+        <button class="lang-seg" type="button" data-set-lang="zh">中文</button>
+      </div>
+      <a class="b-gh-link" href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn-ghost btn-nav" href="#install">
+        <span data-lang="en">Install</span><span data-lang="zh">安装</span>
+      </a>
+    </div>
+  </nav>
+
+  <main id="top">
+
+    <!-- ① HERO: Monochrome Smoked-Glass Optical Stage -->
+    <section class="b-hero" aria-labelledby="hero-title">
+      <div class="b-light-stage" aria-hidden="true">
+        <div class="b-beam"></div>
+        <div class="b-beam"></div>
+        <div class="b-beam"></div>
+        <div class="b-beam"></div>
+        <div class="b-beam"></div>
+        <div class="b-beam"></div>
+      </div>
+      <div class="b-vignette" aria-hidden="true"></div>
+
+      <div class="b-hero-content">
+        <h1 class="b-h1" id="hero-title">
+          <span data-lang="en">Every agent,<br />one notch.</span>
+          <span data-lang="zh">所有 AI 代理，<br />收进一个刘海。</span>
+        </h1>
+
+        <p class="b-sub">
+          <span data-lang="en">A ~10 MB native Swift pixel office for Claude Code, Codex,<br class="br-desk" /> Cursor, Antigravity and WorkBuddy.</span>
+          <span data-lang="zh">约 10 MB 原生 Swift 像素办公室，把 Claude Code、Codex、<br class="br-desk" /> Cursor、Antigravity 与 WorkBuddy 装进 Mac 刘海。</span>
+        </p>
+
+        <div class="b-actions">
+          <a class="btn-primary" href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">
+            <span data-lang="en">View on GitHub</span><span data-lang="zh">前往 GitHub 获取</span>
+          </a>
+
+          <button class="brew-btn" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash" aria-label="Copy source install command">
+            <span class="brew-prompt">$</span>
+            <code>curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash</code>
+            <span class="brew-hint" data-en="Copy" data-zh="复制" data-copied-en="Copied" data-copied-zh="已复制">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <a class="b-status-pill" href="#blueprint">
+        <span class="b-pill-icon" aria-hidden="true">
+          <svg width="28" height="12" viewBox="0 0 28 12" fill="none">
+            <circle cx="5" cy="6" r="3.4" stroke="#52B8FF" stroke-width="1.6"/>
+            <circle cx="14" cy="6" r="3.4" stroke="#3DE699" stroke-width="1.6"/>
+            <circle cx="23" cy="6" r="3.4" stroke="#F59E57" stroke-width="1.6"/>
+          </svg>
+        </span>
+        <span class="b-pill-text">
+          <strong><span data-lang="en">WayIsland v1.0 · 100% MIT Open Source</span><span data-lang="zh">WayIsland v1.0 · 100% MIT 开源</span></strong>
+          <span class="way-num"><span data-lang="en">5 tools · ~0% idle CPU · build locally →</span><span data-lang="zh">5 款工具 · 空闲约 0% CPU · 本地编译 →</span></span>
+        </span>
+      </a>
+    </section>
+
+    <!-- ② FIG_01: Pure-Vector Interactive Architectural Floor Plan -->
+    <section class="b-blueprint" id="blueprint" aria-labelledby="fig1-label">
+      <div class="b-bp-inner">
+        <div class="b-fig-bar">
+          <span id="fig1-label" data-en="FIG_01 — REPOSITORY ROOMS" data-zh="FIG_01 — 按仓库分房的平面图">FIG_01 — REPOSITORY ROOMS</span>
+          <div class="state-seg" role="group" aria-label="Floor plan state">
+            <button class="state-btn is-active" type="button" data-floor-btn="live" aria-pressed="true"><span data-lang="en">Live</span><span data-lang="zh">实况</span></button>
+            <button class="state-btn" type="button" data-floor-btn="alert" aria-pressed="false"><span data-lang="en">Red-Light</span><span data-lang="zh">待你拍板</span></button>
+            <button class="state-btn" type="button" data-floor-btn="sleep" aria-pressed="false"><span data-lang="en">Lights Off</span><span data-lang="zh">全员熄灯</span></button>
+          </div>
+        </div>
+
+        <div class="b-bp-frame b-bp-frame-hq reveal">
+        <div class="hq-showcase" id="hqShowcase" data-floor-state="live">
+      <!-- Pure-Vector Mac Hardware Notch docked above the HQ Window -->
+      <div class="hq-notch-wrap" aria-hidden="true">
+        <svg class="hq-notch-svg" viewBox="0 0 286 42" width="286" height="42">
+          <path d="M0 0 Q14 0 14 14 V24 Q14 40 30 40 H256 Q272 40 272 24 V14 Q272 0 286 0 Z" fill="#000000"/>
+          <path d="M0 0.5 Q13.5 0.5 13.5 14 V24 Q13.5 40.5 30 40.5 H256 Q272.5 40.5 272.5 24 V14 Q272.5 0.5 286 0.5" fill="none" stroke="rgba(255,255,255,0.20)" stroke-width="1"/>
+          <circle cx="132" cy="20" r="3.4" fill="#10141B" stroke="rgba(255,255,255,0.16)" stroke-width="0.9"/>
+          <g transform="translate(88 20)"><svg x="-8" y="-8" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#52B8FF" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="34.4 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">A</text></svg></g><g transform="translate(110 20)"><svg x="-8" y="-8" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#3DE699" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="28.0 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">C</text></svg></g><g transform="translate(154 20)"><svg x="-8" y="-8" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#F59E57" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="38.0 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">L</text></svg></g><g transform="translate(176 20)"><svg x="-8" y="-8" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="2.4 2.1"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="rgba(255,255,255,0.52)">U</text></svg></g><g transform="translate(198 20)"><svg x="-8" y="-8" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="2.4 2.1"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="rgba(255,255,255,0.52)">W</text></svg></g>
+        </svg>
+        <div class="hq-tether"></div>
+      </div>
+
+      <!-- Faithful Real WayIsland HQ Window -->
+      <div class="hq-window">
+        <!-- Real Top HUD Bar -->
+        <div class="hq-hud">
+          <div class="hq-hud-left">
+            <span class="hq-hud-dot" aria-hidden="true"></span>
+            <strong class="hq-hud-title">WayIsland HQ</strong>
+            <span class="hq-hud-chip"><span data-lang="en">Floor</span><span data-lang="zh">平面图</span></span>
+            <span class="hq-hud-meta"><span data-lang="en">6 Depts</span><span data-lang="zh">6 部门</span></span>
+
+            <span class="hq-hud-live-pills">
+              <span class="hq-pill is-green"><span data-lang="en">4 Run</span><span data-lang="zh">4 运行</span></span>
+              <span class="hq-pill is-blue"><span data-lang="en">2 Unread</span><span data-lang="zh">2 未读</span></span>
+              <span class="hq-pill is-red"><span data-lang="en">1 Reply</span><span data-lang="zh">1 待回复</span></span>
+              <span class="hq-pill is-amber"><span data-lang="en">1 High</span><span data-lang="zh">1 高负荷</span></span>
+              <span class="hq-pill is-cyan">3 BG</span>
+            </span>
+            <span class="hq-hud-sleep-pills">
+              <span class="hq-pill is-idle"><span data-lang="en">0 Run · All Idle</span><span data-lang="zh">0 运行 · 全员熄灯</span></span>
+            </span>
+
+            <span class="hq-hud-rings" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#52B8FF" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="34.4 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">A</text></svg><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#3DE699" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="28.0 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">C</text></svg><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#F59E57" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="38.0 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">L</text></svg><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="2.4 2.1"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="rgba(255,255,255,0.52)">U</text></svg><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="2.4 2.1"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="rgba(255,255,255,0.52)">W</text></svg></span>
+          </div>
+
+          <div class="hq-hud-right">
+            <div class="hq-seg" aria-hidden="true">
+              <span class="is-on">All</span><span>AGY</span><span>CDX</span><span>CC</span><span>WB</span>
+            </div>
+            <div class="hq-seg hq-seg-mode" aria-hidden="true">
+              <span class="is-on">All</span><span>Active</span>
+            </div>
+            <span class="hq-hud-icons" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </span>
+          </div>
+        </div>
+
+        <!-- Real 2-Column Body: Pixel Office Floor + Right HQ Secretary Sidebar -->
+        <div class="hq-body">
+          <div class="hq-floor-wrap">
+            <svg class="hq-floor-svg" viewBox="0 0 760 500" role="img" aria-label="WayIsland faithful pure-vector Pixel Office HQ with 6 department rooms, Coffee Lounge, corridor secretary, and real sprite desks" data-aria-label-en="WayIsland faithful pure-vector Pixel Office HQ with 6 department rooms, Coffee Lounge, corridor secretary, and real sprite desks" data-aria-label-zh="WayIsland 纯矢量像素办公室 HQ，包含 6 个部门房间、咖啡休息区、走廊巡逻秘书和工位精灵">
+      <defs>
+        <pattern id="hqOak" width="72" height="24" patternUnits="userSpaceOnUse" shape-rendering="crispEdges">
+      <rect width="72" height="24" fill="#D9CCB9"/>
+      <rect x="0" y="0" width="34" height="10" fill="#E2D7C7"/>
+      <rect x="36" y="0" width="34" height="10" fill="#CFC1AC"/>
+      <rect x="0" y="10" width="72" height="2" fill="#C0B19B"/>
+      <rect x="34" y="0" width="2" height="12" fill="#C0B19B"/>
+      <rect x="70" y="0" width="2" height="12" fill="#C0B19B"/>
+      <rect x="0" y="12" width="16" height="10" fill="#D9CCB9"/>
+      <rect x="18" y="12" width="34" height="10" fill="#E2D7C7"/>
+      <rect x="54" y="12" width="18" height="10" fill="#CFC1AC"/>
+      <rect x="0" y="22" width="72" height="2" fill="#C0B19B"/>
+      <rect x="16" y="12" width="2" height="12" fill="#C0B19B"/>
+      <rect x="52" y="12" width="2" height="12" fill="#C0B19B"/>
+    </pattern>
+      </defs>
+      <!-- Full oak floorboard canvas -->
+      <rect x="0" y="0" width="760" height="500" fill="url(#hqOak)"/>
+
+      <!-- Subtle brick/plank shading near right open floor (matches app ambiance) -->
+      <rect x="562" y="276" width="198" height="224" fill="rgba(22,21,32,0.03)" pointer-events="none"/>
+
+      <!-- Central slate-stone corridor with champagne edge trims -->
+      <rect x="0" y="246" width="760" height="26" fill="#6F7A8E" shape-rendering="crispEdges"/>
+      <rect x="0" y="253" width="760" height="2" fill="#677285" shape-rendering="crispEdges"/>
+      <rect x="0" y="261" width="760" height="2" fill="#677285" shape-rendering="crispEdges"/>
+      <rect x="0" y="246" width="760" height="2" fill="#C9B484" shape-rendering="crispEdges"/>
+      <rect x="0" y="270" width="760" height="2" fill="#C9B484" shape-rendering="crispEdges"/>
+      <rect x="0" y="250" width="760" height="1.5" fill="#818DA3" shape-rendering="crispEdges"/>
+      <rect x="0" y="266" width="760" height="1.5" fill="#818DA3" shape-rendering="crispEdges"/>
+
+      <!-- ==================== ROOM 1: ml-pipeline (RED-LIGHT) ==================== -->
+      <g class="hq-room hq-rm-alert">
+        <rect x="8" y="8" width="178" height="234" rx="2" fill="#E8DCDC" stroke="#B89C9C" stroke-width="2"/>
+        <!-- subtle architectural weave -->
+        <rect x="10" y="10" width="174" height="230" fill="none" stroke="#E1D3D3" stroke-width="1"/>
+        <!-- red glowing perimeter ring -->
+        <rect class="hq-alert-glow hq-alert-breathe" x="6" y="6" width="182" height="238" rx="3" fill="none" stroke="#FF5C5C" stroke-width="2.5" opacity="0.88"/>
+        <!-- room header bar -->
+        <rect x="8" y="8" width="178" height="22" fill="#2A3241"/>
+        <circle class="hq-rm-dot alert-pulse" cx="19" cy="19" r="3.2" fill="#FF5C5C"/>
+        <text x="27" y="22.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#F4F5F6">ml-pipeline</text>
+        <text class="hq-rm-live-tag" x="178" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="600" fill="#A6ABB5">T1</text>
+        <text class="hq-rm-sleep-tag" x="178" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#7A808C" data-en="IDLE" data-zh="熄灯">IDLE</text>
+
+        <!-- Red reply banner -->
+        <g class="hq-alert-banner">
+          <rect x="28" y="36" width="138" height="17" rx="8.5" fill="#D9383E"/>
+          <text x="97" y="47.5" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#FFFFFF" data-en="CC · ml-pipeline · 14s" data-zh="CC · 等待拍板 · 14s">CC · ml-pipeline · 14s</text>
+        </g>
+
+        <!-- Potted plant -->
+        <use href="#spr-plant" x="14" y="38" width="24" height="33"/>
+
+        <!-- Swarm desk centered -->
+        <g class="hq-desk-on"><g class="px-hub"><use class="px-f1" href="#spr-swarm" x="45" y="106" width="114" height="66"/><use class="px-f2" href="#spr-swarm-2" x="45" y="106" width="114" height="66"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-swarm-off" x="45" y="106" width="114" height="66"/></g>
+
+        <!-- High-alert paper stack -->
+        <use href="#spr-paper-hi" x="146" y="108" width="18" height="24"/>
+
+        <!-- Top CC Worker (awake: waving red ! paddle cleanly, flickering flame above paper stack) -->
+        <g class="hq-wk-awake">
+          <g class="px-wave">
+            <use href="#spr-char-cc-raise" x="88" y="74" width="28" height="38.5"/>
+            <use href="#spr-badge-red" x="112" y="59" width="22" height="22"/>
+          </g>
+          <g class="px-flame"><use class="px-f1" href="#spr-badge-flame" x="149" y="88" width="14" height="16.8"/><use class="px-f2" href="#spr-badge-flame-2" x="149" y="88" width="14" height="16.8"/></g>
+        </g>
+        <!-- Top CC Worker (sleep) -->
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="88" y="74" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:0s"><use href="#spr-char-sleep-head" x="88" y="100" width="28" height="21"/></g>
+          <g class="px-zzz-float"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="112" y="80" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="112" y="80" width="18" height="18"/></g></g>
+        </g>
+
+        <!-- Left Side Chair + CC Side Worker -->
+        <use href="#spr-chair-side-r" x="28" y="118" width="20" height="26.5"/>
+        <g class="hq-wk-awake">
+          <g class="px-type-bob" style="--d:-0.3s"><use href="#spr-char-cc-side" x="30" y="106" width="28" height="38.5"/></g>
+          <g class="px-bob-slow" style="--d:-0.4s"><use href="#spr-badge-bg" x="49" y="100" width="15" height="15"/></g>
+          <g transform="translate(34.0 150.0)"><rect width="24.0" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#F59E57" stroke-width="0.9"/><text x="12.0" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CC</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <g class="px-sleep-breathe" style="--d:-0.8s"><use href="#spr-char-sleep-head" x="34" y="120" width="24" height="18"/></g>
+        </g>
+        <g transform="translate(90.0 132.0)"><rect width="24.0" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#FF5C5C" stroke-width="0.9"/><text x="12.0" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CC</text></g>
+
+        <!-- Sleep dark overlay -->
+        <rect class="hq-sleep-shade" x="8" y="30" width="178" height="212" fill="#18202E" fill-opacity="0.72"/>
+      </g>
+
+      <!-- ==================== ROOM 2: web-platform (MERGED) ==================== -->
+      <g class="hq-room hq-rm-dim">
+        <rect x="196" y="8" width="178" height="234" rx="2" fill="#EAE3D0" stroke="#BCAE8D" stroke-width="2"/>
+        <rect x="196" y="8" width="178" height="22" fill="#2A3241"/>
+        <circle class="hq-rm-dot" cx="207" cy="19" r="3.2" fill="#3DE699"/>
+        <text x="215" y="22.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#F4F5F6">web-platform</text>
+        <text class="hq-rm-live-tag" x="366" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#A6ABB5">1R 1U T1</text>
+        <text class="hq-rm-sleep-tag" x="366" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#7A808C" data-en="IDLE" data-zh="熄灯">IDLE</text>
+
+        <!-- Handoff chip cleanly below dark header bar (y=33 clears y=30 border) -->
+        <g class="hq-rm-live-tag">
+          <rect x="275" y="33" width="46" height="13.5" rx="6.75" fill="#151922" stroke="rgba(255,255,255,0.22)" stroke-width="0.8"/>
+          <text x="298" y="42.2" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.2" font-weight="700" fill="#E6EDF3">→ CDX</text>
+          <g class="px-hub" style="--d:-0.6s"><use class="px-f1" href="#spr-badge-cx" x="285" y="48" width="26" height="17.3"/><use class="px-f2" href="#spr-badge-cx-2" x="285" y="48" width="26" height="17.3"/></g>
+        </g>
+
+        <use href="#spr-plant" x="202" y="38" width="24" height="33"/>
+
+        <!-- Upper merged swarm table (shifted slightly down so CX badge clears AGY's head cleanly) -->
+        <g class="hq-desk-on"><g class="px-hub" style="--d:-0.8s"><use class="px-f1" href="#spr-swarm" x="234" y="96" width="114" height="66"/><use class="px-f2" href="#spr-swarm-2" x="234" y="96" width="114" height="66"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-swarm-off" x="234" y="96" width="114" height="66"/></g>
+
+        <g class="hq-wk-awake">
+          <g class="px-type-bob" style="--d:-0.2s"><use href="#spr-char-agy-top" x="277" y="66" width="28" height="38.5"/></g>
+          <g class="px-hands" style="--d:-0.2s"><use class="px-f1" href="#spr-hands-agy" x="277" y="94" width="28" height="17.5"/><use class="px-f2" href="#spr-hands-agy-2" x="277" y="94" width="28" height="17.5"/></g>
+          <g class="px-bob-slow" style="--d:-0.7s"><g class="px-hub"><use class="px-f1" href="#spr-codex-orb" x="313" y="74" width="17" height="17"/><use class="px-f2" href="#spr-codex-orb-2" x="313" y="74" width="17" height="17"/></g></g>
+          <g transform="translate(276.2 120.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#52B8FF" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">AGY</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="277" y="66" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:-1.1s"><use href="#spr-char-sleep-head" x="277" y="92" width="28" height="21"/></g>
+          <g class="px-zzz-float" style="--d:-0.6s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="300" y="74" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="300" y="74" width="18" height="18"/></g></g>
+        </g>
+
+        <!-- Left side AGY chair + worker -->
+        <use href="#spr-chair-side-r" x="218" y="108" width="20" height="26.5"/>
+        <g class="hq-wk-awake">
+          <g class="px-type-bob" style="--d:-0.5s"><use href="#spr-char-agy-side" x="220" y="96" width="28" height="38.5"/></g>
+          <g transform="translate(221.2 140.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#52B8FF" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">AGY</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <g class="px-sleep-breathe" style="--d:-1.5s"><use href="#spr-char-sleep-head" x="224" y="108" width="24" height="18"/></g>
+        </g>
+
+        <!-- Lower solo CDX desk -->
+        <g class="hq-desk-on"><g class="px-scr" style="--d:-0.4s"><use class="px-f1" href="#spr-solo-on" x="252" y="194" width="76" height="41.5"/><use class="px-f2" href="#spr-solo-on-2" x="252" y="194" width="76" height="41.5"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-solo-off" x="252" y="194" width="76" height="41.5"/></g>
+        <g class="hq-wk-awake">
+          <use href="#spr-char-cdx-check" x="276" y="162" width="28" height="38.5"/>
+          <g class="px-bob-slow" style="--d:-0.2s"><use href="#spr-badge-blue" x="300" y="151" width="21" height="21"/></g>
+          <g transform="translate(275.2 212.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#3DE699" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CDX</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="276" y="162" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:-0.4s"><use href="#spr-char-sleep-head" x="276" y="190" width="28" height="21"/></g>
+          <g class="px-zzz-float" style="--d:-1.2s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="298" y="170" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="298" y="170" width="18" height="18"/></g></g>
+        </g>
+
+        <rect class="hq-sleep-shade" x="196" y="30" width="178" height="212" fill="#18202E" fill-opacity="0.72"/>
+      </g>
+
+      <!-- ==================== ROOM 3: mobile-sdk (2R) ==================== -->
+      <g class="hq-room hq-rm-dim">
+        <rect x="384" y="8" width="178" height="234" rx="2" fill="#D6E1EE" stroke="#94ABC4" stroke-width="2"/>
+        <rect x="384" y="8" width="178" height="22" fill="#2A3241"/>
+        <circle class="hq-rm-dot" cx="395" cy="19" r="3.2" fill="#3DE699"/>
+        <text x="403" y="22.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#F4F5F6">mobile-sdk</text>
+        <text class="hq-rm-live-tag" x="554" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8" font-weight="600" fill="#A6ABB5">2R</text>
+        <text class="hq-rm-sleep-tag" x="554" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#7A808C" data-en="IDLE" data-zh="熄灯">IDLE</text>
+
+        <use href="#spr-plant" x="390" y="38" width="24" height="33"/>
+
+        <!-- Left solo desk: CUR -->
+        <g class="hq-desk-on"><g class="px-scr" style="--d:-0.9s"><use class="px-f1" href="#spr-solo-on" x="396" y="132" width="72" height="39.3"/><use class="px-f2" href="#spr-solo-on-2" x="396" y="132" width="72" height="39.3"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-solo-off" x="396" y="132" width="72" height="39.3"/></g>
+        <g class="hq-wk-awake">
+          <g class="px-type-bob" style="--d:-0.1s"><use href="#spr-char-cur-type" x="418" y="100" width="28" height="38.5"/></g>
+          <g class="px-hands" style="--d:-0.1s"><use class="px-f1" href="#spr-hands-agy" x="418" y="128" width="28" height="17.5"/><use class="px-f2" href="#spr-hands-agy-2" x="418" y="128" width="28" height="17.5"/></g>
+          <g transform="translate(417.2 150.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#A6ABB5" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CUR</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="418" y="100" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:-1.8s"><use href="#spr-char-sleep-head" x="418" y="128" width="28" height="21"/></g>
+          <g class="px-zzz-float" style="--d:-0.3s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="440" y="108" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="440" y="108" width="18" height="18"/></g></g>
+        </g>
+
+        <!-- Right solo desk: AGY bun -->
+        <g class="hq-desk-on"><g class="px-scr" style="--d:-0.2s"><use class="px-f1" href="#spr-solo-on" x="478" y="132" width="72" height="39.3"/><use class="px-f2" href="#spr-solo-on-2" x="478" y="132" width="72" height="39.3"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-solo-off" x="478" y="132" width="72" height="39.3"/></g>
+        <g class="hq-wk-awake">
+          <g class="px-type-bob" style="--d:-0.6s"><use href="#spr-char-agy-bun" x="500" y="100" width="28" height="38.5"/></g>
+          <g class="px-hands" style="--d:-0.3s"><use class="px-f1" href="#spr-hands-agy" x="500" y="128" width="28" height="17.5"/><use class="px-f2" href="#spr-hands-agy-2" x="500" y="128" width="28" height="17.5"/></g>
+          <g transform="translate(499.2 150.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#52B8FF" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">AGY</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="500" y="100" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:-2.2s"><use href="#spr-char-sleep-head" x="500" y="128" width="28" height="21"/></g>
+          <g class="px-zzz-float" style="--d:-1.5s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="522" y="108" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="522" y="108" width="18" height="18"/></g></g>
+        </g>
+
+        <rect class="hq-sleep-shade" x="384" y="30" width="178" height="212" fill="#18202E" fill-opacity="0.72"/>
+      </g>
+
+      <!-- ==================== ROOM 4: ops-automation (1R) ==================== -->
+      <g class="hq-room hq-rm-dim">
+        <rect x="572" y="8" width="180" height="234" rx="2" fill="#E5E1D9" stroke="#B2ABA0" stroke-width="2"/>
+        <rect x="572" y="8" width="180" height="22" fill="#2A3241"/>
+        <circle class="hq-rm-dot" cx="583" cy="19" r="3.2" fill="#3DE699"/>
+        <text x="591" y="22.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#F4F5F6">ops-automation</text>
+        <text class="hq-rm-live-tag" x="744" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8" font-weight="600" fill="#A6ABB5">1R</text>
+        <text class="hq-rm-sleep-tag" x="744" y="22" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#7A808C" data-en="IDLE" data-zh="熄灯">IDLE</text>
+
+        <use href="#spr-plant" x="578" y="38" width="24" height="33"/>
+
+        <g class="hq-desk-on"><g class="px-scr" style="--d:-1.1s"><use class="px-f1" href="#spr-solo-on" x="624" y="132" width="76" height="41.5"/><use class="px-f2" href="#spr-solo-on-2" x="624" y="132" width="76" height="41.5"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-solo-off" x="624" y="132" width="76" height="41.5"/></g>
+        <use href="#spr-paper-norm" x="615" y="146" width="17" height="17"/>
+
+        <g class="hq-wk-awake">
+          <g class="px-type-bob" style="--d:-0.4s"><use href="#spr-char-wb-type" x="648" y="100" width="28" height="38.5"/></g>
+          <g class="px-hands" style="--d:-0.4s"><use class="px-f1" href="#spr-hands-agy" x="648" y="128" width="28" height="17.5"/><use class="px-f2" href="#spr-hands-agy-2" x="648" y="128" width="28" height="17.5"/></g>
+          <g transform="translate(650.0 150.0)"><rect width="24.0" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#A6ABB5" stroke-width="0.9"/><text x="12.0" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">WB</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="648" y="100" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:-0.7s"><use href="#spr-char-sleep-head" x="648" y="128" width="28" height="21"/></g>
+          <g class="px-zzz-float" style="--d:-1.0s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="670" y="108" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="670" y="108" width="18" height="18"/></g></g>
+        </g>
+
+        <rect class="hq-sleep-shade" x="572" y="30" width="180" height="212" fill="#18202E" fill-opacity="0.72"/>
+      </g>
+
+      <!-- ==================== HALLWAY PATROLLING SECRETARY ==================== -->
+      <g class="hq-hall-sec">
+        <g class="sec-patrol">
+          <ellipse cx="520" cy="264" rx="10" ry="3.5" fill="rgba(22,25,38,0.34)"/>
+          <g class="sec-leg-left"><g class="px-walk"><use class="px-f1" href="#spr-sec-l0" x="506" y="226" width="28" height="38.5"/><use class="px-f2" href="#spr-sec-l1" x="506" y="226" width="28" height="38.5"/></g></g>
+          <g class="sec-leg-pause"><use href="#spr-sec-walk" x="506" y="226" width="28" height="38.5"/></g>
+          <g class="sec-leg-right"><g class="px-walk"><use class="px-f1" href="#spr-sec-r0" x="506" y="226" width="28" height="38.5"/><use class="px-f2" href="#spr-sec-r1" x="506" y="226" width="28" height="38.5"/></g></g>
+          <g transform="translate(505.2 212.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#52B8FF" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">SEC</text></g>
+        </g>
+      </g>
+
+      <!-- ==================== ROOM 5: api-gateway (1U) ==================== -->
+      <g class="hq-room hq-rm-dim">
+        <rect x="8" y="276" width="178" height="214" rx="2" fill="#E0DAEC" stroke="#A69AC0" stroke-width="2"/>
+        <rect x="8" y="276" width="178" height="22" fill="#2A3241"/>
+        <circle class="hq-rm-dot" cx="19" cy="287" r="3.2" fill="#52B8FF"/>
+        <text x="27" y="290.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#F4F5F6">api-gateway</text>
+        <text class="hq-rm-live-tag" x="178" y="290" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8" font-weight="600" fill="#A6ABB5">1U</text>
+        <text class="hq-rm-sleep-tag" x="178" y="290" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#7A808C" data-en="IDLE" data-zh="熄灯">IDLE</text>
+
+        <use href="#spr-plant" x="14" y="304" width="24" height="33"/>
+
+        <g class="hq-desk-on"><g class="px-scr" style="--d:-0.6s"><use class="px-f1" href="#spr-solo-on" x="60" y="394" width="76" height="41.5"/><use class="px-f2" href="#spr-solo-on-2" x="60" y="394" width="76" height="41.5"/></g></g>
+        <g class="hq-desk-off"><use href="#spr-solo-off" x="60" y="394" width="76" height="41.5"/></g>
+        <g class="hq-wk-awake">
+          <use href="#spr-char-cdx-check" x="84" y="362" width="28" height="38.5"/>
+          <g class="px-bob-slow" style="--d:-1.0s"><use href="#spr-badge-blue" x="107" y="350" width="22" height="22"/></g>
+          <g transform="translate(83.2 412.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#3DE699" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CDX</text></g>
+        </g>
+        <g class="hq-wk-sleep">
+          <use href="#spr-char-sleep-body" x="84" y="362" width="28" height="38.5"/>
+          <g class="px-sleep-breathe" style="--d:-1.4s"><use href="#spr-char-sleep-head" x="84" y="390" width="28" height="21"/></g>
+          <g class="px-zzz-float" style="--d:-0.4s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="106" y="370" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="106" y="370" width="18" height="18"/></g></g>
+        </g>
+
+        <rect class="hq-sleep-shade" x="8" y="298" width="178" height="192" fill="#18202E" fill-opacity="0.72"/>
+      </g>
+
+      <!-- ==================== ROOM 6: docs-archive (ALWAYS SLEEPING) ==================== -->
+      <g class="hq-room hq-rm-dim">
+        <rect x="196" y="276" width="178" height="214" rx="2" fill="#D7E4DD" stroke="#93B0A1" stroke-width="2"/>
+        <rect x="196" y="276" width="178" height="22" fill="#2A3241"/>
+        <circle cx="207" cy="287" r="3.2" fill="#7A808C"/>
+        <text x="215" y="290.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#D0D7DE">docs-archive</text>
+        <text x="366" y="290" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.8" font-weight="600" fill="#7A808C" data-en="IDLE" data-zh="熄灯">IDLE</text>
+
+        <use href="#spr-plant" x="202" y="304" width="24" height="33"/>
+        <use href="#spr-solo-off" x="248" y="394" width="76" height="41.5"/>
+        <use href="#spr-char-sleep-body" x="272" y="362" width="28" height="38.5"/>
+        <g class="px-sleep-breathe" style="--d:-0.9s"><use href="#spr-char-sleep-head" x="272" y="390" width="28" height="21"/></g>
+        <g class="px-zzz-float" style="--d:-0.8s"><g class="px-zzz"><use class="px-f1" href="#spr-badge-zzz" x="294" y="370" width="18" height="18"/><use class="px-f2" href="#spr-badge-zzz-2" x="294" y="370" width="18" height="18"/></g></g>
+
+        <!-- Native always-dimmed overlay for sleeping room -->
+        <rect x="196" y="298" width="178" height="192" fill="#1D2636" fill-opacity="0.72" pointer-events="none"/>
+      </g>
+
+      <!-- ==================== ROOM 7: Coffee Lounge ==================== -->
+      <g class="hq-room hq-rm-lounge">
+        <rect x="384" y="276" width="178" height="214" rx="2" fill="#E5E1D9" stroke="#B2ABA0" stroke-width="2"/>
+        <rect x="384" y="276" width="178" height="22" fill="#3D3831"/>
+        <text x="473" y="290.5" text-anchor="middle" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#EFEAE2" data-en="Coffee Lounge" data-zh="茶水间">Coffee Lounge</text>
+
+        <!-- Espresso counter + animated steam + wisps + stools + water cooler + coffee table + sofa + 2 plants -->
+        <g class="px-steam"><use class="px-f1" href="#spr-espresso" x="406" y="308" width="78" height="42.2"/><use class="px-f2" href="#spr-espresso-2" x="406" y="308" width="78" height="42.2"/></g>
+        <circle class="steam-wisp" cx="428" cy="312" r="1.9" fill="#FFFFFF" style="--d:0s"/>
+        <circle class="steam-wisp" cx="447" cy="317" r="1.6" fill="#FFFFFF" style="--d:-1.3s"/>
+        <use href="#spr-stool" x="418" y="349" width="17" height="20.4"/>
+        <use href="#spr-stool" x="448" y="349" width="17" height="20.4"/>
+        <use href="#spr-water" x="526" y="310" width="20" height="36.6"/>
+        <use href="#spr-ctable" x="418" y="411" width="40" height="23.3"/>
+        <use href="#spr-sofa" x="405" y="431" width="72" height="36"/>
+        <use href="#spr-plant" x="518" y="422" width="24" height="33"/>
+        <use href="#spr-plant" x="392" y="454" width="22" height="30.2"/>
+      </g>
+    </svg>
+          </div>
+
+          <aside class="hq-sidebar" aria-label="HQ Secretary live sidebar preview">
+            <div class="hq-sec-head">
+              <div class="hq-sec-avatar" aria-hidden="true">
+                <svg class="hq-sec-svg-live" viewBox="0 0 32 36" width="44" height="49"><g class="px-sec-talk"><use class="px-f1" href="#spr-sec-portrait" x="0" y="0" width="32" height="36"/><use class="px-f2" href="#spr-sec-portrait-2" x="0" y="0" width="32" height="36"/></g></svg>
+                <svg class="hq-sec-svg-sleep" viewBox="0 0 32 36" width="44" height="49"><g class="px-sec-blink"><use class="px-f1" href="#spr-sec-portrait-calm" x="0" y="0" width="32" height="36"/><use class="px-f2" href="#spr-sec-portrait-calm-2" x="0" y="0" width="32" height="36"/></g></svg>
+              </div>
+              <div class="hq-sec-meta">
+                <div class="hq-sec-title">
+                  <strong>WayIsland HQ</strong>
+                  <span class="hq-sec-badge"><span data-lang="en">HQ Secretary</span><span data-lang="zh">HQ 秘书</span></span>
+                </div>
+                <div class="hq-sec-status hq-sec-live-status">● <span data-lang="en">Needs Attention</span><span data-lang="zh">需要你拍板</span></div>
+                <div class="hq-sec-status hq-sec-sleep-status">● <span data-lang="en">All Clear · Lights Off</span><span data-lang="zh">全员空闲 · 已熄灯</span></div>
+                <div class="hq-sec-sub"><span data-lang="en">Local · Zero API Cost</span><span data-lang="zh">本地规则 · 零 API 花费</span></div>
+              </div>
+            </div>
+
+            <!-- Active Urgent Reply Card -->
+            <div class="hq-urgent-card hq-sec-live-block">
+              <div class="hq-card-top">
+                <span class="hq-tag is-red"><span data-lang="en">Reply</span><span data-lang="zh">待回复</span></span>
+                <strong>ml-pipeline</strong>
+                <span class="hq-time"><span data-lang="en">now</span><span data-lang="zh">刚刚</span></span>
+              </div>
+              <p class="hq-card-title"><span data-lang="en">"Speed up ETL pipeline" — Confirm switching batch size to 64.</span><span data-lang="zh">"加速 ETL 流水线" — 确认把 batch size 改成 64？</span></p>
+              <p class="hq-card-sub"><span data-lang="en">Click to jump to the matching terminal tab.</span><span data-lang="zh">点击直达匹配的终端标签页。</span></p>
+            </div>
+
+            <!-- Calm Sleep Card (shown only in Lights Off) -->
+            <div class="hq-calm-card hq-sec-sleep-block">
+              <div class="hq-card-top">
+                <span class="hq-tag is-green"><span data-lang="en">Quiet</span><span data-lang="zh">已静默</span></span>
+                <strong>WayIsland</strong>
+              </div>
+              <p class="hq-card-title"><span data-lang="en">No active prompts or unread sessions.</span><span data-lang="zh">当前没有等待回复或未读会话。</span></p>
+              <p class="hq-card-sub"><span data-lang="en">Office dimmed automatically — idle CPU near 0%.</span><span data-lang="zh">办公室已自动关灯，空闲 CPU 接近 0%。</span></p>
+            </div>
+
+            <!-- Attention Queue -->
+            <div class="hq-queue-head">
+              <span><span data-lang="en">Attention Queue</span><span data-lang="zh">待关注队列</span></span>
+              <span class="hq-sec-live-inline way-num"><span data-lang="en">10 items</span><span data-lang="zh">10 项</span></span>
+              <span class="hq-sec-sleep-inline way-num"><span data-lang="en">0 items</span><span data-lang="zh">0 项</span></span>
+            </div>
+
+            <div class="hq-queue-list hq-sec-live-block">
+              <div class="hq-queue-card">
+                <div class="hq-card-top">
+                  <span class="hq-tag is-blue"><span data-lang="en">Unread</span><span data-lang="zh">未读</span></span>
+                  <strong>web-platform</strong>
+                  <span class="hq-time">1m</span>
+                </div>
+                <p><span data-lang="en">"Audit auth middleware" finished with updates.</span><span data-lang="zh">"鉴权中间件审查" 已完成并有新输出。</span></p>
+              </div>
+              <div class="hq-queue-card">
+                <div class="hq-card-top">
+                  <span class="hq-tag is-blue"><span data-lang="en">Unread</span><span data-lang="zh">未读</span></span>
+                  <strong>api-gateway</strong>
+                  <span class="hq-time">5m</span>
+                </div>
+                <p><span data-lang="en">"Rate-limit audit" finished with updates.</span><span data-lang="zh">"限流审查" 已完成并有新输出。</span></p>
+              </div>
+              <div class="hq-queue-card">
+                <div class="hq-card-top">
+                  <span class="hq-tag is-amber"><span data-lang="en">Context High</span><span data-lang="zh">高负荷</span></span>
+                  <strong>ml-pipeline</strong>
+                  <span class="hq-time">now</span>
+                </div>
+                <p class="way-num"><span data-lang="en">162K / 200K tokens. Consider compacting.</span><span data-lang="zh">162K / 200K 上下文，建议及时压缩。</span></p>
+              </div>
+            </div>
+
+            <!-- 2x2 Mini Telemetry Tiles -->
+            <div class="hq-stats-grid way-num">
+              <div class="hq-stat">
+                <span><span data-lang="en">Run / Active</span><span data-lang="zh">运行 / 活跃</span></span>
+                <strong class="hq-sec-live-inline"><em class="c-g">4</em> · 5</strong>
+                <strong class="hq-sec-sleep-inline"><em class="c-m">0</em> · 0</strong>
+              </div>
+              <div class="hq-stat">
+                <span><span data-lang="en">Unread / Warn</span><span data-lang="zh">未读 / 警告</span></span>
+                <strong class="hq-sec-live-inline"><em class="c-b">2</em> · <em class="c-a">1</em></strong>
+                <strong class="hq-sec-sleep-inline"><em class="c-m">0</em> · 0</strong>
+              </div>
+              <div class="hq-stat">
+                <span><span data-lang="en">Cache Hit</span><span data-lang="zh">缓存命中</span></span>
+                <strong class="c-b">83%</strong>
+              </div>
+              <div class="hq-stat">
+                <span><span data-lang="en">BG / Depts</span><span data-lang="zh">后台 / 部门</span></span>
+                <strong class="hq-sec-live-inline"><em class="c-g">3</em> · 6</strong>
+                <strong class="hq-sec-sleep-inline"><em class="c-m">0</em> · 6</strong>
+              </div>
+            </div>
+
+            <div class="hq-ask-bar">
+              <span>✦ <span data-lang="en">Ask HQ Secretary...</span><span data-lang="zh">问问 HQ 秘书…</span></span>
+            </div>
+
+            <div class="hq-return-btn">
+              <span>↗ <span data-lang="en">Return to Workspace</span><span data-lang="zh">回到对应工作区</span></span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+        </div>
+
+        <!-- 3-Column 1px Hairline Spec Strip -->
+        <div class="b-spec-grid reveal">
+          <div class="b-spec-cell">
+            <code>READ_MODE</code>
+            <strong class="way-num"><span data-lang="en">0 hooks</span><span data-lang="zh">0 钩子</span></strong>
+            <span><span data-lang="en">Read-only SQLite and JSONL inspection. Never writes to your tools.</span><span data-lang="zh">只读访问本地 SQLite 与 JSONL 日志，绝不改写源工具。</span></span>
+          </div>
+          <div class="b-spec-cell">
+            <code>FOOTPRINT</code>
+            <strong class="way-num">~10 MB</strong>
+            <span><span data-lang="en">Native Swift app built locally from MIT source. About 0% CPU when collapsed to rings.</span><span data-lang="zh">由 MIT 源码本地编译的原生 Swift 应用，收起至额度环时空闲约 0% CPU。</span></span>
+          </div>
+          <div class="b-spec-cell">
+            <code>JUMP_BACK</code>
+            <strong class="way-num"><span data-lang="en">1 click</span><span data-lang="zh">一键回窗</span></strong>
+            <span><span data-lang="en">Cursor opens the workspace directly; CLI sessions focus their live terminal tab.</span><span data-lang="zh">Cursor 直开对应项目；CLI 会话切回匹配的终端标签页。</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ FIG_02 (Three Vector States) & FIG_03 (Read-Only Vector Pipeline) -->
+    <section class="b-arch" id="architecture" aria-labelledby="fig2-label">
+      <div class="b-bp-inner">
+        <div class="b-fig-bar">
+          <span id="fig2-label" data-en="FIG_02 — THREE WORKDAY STATES" data-zh="FIG_02 — 一天里的三种状态">FIG_02 — THREE WORKDAY STATES</span>
+          <span>VECTOR SCHEMATICS</span>
+        </div>
+
+        <div class="b-states-grid reveal">
+          <div class="b-state-cell">
+            <svg viewBox="0 0 340 196" class="state-diorama" role="img" aria-label="Zoomed-in view of web-platform merged room with Antigravity and Codex collaborating" data-aria-label-en="Zoomed-in view of web-platform merged room with Antigravity and Codex collaborating" data-aria-label-zh="放大展示 web-platform 同仓房间内 Antigravity 与 Codex 协作">
+      <defs><pattern id="fig2Oak" width="72" height="24" patternUnits="userSpaceOnUse" shape-rendering="crispEdges">
+      <rect width="72" height="24" fill="#D9CCB9"/>
+      <rect x="0" y="0" width="34" height="10" fill="#E2D7C7"/>
+      <rect x="36" y="0" width="34" height="10" fill="#CFC1AC"/>
+      <rect x="0" y="10" width="72" height="2" fill="#C0B19B"/>
+      <rect x="34" y="0" width="2" height="12" fill="#C0B19B"/>
+      <rect x="70" y="0" width="2" height="12" fill="#C0B19B"/>
+      <rect x="0" y="12" width="16" height="10" fill="#D9CCB9"/>
+      <rect x="18" y="12" width="34" height="10" fill="#E2D7C7"/>
+      <rect x="54" y="12" width="18" height="10" fill="#CFC1AC"/>
+      <rect x="0" y="22" width="72" height="2" fill="#C0B19B"/>
+      <rect x="16" y="12" width="2" height="12" fill="#C0B19B"/>
+      <rect x="52" y="12" width="2" height="12" fill="#C0B19B"/>
+    </pattern></defs>
+      <rect width="340" height="196" rx="8" fill="url(#fig2Oak)"/>
+      <!-- Room rug -->
+      <rect x="16" y="14" width="308" height="168" rx="4" fill="#EAE3D0" stroke="#BCAE8D" stroke-width="2.5"/>
+      <!-- Header bar -->
+      <rect x="16" y="14" width="308" height="26" fill="#2A3241"/>
+      <circle cx="30" cy="27" r="4" fill="#3DE699"/>
+      <text x="41" y="30.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="11.5" font-weight="600" fill="#F4F5F6">web-platform</text>
+      <rect x="242" y="19" width="70" height="16" rx="8" fill="#151922" stroke="rgba(255,255,255,0.22)" stroke-width="0.9"/>
+      <text x="277" y="30" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.6" font-weight="700" fill="#3DE699">→ CDX · 2R</text>
+      <!-- Plant & props -->
+      <use href="#spr-plant" x="28" y="48" width="32" height="44"/>
+      <g class="px-hub"><use class="px-f1" href="#spr-swarm" x="116" y="88" width="144" height="83"/><use class="px-f2" href="#spr-swarm-2" x="116" y="88" width="144" height="83"/></g>
+      <!-- Top worker AGY -->
+      <g class="px-type-bob"><use href="#spr-char-agy-top" x="172" y="48" width="36" height="49.5"/></g>
+      <g class="px-hands"><use class="px-f1" href="#spr-hands-agy" x="172" y="86" width="36" height="22.5"/><use class="px-f2" href="#spr-hands-agy-2" x="172" y="86" width="36" height="22.5"/></g>
+      <g class="px-hub" style="--d:-0.5s"><use class="px-f1" href="#spr-badge-cx" x="200" y="42" width="36" height="24"/><use class="px-f2" href="#spr-badge-cx-2" x="200" y="42" width="36" height="24"/></g>
+      <g class="px-bob-slow" style="--d:-0.4s"><g class="px-hub"><use class="px-f1" href="#spr-codex-orb" x="216" y="68" width="22" height="22"/><use class="px-f2" href="#spr-codex-orb-2" x="216" y="68" width="22" height="22"/></g></g>
+      <g transform="translate(175.2 118.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#52B8FF" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">AGY</text></g>
+      <!-- Side worker CDX -->
+      <use href="#spr-chair-side-r" x="92" y="106" width="26" height="34.6"/>
+      <g class="px-type-bob" style="--d:-0.45s"><use href="#spr-char-agy-side" x="96" y="89" width="36" height="49.5"/></g>
+      <g transform="translate(99.2 144.0)"><rect width="29.5" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#3DE699" stroke-width="0.9"/><text x="14.8" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CDX</text></g>
+      <!-- Soft vignette border -->
+      <rect x="0.5" y="0.5" width="339" height="195" rx="8" fill="none" stroke="rgba(255,255,255,0.12)"/>
+    </svg>
+            <div class="b-state-meta">
+              <code>01 / <span data-lang="en">WORKING</span><span data-lang="zh">工作中</span></code>
+              <p><span data-lang="en">Active sessions stay lit at their desks inside each repository room.</span><span data-lang="zh">正在运行中的会话坐在对应仓库房间里保持亮灯。</span></p>
+            </div>
+          </div>
+
+          <div class="b-state-cell">
+            <svg viewBox="0 0 340 196" class="state-diorama" role="img" aria-label="Zoomed-in view of red-light waiting Claude Code worker jumping back to Terminal tab" data-aria-label-en="Zoomed-in view of red-light waiting Claude Code worker jumping back to Terminal tab" data-aria-label-zh="放大展示红灯等待中的 Claude Code 代理跳回对应终端标签页">
+      <rect width="340" height="196" rx="8" fill="#141013"/>
+      <!-- Red waiting room tile -->
+      <rect x="14" y="20" width="146" height="156" rx="4" fill="#E8DCDC" stroke="#FF5C5C" stroke-width="2.5"/>
+      <rect x="14" y="20" width="146" height="22" fill="#2A3241"/>
+      <circle class="alert-pulse" cx="26" cy="31" r="3.5" fill="#FF5C5C"/>
+      <text x="35" y="34.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9.5" font-weight="600" fill="#F4F5F6">ml-pipeline</text>
+      <!-- Solo desk & raising worker -->
+      <g class="px-scr" style="--d:-0.3s"><use class="px-f1" href="#spr-solo-on" x="34" y="114" width="106" height="58"/><use class="px-f2" href="#spr-solo-on-2" x="34" y="114" width="106" height="58"/></g>
+      <use href="#spr-paper-hi" x="128" y="96" width="22" height="29.3"/>
+      <g class="px-wave">
+        <use href="#spr-char-cc-raise" x="68" y="72" width="38" height="52.2"/>
+        <use href="#spr-badge-red" x="101" y="54" width="28" height="28"/>
+      </g>
+      <g class="px-flame"><use class="px-f1" href="#spr-badge-flame" x="131" y="74" width="16" height="19.2"/><use class="px-f2" href="#spr-badge-flame-2" x="131" y="74" width="16" height="19.2"/></g>
+      <g transform="translate(75.0 134.0)"><rect width="24.0" height="12.5" rx="3" fill="#121722" fill-opacity="0.92" stroke="#FF5C5C" stroke-width="0.9"/><text x="12.0" y="9" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.4" font-weight="700" fill="#F4F5F6">CC</text></g>
+
+      <!-- Curved red flowing jump arrow -->
+      <path class="jump-flow" d="M131 64 Q174 30 202 64" fill="none" stroke="#FF5C5C" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M196 62 L203 66 L201 56" fill="none" stroke="#FF5C5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Crisp Terminal window -->
+      <rect x="184" y="56" width="142" height="106" rx="8" fill="#0B0E14" stroke="rgba(255,255,255,0.24)" stroke-width="1.2"/>
+      <rect x="184" y="56" width="142" height="22" rx="8" fill="#151923"/>
+      <rect x="184" y="70" width="142" height="8" fill="#151923"/>
+      <circle cx="196" cy="67" r="3" fill="#FF5F56"/>
+      <circle cx="206" cy="67" r="3" fill="#FFBD2E"/>
+      <circle cx="216" cy="67" r="3" fill="#27C93F"/>
+      <text x="228" y="70" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" fill="#7A808C">ttys003</text>
+      <text x="196" y="96" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="9.5" fill="#F4F5F6">$ claude</text>
+      <text x="196" y="114" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" fill="#A6ABB5">ETL batch_size = 64?</text>
+      <rect x="196" y="124" width="118" height="22" rx="4" fill="rgba(255,92,92,0.14)" stroke="rgba(255,92,92,0.45)" stroke-width="0.9"/>
+      <text x="205" y="138.5" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.5" font-weight="600" fill="#FF9292">&gt; Confirm [Y/n]</text>
+      <rect class="term-cursor" x="284" y="130" width="5.5" height="10" rx="0.8" fill="#FF9292"/>
+      <rect x="0.5" y="0.5" width="339" height="195" rx="8" fill="none" stroke="rgba(255,255,255,0.10)"/>
+    </svg>
+            <div class="b-state-meta">
+              <code>02 / <span data-lang="en">WAITING</span><span data-lang="zh">红灯等你</span></code>
+              <p><span data-lang="en">Click a waiting worker to focus its Cursor window or matching Terminal/iTerm2 tab.</span><span data-lang="zh">点一下红灯小人，直接切回 Cursor 项目或对应的终端标签页。</span></p>
+            </div>
+          </div>
+
+          <div class="b-state-cell">
+            <svg viewBox="0 0 340 196" class="state-diorama" role="img" aria-label="Faithful WayIsland NotchHoverCardView in Quota-Only mode with 5 tool quota rings" data-aria-label-en="Faithful WayIsland NotchHoverCardView in Quota-Only mode with 5 tool quota rings" data-aria-label-zh="纯额度模式下的 WayIsland 刘海卡片，显示 5 款工具额度环">
+      <rect width="340" height="196" rx="8" fill="#090B10"/>
+      <!-- Top Mac Notch Pill -->
+      <path d="M98 0 Q108 0 108 10 V14 Q108 24 118 24 H222 Q232 24 232 14 V10 Q232 0 242 0 Z" fill="#000000" stroke="rgba(255,255,255,0.18)" stroke-width="0.9"/>
+      <circle cx="170" cy="12" r="2.6" fill="#161A22"/>
+      <!-- NotchHoverCardView glass card -->
+      <rect x="30" y="30" width="280" height="156" rx="14" fill="#0E1118" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>
+      <!-- Card Top Row -->
+      <circle class="px-calm-dot" cx="48" cy="48" r="3.8" fill="#52DBB7"/>
+      <text x="58" y="51.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="10.8" font-weight="600" fill="#F4F5F6">WayIsland</text>
+      <text x="234" y="51" text-anchor="end" font-family="SF Pro Text,-apple-system,sans-serif" font-size="9" fill="rgba(255,255,255,0.72)" data-en="Pixel Office" data-zh="像素办公室">Pixel Office</text>
+      <!-- Switch OFF -->
+      <rect x="240" y="41" width="28" height="14" rx="7" fill="rgba(255,255,255,0.14)"/>
+      <circle cx="247" cy="48" r="5" fill="#F4F5F6"/>
+      <!-- Gear button -->
+      <circle cx="286" cy="48" r="10" fill="rgba(255,255,255,0.08)"/>
+      <circle cx="286" cy="48" r="3.2" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="1.4"/>
+      <line x1="42" y1="64" x2="298" y2="64" stroke="rgba(255,255,255,0.09)"/>
+      <!-- Quota-only leaf strip -->
+      <circle class="px-calm-dot" cx="48" cy="76" r="2.8" fill="#52DBB7" style="--d:-1.1s"/>
+      <text x="56" y="79" font-family="SF Pro Text,-apple-system,sans-serif" font-size="8.6" fill="rgba(255,255,255,0.68)" data-en="Quota-only mode · animation paused" data-zh="纯额度模式 · 动画与扫描已暂停">Quota-only mode · animation paused</text>
+      <!-- 2-column grid of ALL 5 tool slots -->
+      <rect x="42" y="88" width="128" height="32" rx="7" fill="rgba(255,255,255,0.06)"/><svg x="49" y="94" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#52B8FF" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="34.4 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">A</text></svg><text x="75" y="102" font-family="SF Pro Text,-apple-system,sans-serif" font-size="8.8" font-weight="600" fill="rgba(255,255,255,0.88)">Antigravity</text><text x="75" y="113.5" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="9.5" font-weight="700" fill="#52B8FF">76%</text>
+      <rect x="174" y="88" width="128" height="32" rx="7" fill="rgba(255,255,255,0.06)"/><svg x="181" y="94" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#3DE699" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="28.0 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">C</text></svg><text x="207" y="102" font-family="SF Pro Text,-apple-system,sans-serif" font-size="8.8" font-weight="600" fill="rgba(255,255,255,0.88)">Codex</text><text x="207" y="113.5" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="9.5" font-weight="700" fill="#3DE699">62%</text>
+      <rect x="42" y="124" width="128" height="32" rx="7" fill="rgba(255,255,255,0.06)"/><svg x="49" y="130" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.9"/><circle cx="10" cy="10" r="7.2" fill="none" stroke="#F59E57" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="38.0 45.2" transform="rotate(-90 10 10)"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="#F4F5F6">L</text></svg><text x="75" y="138" font-family="SF Pro Text,-apple-system,sans-serif" font-size="8.8" font-weight="600" fill="rgba(255,255,255,0.88)">Claude Code</text><text x="75" y="149.5" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="9.5" font-weight="700" fill="#F59E57">84%</text>
+      <rect x="174" y="124" width="128" height="32" rx="7" fill="rgba(255,255,255,0.06)"/><svg x="181" y="130" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.8" stroke-dasharray="2.4 2.1"/><text x="10" y="13" text-anchor="middle" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="8.2" font-weight="700" fill="rgba(255,255,255,0.52)">U</text></svg><text x="207" y="138" font-family="SF Pro Text,-apple-system,sans-serif" font-size="8.8" font-weight="600" fill="rgba(255,255,255,0.88)">Cursor</text><text x="207" y="149.5" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="9.5" font-weight="700" fill="rgba(255,255,255,0.44)">--</text>
+      <!-- 5th slot WorkBuddy -->
+      <rect x="42" y="160" width="260" height="19" rx="6" fill="rgba(255,255,255,0.04)"/>
+      <circle cx="55" cy="169.5" r="5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="2 1.8"/>
+      <text x="66" y="172.5" font-family="SF Pro Text,-apple-system,sans-serif" font-size="8.2" fill="rgba(255,255,255,0.66)">WorkBuddy · --</text>
+      <text x="294" y="172.5" text-anchor="end" font-family="ui-monospace,SF Mono,Menlo,monospace" font-size="7.6" fill="#98A0AD" data-en="Example values" data-zh="示例数值">Example values</text>
+      <rect x="0.5" y="0.5" width="339" height="195" rx="8" fill="none" stroke="rgba(255,255,255,0.10)"/>
+    </svg>
+            <div class="b-state-meta">
+              <code>03 / <span data-lang="en">QUOTA ONLY</span><span data-lang="zh">纯额度环</span></code>
+              <p><span data-lang="en">Close the office to leave only quiet rings (~0% CPU). Example values; dashed = no local feed.</span><span data-lang="zh">关掉办公室只留额度环（约 0% CPU）。示例数值，虚线表示暂无本地额度。</span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- FIG_03: Distilled AI Secretary Spotlight -->
+        <div class="b-sec-anchor" id="secretary">
+          <div class="b-fig-bar" style="margin-top: 64px;">
+            <span data-en="FIG_03 — AI SECRETARY" data-zh="FIG_03 — AI 秘书">FIG_03 — AI SECRETARY</span>
+            <span data-en="OPTIONAL · BYO KEY OR OLLAMA" data-zh="可选 · 自备 Key 或本机 Ollama">OPTIONAL · BYO KEY OR OLLAMA</span>
+          </div>
+
+          <div class="b-sec-grid reveal" id="secShowcase">
+            <!-- Left: 1-line headline + dead-simple Before -> After visual -->
+            <div class="b-sec-translate">
+              <h3 class="sec-h3">
+                <span data-lang="en">See what every agent is doing in one plain sentence.</span>
+                <span data-lang="zh">一眼看懂每个代理正在干嘛。</span>
+              </h3>
+
+              <div class="sec-demo-stack">
+                <div class="sec-before-card">
+                  <span class="sec-before-tag"><span data-lang="en">Default · No Key ($0)</span><span data-lang="zh">默认 · 免 Key（$0）</span></span>
+                  <p class="sec-before-text"><span data-lang="en">Reply · ml-pipeline · 14s</span><span data-lang="zh">待回复 · ml-pipeline · 14秒</span></p>
+                </div>
+
+                <div class="sec-flow-bar">
+                  <svg class="sec-flow-svg" width="24" height="30" viewBox="0 0 24 30" aria-hidden="true">
+                    <line x1="12" y1="0" x2="12" y2="24" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+                    <line class="sec-down-flow" x1="12" y1="0" x2="12" y2="24" stroke="#3DE699" stroke-width="1.8" stroke-dasharray="4 4"/>
+                    <path d="M7.5 19.5 L12 25.5 L16.5 19.5" fill="none" stroke="#3DE699" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="sec-flow-pill way-num"><span data-lang="en">+ Fast Key · ~1s</span><span data-lang="zh">+ 高速 Key · ~1s</span></span>
+                </div>
+
+                <div class="sec-reply-card">
+                  <div class="sec-reply-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 32 36" width="44" height="49"><g class="px-sec-talk"><use class="px-f1" href="#spr-sec-portrait" width="32" height="36"/><use class="px-f2" href="#spr-sec-portrait-2" width="32" height="36"/></g></svg>
+                  </div>
+                  <div class="sec-reply-body">
+                    <div class="sec-reply-meta">
+                      <strong><span data-lang="en">HQ Secretary</span><span data-lang="zh">HQ 秘书</span></strong>
+                      <span class="sec-reply-tag"><span data-lang="en">Fast Key</span><span data-lang="zh">高速 Key</span></span>
+                    </div>
+                    <p class="sec-reply-text">
+                      <span data-lang="en">"ml-pipeline finished batch size 32 — switch to 64 and re-run?"</span>
+                      <span data-lang="zh">「ml-pipeline 已跑完 batch size 32 的测试，问你要不要改成 64 重跑。」</span>
+                    </p>
+                  </div>
+                </div>
+
+                <p class="sec-scope-note">
+                  <span data-lang="en">Detailed conversation summaries require enabling redacted snippets in Settings (off by default).</span>
+                  <span data-lang="zh">涉及对话细节的摘要需在设置中开启脱敏片段（默认关闭）。</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Right: 3 airy scannable takeaways -->
+            <div class="b-sec-points">
+              <div class="sec-point">
+                <strong><span data-lang="en">Click any agent to ask what it's doing</span><span data-lang="zh">点小人，直接问它在干嘛</span></strong>
+                <p><span data-lang="en">No digging through transcripts — check progress or ask across all 5 tools.</span><span data-lang="zh">不用翻长记录，点一下查进度，也能随口问「谁卡住了、刚才改了什么」。</span></p>
+              </div>
+              <div class="sec-point">
+                <strong><span data-lang="en">Return to a 3-line recap</span><span data-lang="zh">离开回来，一屏看懂</span></strong>
+                <p><span data-lang="en">Wake your Mac to a quick summary of what finished and what needs you.</span><span data-lang="zh">去倒杯咖啡回来，自动告诉你刚跑完哪些、哪件正等你拍板。</span></p>
+              </div>
+              <div class="sec-point">
+                <strong><span data-lang="en">Free local alerts built in; add a fast key anytime</span><span data-lang="zh">本地提醒免费常驻；接个快 Key 更爽</span></strong>
+                <p><span data-lang="en">Works with Gemini Flash-Lite, Claude Haiku, GPT-4o-mini, DeepSeek, or local Ollama. Stays off until enabled; pennies a month, saved in macOS Keychain.</span><span data-lang="zh">支持 Gemini Flash-Lite、Claude Haiku、GPT-4o-mini、DeepSeek 或本机 Ollama。默认关闭，按量每月几美分，密钥存 macOS 钥匙串。</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FIG_04: Local Read-Only Pipeline Vector Schematic -->
+        <div class="b-fig-bar" style="margin-top: 64px;">
+          <span data-en="FIG_04 — LOCAL READ-ONLY PIPELINE" data-zh="FIG_04 — 本地只读数据链路">FIG_04 — LOCAL READ-ONLY PIPELINE</span>
+          <span>PRIVACY ARCHITECTURE</span>
+        </div>
+
+        <div class="b-pipeline reveal">
+          <svg viewBox="0 0 1080 124" class="pipeline-svg" role="img" aria-label="Local read-only pipeline from coding tools into WayIsland memory with blocked telemetry" data-aria-label-en="Local read-only pipeline from coding tools into WayIsland memory with blocked telemetry" data-aria-label-zh="本地只读数据链路示意图：从编程工具读取到本地内存并默认拦截对外遥测">
+            <!-- Source Box -->
+            <rect x="12" y="20" width="286" height="84" rx="8" fill="#0B0D12" stroke="rgba(255,255,255,0.14)"/>
+            <text x="32" y="46" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="10.5" fill="#7A808C" data-en="LOCAL TOOL STORES" data-zh="本机工具数据">LOCAL TOOL STORES</text>
+            <text x="32" y="70" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="11.5" fill="#F4F5F6">~/.claude · ~/.codex · Cursor</text>
+            <text x="32" y="88" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="11.5" fill="#A6ABB5">~/.gemini · ~/.workbuddy</text>
+
+            <!-- Arrow 1 (animated local read-only data stream) -->
+            <line x1="298" y1="62" x2="394" y2="62" stroke="rgba(61,230,153,0.28)" stroke-width="1.4"/>
+            <line class="pipe-flow" x1="298" y1="62" x2="392" y2="62" stroke="#3DE699" stroke-width="2" stroke-dasharray="6 8" stroke-linecap="round"/>
+            <path d="M388 57 L396 62 L388 67" fill="none" stroke="#3DE699" stroke-width="1.4" stroke-linecap="round"/>
+            <text x="346" y="52" text-anchor="middle" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="9.5" fill="#3DE699" data-en="READ-ONLY" data-zh="严格只读">READ-ONLY</text>
+
+            <!-- Gate Box -->
+            <rect x="398" y="20" width="284" height="84" rx="8" fill="#12161E" stroke="rgba(61,230,153,0.35)"/>
+            <text x="418" y="46" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="10.5" fill="#3DE699" data-en="ISOLATED MEMORY" data-zh="本地内存解析">ISOLATED MEMORY</text>
+            <text x="418" y="70" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="12" fill="#F4F5F6">PRAGMA query_only = ON</text>
+            <text x="418" y="88" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="11" fill="#A6ABB5" data-en="Zero writes · Zero hooks injected" data-zh="零源目录写入 · 零钩子注入">Zero writes · Zero hooks injected</text>
+
+            <!-- Blocked Outbound Arrow -->
+            <line x1="682" y1="62" x2="778" y2="62" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <g class="pipe-block" transform="translate(730 62)">
+              <circle r="10" fill="#0E1014" stroke="#FF5C5C" stroke-width="1.2"/>
+              <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" stroke="#FF5C5C" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+
+            <!-- Cloud Box (Blocked by default) -->
+            <rect x="782" y="20" width="286" height="84" rx="8" fill="#0B0D12" stroke="rgba(255,255,255,0.10)" stroke-dasharray="4 4"/>
+            <text x="802" y="46" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="10.5" fill="#7A808C" data-en="OUTBOUND NETWORK" data-zh="对外网络">OUTBOUND NETWORK</text>
+            <text x="802" y="70" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="12" fill="#A6ABB5" data-en="Blocked by default" data-zh="默认完全静默">Blocked by default</text>
+            <text x="802" y="88" font-family="ui-monospace, SF Mono, Menlo, monospace" font-size="10.5" fill="#7A808C" data-en="No telemetry · No background polling" data-zh="无遥测 · 默认无后台轮询">No telemetry · No background polling</text>
+          </svg>
+
+          <div class="b-pipeline-mobile" aria-label="Local read-only pipeline summary" data-aria-label-en="Local read-only pipeline summary" data-aria-label-zh="本地只读数据链路摘要">
+            <div class="pipe-m-card">
+              <span class="pipe-m-kicker"><span data-lang="en">LOCAL TOOL STORES</span><span data-lang="zh">本机工具数据</span></span>
+              <code class="pipe-m-title">~/.claude · ~/.codex · Cursor</code>
+              <code class="pipe-m-sub">~/.gemini · ~/.workbuddy</code>
+            </div>
+            <div class="pipe-m-step is-ok">↓ <span data-lang="en">READ-ONLY</span><span data-lang="zh">严格只读</span></div>
+            <div class="pipe-m-card is-gate">
+              <span class="pipe-m-kicker is-ok"><span data-lang="en">ISOLATED MEMORY</span><span data-lang="zh">本地内存解析</span></span>
+              <code class="pipe-m-title">PRAGMA query_only = ON</code>
+              <span class="pipe-m-sub"><span data-lang="en">Zero writes · Zero hooks injected</span><span data-lang="zh">零源目录写入 · 零钩子注入</span></span>
+            </div>
+            <div class="pipe-m-step is-stop">× <span data-lang="en">BLOCKED BY DEFAULT</span><span data-lang="zh">默认拦截外连</span></div>
+            <div class="pipe-m-card is-blocked">
+              <span class="pipe-m-kicker"><span data-lang="en">OUTBOUND NETWORK</span><span data-lang="zh">对外网络</span></span>
+              <span class="pipe-m-title"><span data-lang="en">Blocked by default</span><span data-lang="zh">默认完全静默</span></span>
+              <span class="pipe-m-sub"><span data-lang="en">No telemetry · No background polling</span><span data-lang="zh">无遥测 · 默认无后台轮询</span></span>
+            </div>
+          </div>
+        </div>
+
+        <p class="b-pipe-note">
+          <span data-lang="en">Optional AI briefings (BYO key or local Ollama), optional <code>agy</code> quota polling, and optional SSH GPU monitoring stay off until you enable them. Details in the <a class="text-link" href="/privacy">privacy policy</a>.</span>
+          <span data-lang="zh">可选 AI 巡楼简报（自备 Key 或本机 Ollama）、可选 <code>agy</code> 额度查询与远程 SSH GPU 监控均在你主动开启前保持关闭。详情见<a class="text-link" href="/privacy">隐私政策</a>。</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ④ INSTALL: 100% FREE & MIT OPEN SOURCE -->
+    <section class="b-section" id="install" aria-labelledby="install-title">
+      <div class="b-bp-inner">
+        <div class="b-fig-bar">
+          <span id="install-title" data-en="INSTALL — 100% FREE &amp; MIT OPEN SOURCE" data-zh="安装 — 100% 免费与 MIT 开源">INSTALL — 100% FREE &amp; MIT OPEN SOURCE</span>
+          <span>LOCAL BUILD · MACOS 15+</span>
+        </div>
+
+        <div class="b-pricing-grid reveal">
+          <div class="b-plan">
+            <span class="plan-label"><span data-lang="en">Free forever</span><span data-lang="zh">永久免费</span></span>
+            <div class="plan-price way-num">$0 <small><span data-lang="en">MIT, zero paywalls</span><span data-lang="zh">MIT 协议，零付费墙</span></small></div>
+            <p class="plan-desc">
+              <span data-lang="en">Everything shown above is included: the pixel office, red-light alerts, click-to-return, quota rings across all five tools, and the optional BYO-key / Ollama AI Secretary. No account, no license checks, no telemetry.</span>
+              <span data-lang="zh">上面展示的功能全部包含：像素办公室、红灯提醒、点击回窗、五款工具额度环，以及可选的自备 Key / 本机 Ollama AI 秘书。不用注册，无授权校验，零遥测。</span>
+            </p>
+            <div class="plan-cta">
+              <a class="btn-ghost" href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">
+                <span data-lang="en">View on GitHub</span><span data-lang="zh">前往 GitHub</span>
+              </a>
+              <a class="text-link" href="https://github.com/waystudio-dev/way-island/blob/main/docs/SIGNING_AND_INSTALL.md" target="_blank" rel="noopener">
+                <span data-lang="en">Signing guide</span><span data-lang="zh">签名与编译指南</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="b-plan b-plan-pro">
+            <span class="plan-label"><span data-lang="en">Source Build</span><span data-lang="zh">本地源码编译</span></span>
+            <div class="plan-price way-num"><span data-lang="en">~20s</span><span data-lang="zh">约 20 秒</span> <small><span data-lang="en">Apple Silicon · Xcode 6+</span><span data-lang="zh">Apple Silicon · 需 Xcode Swift 6+</span></small></div>
+            <ul class="plan-list">
+              <li>
+                <span data-lang="en">One-line install (pinned <code>v1.0.0</code>): <code>curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash</code></span>
+                <span data-lang="zh">一行安装（固定 <code>v1.0.0</code>）：<code>curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash</code></span>
+              </li>
+              <li>
+                <span data-lang="en">Or try the 100% synthetic 6-room demo without reading any real sessions: <code>git clone https://github.com/waystudio-dev/way-island.git &amp;&amp; cd way-island &amp;&amp; make demo-en</code></span>
+                <span data-lang="zh">或先体验不读取任何真实记录的 6 房间模拟演示：<code>git clone https://github.com/waystudio-dev/way-island.git &amp;&amp; cd way-island &amp;&amp; make demo-zh</code></span>
+              </li>
+              <li>
+                <span data-lang="en">macOS 15.0–27.2 uses the floating notch pill &amp; menu bar; macOS 27.3+ adds the native Live Activity extension.</span>
+                <span data-lang="zh">macOS 15.0–27.2 使用刘海胶囊与菜单栏；macOS 27.3+ 自动启用原生实时活动扩展。</span>
+              </li>
+            </ul>
+            <div class="plan-cta">
+              <a class="btn-primary" href="https://github.com/waystudio-dev/way-island/releases/tag/v1.0.0" target="_blank" rel="noopener">
+                <span data-lang="en">Release v1.0.0</span><span data-lang="zh">查看 v1.0.0 发布页</span>
+              </a>
+              <a class="text-link" href="/terms"><span data-lang="en">Terms</span><span data-lang="zh">服务条款</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ OPEN PERMISSIONS & QUESTIONS (Always Open, Zero Accordion) -->
+    <section class="b-section" id="faq" aria-labelledby="faq-title">
+      <div class="b-bp-inner">
+        <div class="b-fig-bar">
+          <span id="faq-title" data-en="PERMISSIONS &amp; QUESTIONS" data-zh="权限与问答">PERMISSIONS &amp; QUESTIONS</span>
+          <span>STRAIGHT ANSWERS</span>
+        </div>
+
+        <div class="qa-list reveal">
+          <div class="qa">
+            <h3>
+              <span data-lang="en">What macOS permissions does it need?</span>
+              <span data-lang="zh">它需要哪些 macOS 权限？</span>
+            </h3>
+            <div class="qa-a">
+              <p>
+                <span data-lang="en">Cursor needs no extra permission. The first time you click a terminal session such as Claude Code or Codex, macOS asks whether to allow an optional Automation permission. WayIsland uses it only to bring the matching Terminal or iTerm2 tab to the front. It never types commands into your terminal and never reads screen output. If you decline, it copies the resume command instead.</span>
+                <span data-lang="zh">Cursor 无需额外权限。第一次点 Claude Code、Codex 这类终端会话时，macOS 会问是否允许可选的自动化权限。WayIsland 只用它把对应的 Terminal 或 iTerm2 标签页切到前台，绝不往终端输入命令，也不读屏幕内容。选不允许，它就改成帮你复制恢复命令。</span>
+              </p>
+              <p>
+                <span data-lang="en">For the Antigravity desktop app, an optional Accessibility permission lets it switch to the right conversation in the sidebar. Full details in the <a class="text-link" href="/privacy">privacy policy</a>.</span>
+                <span data-lang="zh">Antigravity 桌面端可另开可选的辅助功能权限，用于切到侧边栏里的目标对话。细节见<a class="text-link" href="/privacy">隐私政策</a>。</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="qa">
+            <h3>
+              <span data-lang="en">Why build from source instead of a pre-built installer?</span>
+              <span data-lang="zh">为什么目前只提供源码编译，不提供预打包安装包？</span>
+            </h3>
+            <div class="qa-a">
+              <p>
+                <span data-lang="en">WayIsland is 100% MIT open source and compiles directly against your Mac's exact SDK via <a class="text-link" href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">waystudio-dev/way-island</a> with zero closed-source add-ons. Pre-built signed installers are omitted until an organization signing certificate is configured.</span>
+                <span data-lang="zh">WayIsland（<a class="text-link" href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">waystudio-dev/way-island</a>）为 100% MIT 开源项目，直接按你本机的 macOS SDK 本地编译，不含任何闭源模块。在配置组织级开发者签名证书前，暂不提供预打包签名安装包。</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="qa">
+            <h3>
+              <span data-lang="en">Is WayIsland completely free?</span>
+              <span data-lang="zh">WayIsland 完全免费吗？</span>
+            </h3>
+            <div class="qa-a">
+              <p>
+                <span data-lang="en">Yes. The entire repository is MIT-licensed with zero paywalls, zero license checks, and zero telemetry. The optional AI Secretary works with free local Ollama or your own API key directly from your Mac.</span>
+                <span data-lang="zh">是的。完整仓库采用 MIT 开源协议，零付费墙、零授权校验、零遥测。可选 AI 秘书支持免费的本机 Ollama，或由你的 Mac 直连你自备的 API Key。</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand">
+        <img class="footer-wordmark" src="./assets/way-wordmark-sm-paper.svg" alt="Way Studio" width="46" height="15" />
+        <span class="footer-branch">01</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span><span data-lang="en">100% MIT · Native Swift</span><span data-lang="zh">100% MIT 开源 · 原生 Swift</span></span>
+      </div>
+      <div class="footer-links">
+        <a href="/privacy"><span data-lang="en">Privacy</span><span data-lang="zh">隐私政策</span></a>
+        <a href="/terms"><span data-lang="en">Terms</span><span data-lang="zh">服务条款</span></a>
+        <a href="mailto:support@waystudio.dev">support@waystudio.dev</a>
+        <a href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">GitHub</a>
+      </div>
+      <p class="footer-note">Not affiliated with agentisland.si or agent-island.dev</p>
+    </div>
+  </footer>
+
+  <script src="./assets/office-sim.js?v=20261229f" defer></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  macos-build-and-test:
+    name: Build, Test & Verify (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print runner environment
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+          echo "macOS SDK: $(xcrun --sdk macosx --show-sdk-version)"
+
+      - name: Privacy & hardcoded-data scan
+        run: ./Scripts/check_privacy.sh
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Verify Claude Code statusLine bridge script
+        run: |
+          echo '{"model":{"display_name":"Claude Sonnet"},"rate_limits":{"five_hour":{"used_percentage":25.0,"resets_at":1893456000},"seven_day":{"used_percentage":16.0,"resets_at":1893542400}}}' | ./Scripts/claude_statusline_bridge.sh
+          python3 - <<'PY'
+          import json, os
+          p = os.path.expanduser("~/Library/Caches/AgentIsland/claude_quota_cache.json")
+          with open(p, "r", encoding="utf-8") as f:
+              d = json.load(f)
+          assert d["seven_day"]["used_percentage"] == 16.0, d
+          assert d["five_hour"]["used_percentage"] == 25.0, d
+          assert d["model"] == "Claude Sonnet", d
+          print("Claude statusLine bridge OK:", d)
+          PY
+
+      - name: Build release bundle & verify signature
+        run: |
+          chmod +x ./Scripts/build_app.sh
+          ./Scripts/build_app.sh
+          du -sh ./build/AgentIsland.app

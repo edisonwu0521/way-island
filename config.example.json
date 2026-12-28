@@ -1,0 +1,29 @@
+{
+  "buildingName": "Agent HQ",
+  "language": "auto",
+  "harnessModes": {
+    "antigravity": "auto",
+    "codex": "auto",
+    "claude_code": "auto",
+    "workbuddy": "auto",
+    "cursor": "auto"
+  },
+  "scanCodeBuddyCLI": true,
+  "aiSecretaryEnabled": false,
+  "aiModelId": "gemini-2.5-flash-lite",
+  "privacyBlockedKeywords": [
+    "private",
+    "personal",
+    "secret"
+  ],
+  "remoteGPU": {
+    "enabled": false,
+    "name": "Remote GPU",
+    "gpuName": "GPU Rig",
+    "cpuName": "CPU",
+    "sshHost": "",
+    "vramTotalGb": 24,
+    "ramTotalGb": 64,
+    "pollIntervalSec": 15
+  }
+}

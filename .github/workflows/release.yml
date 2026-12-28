@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Swift toolchain
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Privacy check
+        run: ./Scripts/check_privacy.sh
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build release app bundle
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="$VERSION" ./Scripts/build_app.sh
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ### 100% Free & MIT Open Source (Build Locally)
+            Requires Apple Silicon Mac running macOS 15.0+ with full Xcode (Swift 6+):
+            ```bash
+            curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/${{ github.ref_name }}/Scripts/install.sh | bash
+            ```
+
+            Or clone and try the 100% synthetic 6-room demo:
+            ```bash
+            git clone https://github.com/waystudio-dev/way-island.git
+            cd way-island
+            make demo-en   # or: make demo-zh
+            ```
+
+            - Website: https://island.waystudio.dev/
+            - Privacy: https://island.waystudio.dev/privacy
+            - Terms: https://island.waystudio.dev/terms
