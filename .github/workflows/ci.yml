@@ -47,4 +47,4 @@ jobs:
         run: |
           chmod +x ./Scripts/build_app.sh
           ./Scripts/build_app.sh
-          du -sh ./build/AgentIsland.app
+          du -sh ./build/WayIsland.app
