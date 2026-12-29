@@ -294,6 +294,78 @@ public enum CodexQuotaScanner {
         return fallbackHit
     }
 
+    public static func scanHintRollouts(
+        _ hintPaths: Set<String>,
+        state: inout ScanState,
+        nowEpoch: Int = Int(Date().timeIntervalSince1970)
+    ) -> (Double?, Int?, String?) {
+        var hintFiles: [(url: URL, mtime: Date, size: Int64)] = []
+        hintFiles.reserveCapacity(hintPaths.count)
+        for path in hintPaths where !path.isEmpty {
+            let url = URL(fileURLWithPath: path)
+            if let vals = try? url.resourceValues(forKeys: [.contentModificationDateKey, .isRegularFileKey, .fileSizeKey]),
+               vals.isRegularFile == true {
+                hintFiles.append((url, vals.contentModificationDate ?? .distantPast, Int64(vals.fileSize ?? 0)))
+            }
+        }
+        guard !hintFiles.isEmpty else {
+            return (nil, nil, nil)
+        }
+        hintFiles.sort { $0.mtime > $1.mtime }
+
+        var bestCodex: RateLimitSample?
+        var bestFallback: RateLimitSample?
+        for item in hintFiles.prefix(6) {
+            if let currentBest = bestCodex, Int(item.mtime.timeIntervalSince1970) < currentBest.eventEpoch {
+                break
+            }
+            if let parsed = extractLatestRateLimit(
+                from: item.url,
+                fileSize: item.size,
+                fileMtime: item.mtime,
+                nowEpoch: nowEpoch
+            ) {
+                if parsed.limitId == "codex" {
+                    if let currentBest = bestCodex {
+                        if parsed.eventEpoch > currentBest.eventEpoch {
+                            bestCodex = parsed
+                        }
+                    } else {
+                        bestCodex = parsed
+                    }
+                } else {
+                    if let currentBest = bestFallback {
+                        if parsed.eventEpoch > currentBest.eventEpoch {
+                            bestFallback = parsed
+                        }
+                    } else {
+                        bestFallback = parsed
+                    }
+                }
+            }
+        }
+
+        if let best = bestCodex ?? bestFallback {
+            let bestIsCodex = (best.limitId == "codex")
+            let shouldUpdate =
+                state.cachedResult.remainingPct == nil
+                || (bestIsCodex && (!state.lastIsCodex || best.eventEpoch >= state.lastEventEpoch))
+                || (!state.lastIsCodex && best.eventEpoch >= state.lastEventEpoch)
+            if shouldUpdate {
+                state.lastEventEpoch = best.eventEpoch
+                state.lastIsCodex = bestIsCodex
+                state.cachedResult = (best.remainingPct, best.resetEpoch, best.plan)
+                state.topFilesSig = []
+                return state.cachedResult
+            }
+        }
+
+        if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {
+            return (100.0, rst, state.cachedResult.plan)
+        }
+        return state.cachedResult
+    }
+
     public static func scanSessionsDir(
         _ sessionsDir: URL,
         nowEpoch: Int = Int(Date().timeIntervalSince1970),

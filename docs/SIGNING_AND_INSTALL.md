@@ -62,10 +62,10 @@ For distributing a zero-Gatekeeper-warning double-click installer (for maintaine
    ```bash
    export SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)"
    export NOTARY_PROFILE="way-island-notary"
-   export VERSION="1.0.0"
+   export VERSION="1.0.1"
    ./Scripts/build_notarized_dmg.sh
    ```
-   Output: `./build/WayIsland-1.0.0-macos-arm64.dmg` (with SHA256 checksum printed at the end).
+   Output: `./build/WayIsland-1.0.1-macos-arm64.dmg` (with SHA256 checksum printed at the end).
 
 ---
 

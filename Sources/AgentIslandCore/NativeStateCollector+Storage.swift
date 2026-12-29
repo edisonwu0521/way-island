@@ -199,7 +199,7 @@ extension NativeStateCollector {
         }
         defer { SQLiteReadOnly.close(db) }
 
-        let sql = """
+        let primarySql = """
         SELECT conversation_id, title, preview, step_count,
                IFNULL(CAST(unixepoch(last_modified_time) AS INTEGER), 0),
                workspace_uris, status, project_id, agent_name,
@@ -207,11 +207,31 @@ extension NativeStateCollector {
                IFNULL(CAST(unixepoch(last_user_input_time) AS INTEGER), 0)
         FROM conversation_summaries
         WHERE killed = 0
+          AND IFNULL(source, '') != 'CORTEX_TRAJECTORY_SOURCE_CLI'
+          AND IFNULL(project_id, '') != 'default-cli-project'
+        ORDER BY last_modified_time DESC
+        """
+        let fallbackSql = """
+        SELECT conversation_id, title, preview, step_count,
+               IFNULL(CAST(unixepoch(last_modified_time) AS INTEGER), 0),
+               workspace_uris, status, project_id, agent_name,
+               parent_conversation_id, not_fully_idle, killed,
+               IFNULL(CAST(unixepoch(last_user_input_time) AS INTEGER), 0)
+        FROM conversation_summaries
+        WHERE killed = 0
+          AND IFNULL(project_id, '') != 'default-cli-project'
         ORDER BY last_modified_time DESC
         """
 
         var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let stmt else {
+        if sqlite3_prepare_v2(db, primarySql, -1, &stmt, nil) != SQLITE_OK {
+            stmt = nil
+            guard sqlite3_prepare_v2(db, fallbackSql, -1, &stmt, nil) == SQLITE_OK, stmt != nil else {
+                let err = String(cString: sqlite3_errmsg(db))
+                return (nil, sumStamp, err)
+            }
+        }
+        guard let stmt else {
             let err = String(cString: sqlite3_errmsg(db))
             return (nil, sumStamp, err)
         }

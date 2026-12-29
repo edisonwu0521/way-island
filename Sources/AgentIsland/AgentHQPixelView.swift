@@ -368,6 +368,12 @@ struct AgentHQPixelView: View {
                             onUnpin: { store.unpinInspector() },
                             onInquireWorker: { worker, conv, projName in
                                 sceneController.dispatchSecretaryCheckIn(workerId: worker.id)
+                                if store.isDemoMode {
+                                    let reply = L10n.t("batch 32 跑完，改 64 重跑？", "batch 32 done — retry at 64?")
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.45) {
+                                        sceneController.deliverSecretaryCheckInReply(workerId: worker.id, bubbleText: reply)
+                                    }
+                                }
                                 store.flashLite.inquireWorker(worker: worker, conversation: conv, projectName: projName)
                             },
                             onJumpToConversation: { worker, conv, projName in

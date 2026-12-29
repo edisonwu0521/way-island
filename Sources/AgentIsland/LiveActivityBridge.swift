@@ -27,10 +27,11 @@ final class LiveActivityBridge: ObservableObject {
     private var lastDispatchedAt: TimeInterval = 0
     private var lastDispatchedNeedsInputCount: Int = 0
     private var lastDispatchedOfficeMode: Bool = true
+    private var lastDispatchedQuotaPcts: [String: Int] = [:]
     private var lastState: Any?
     private var isUpdating = false
     private var queuedRequest: (state: Any, alertTitle: String?, alertBody: String?, allowFocusBoost: Bool, keepForeground: Bool, forceRenew: Bool)?
-    private var pendingThrottled: (sig: String, state: Any, needsInputCount: Int, officeModeEnabled: Bool)?
+    private var pendingThrottled: (sig: String, state: Any, needsInputCount: Int, officeModeEnabled: Bool, quotaPcts: [String: Int])?
     private var throttledFlushTask: Task<Void, Never>?
     private var activityStartedAt: Date?
     private var lastActivityCreatedAt: Date?
@@ -243,10 +244,12 @@ final class LiveActivityBridge: ObservableObject {
             autoRecoverBlockedUntil = nil
             userDismissed = false
             lastDispatchedOfficeMode = officeModeEnabled
-            lastSignature = ""
-            lastDispatchedSignature = ""
-            let initial = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState(officeModeEnabled: officeModeEnabled)
-            lastState = initial
+            let fallback = defaultInitialState(officeModeEnabled: officeModeEnabled)
+            if lastState == nil {
+                lastState = fallback
+                lastSignature = ""
+                lastDispatchedSignature = ""
+            }
             Task { @MainActor in
                 self.isIntentionalReset = true
                 self.stateObserverTask?.cancel()
@@ -256,8 +259,15 @@ final class LiveActivityBridge: ObservableObject {
                     await old.end(nil, dismissalPolicy: .immediate)
                 }
                 self.isIntentionalReset = false
+                let startState: AgentIslandAttributes.ContentState
+                if var existing = self.lastState as? AgentIslandAttributes.ContentState {
+                    existing.officeModeEnabled = officeModeEnabled
+                    startState = existing
+                } else {
+                    startState = fallback
+                }
                 await self.updateOrRequestActivity(
-                    state: initial,
+                    state: startState,
                     alertTitle: nil,
                     alertBody: nil,
                     allowFocusBoost: true,
@@ -412,8 +422,14 @@ final class LiveActivityBridge: ObservableObject {
             let nowUptime = ProcessInfo.processInfo.systemUptime
             let needsInputChanged = (needsInputCount != lastDispatchedNeedsInputCount)
             let officeModeChanged = (officeModeEnabled != lastDispatchedOfficeMode)
+            let currentQuotaPcts = Dictionary(uniqueKeysWithValues: dynamicSlots.map { ($0.id, $0.remainingPct) })
+            let quotaResetJump = dynamicSlots.contains { slot in
+                guard slot.remainingPct >= 0, let prev = lastDispatchedQuotaPcts[slot.id], prev >= 0 else { return false }
+                return abs(slot.remainingPct - prev) >= 10
+            }
             let isUrgent = forceImmediate
                 || officeModeChanged
+                || quotaResetJump
                 || effectiveAlert != nil
                 || !isActive
                 || (needsInputCount > 0 && lastDispatchedNeedsInputCount == 0)
@@ -428,6 +444,7 @@ final class LiveActivityBridge: ObservableObject {
                 lastDispatchedAt = nowUptime
                 lastDispatchedNeedsInputCount = needsInputCount
                 lastDispatchedOfficeMode = officeModeEnabled
+                lastDispatchedQuotaPcts = currentQuotaPcts
 
                 let alertTitle = effectiveAlert.map { L10n.t("需要你输入 · \($0.project)", "Reply Needed · \($0.project)") }
                 let alertBody = effectiveAlert.map { L10n.t("「\($0.title)」\($0.reason)", "\"\($0.title)\" — \($0.reason)") }
@@ -443,7 +460,7 @@ final class LiveActivityBridge: ObservableObject {
                 }
             } else {
                 // Coalesce rapid non-urgent flips into a single trailing update
-                pendingThrottled = (sig: sig, state: state, needsInputCount: needsInputCount, officeModeEnabled: officeModeEnabled)
+                pendingThrottled = (sig: sig, state: state, needsInputCount: needsInputCount, officeModeEnabled: officeModeEnabled, quotaPcts: currentQuotaPcts)
                 if throttledFlushTask == nil {
                     let delaySec = max(0.2, Self.minUpdateIntervalSec - elapsed)
                     throttledFlushTask = Task { @MainActor [weak self] in
@@ -461,6 +478,7 @@ final class LiveActivityBridge: ObservableObject {
                         self.lastDispatchedAt = ProcessInfo.processInfo.systemUptime
                         self.lastDispatchedNeedsInputCount = pending.needsInputCount
                         self.lastDispatchedOfficeMode = pending.officeModeEnabled
+                        self.lastDispatchedQuotaPcts = pending.quotaPcts
                         await self.updateOrRequestActivity(
                             state: pendingState,
                             alertTitle: nil,

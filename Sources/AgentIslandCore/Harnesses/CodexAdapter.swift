@@ -156,6 +156,47 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         return slot
     }
 
+    public func probeQuotaFromHintPaths(_ hintPaths: Set<String>) -> HarnessQuotaSlot? {
+        guard !hintPaths.isEmpty else { return nil }
+        let nowMono = ProcessInfo.processInfo.systemUptime
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+        lock.lock()
+        var scanState = quotaScanState
+        lock.unlock()
+
+        let (rem, rst, plan) = CodexQuotaScanner.scanHintRollouts(
+            hintPaths,
+            state: &scanState,
+            nowEpoch: nowEpoch
+        )
+        guard rem != nil else { return nil }
+
+        let slot = HarnessQuotaSlot(
+            harness: .codex,
+            remainingPct: rem,
+            resetEpoch: rst,
+            resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: rst),
+            plan: plan,
+            source: "codex_rollout",
+            available: true
+        )
+        lock.lock()
+        let shouldCommit =
+            quotaScanState.cachedResult.remainingPct == nil
+            || (scanState.lastIsCodex && (!quotaScanState.lastIsCodex || scanState.lastEventEpoch >= quotaScanState.lastEventEpoch))
+            || (!quotaScanState.lastIsCodex && scanState.lastEventEpoch >= quotaScanState.lastEventEpoch)
+        if shouldCommit {
+            quotaScanState.topFilesSig = scanState.topFilesSig
+            quotaScanState.lastEventEpoch = scanState.lastEventEpoch
+            quotaScanState.lastIsCodex = scanState.lastIsCodex
+            quotaScanState.cachedResult = scanState.cachedResult
+            quotaCache = (nowMono, slot)
+        }
+        let committedSlot = quotaCache?.slot ?? slot
+        lock.unlock()
+        return committedSlot
+    }
+
     public func collectConversations(maxPerProject: Int, isHUDExpanded: Bool) -> HarnessCollectionResult {
         guard FileManager.default.fileExists(atPath: stateDB.path) else {
             return HarnessCollectionResult(projects: [], error: nil)
@@ -311,7 +352,8 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
                 } else {
                     isRunning = false
                 }
-                let isUnread = !isRunning && (tail?.lastEventType == "task_complete") && (nowEpoch - effectiveUpdated) < 86400
+                let isHeadlessExec = r.source.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "exec"
+                let isUnread = !isHeadlessExec && !isRunning && (tail?.lastEventType == "task_complete") && (nowEpoch - effectiveUpdated) < 7200
                 let bgTasks = goalsByThread[r.id] ?? []
                 let hasBg = !bgTasks.isEmpty
 

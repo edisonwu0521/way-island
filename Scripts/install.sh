@@ -6,11 +6,11 @@ set -euo pipefail
 # macOS 27.3+ adds native Live Activity, macOS 15.0-27.2 uses notch pill / menu bar mode).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash -s -- --no-launch
+#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.1/Scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.1/Scripts/install.sh | bash -s -- --no-launch
 
 REPO_URL="${WAY_ISLAND_REPO_URL:-https://github.com/waystudio-dev/way-island.git}"
-REF="${WAY_ISLAND_REF:-v1.0.0}"
+REF="${WAY_ISLAND_REF:-v1.0.1}"
 LAUNCH_APP=true
 
 for arg in "$@"; do

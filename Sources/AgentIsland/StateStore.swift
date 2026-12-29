@@ -45,7 +45,9 @@ final class StateStore: ObservableObject {
     @Published var officeModeEnabled: Bool {
         didSet {
             guard oldValue != officeModeEnabled else { return }
-            UserDefaults.standard.set(officeModeEnabled, forKey: Self.officeModeDefaultsKey)
+            if !isDemoMode {
+                UserDefaults.standard.set(officeModeEnabled, forKey: Self.officeModeDefaultsKey)
+            }
             if !officeModeEnabled {
                 if isExpanded { isExpanded = false }
                 if isOfficeWindowOpen { isOfficeWindowOpen = false }

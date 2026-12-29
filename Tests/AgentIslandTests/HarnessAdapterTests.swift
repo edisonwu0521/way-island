@@ -893,4 +893,124 @@ final class HarnessAdapterTests: XCTestCase {
         XCTAssertEqual(SQLiteReadOnly.columnText(stmt, 0), "in-wal")
         XCTAssertFalse(fm.fileExists(atPath: copiedDB.path + "-shm"))
     }
+
+    func testCodexAdapterExcludesHeadlessExecFromUnreadAndEnforcesTwoHourWindow() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = Int(Date().timeIntervalSince1970)
+        let isoRecent = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 10)))
+        let isoOld = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 10800)))
+
+        let execRollout = dir.appendingPathComponent("rollout-exec.jsonl")
+        let recentRollout = dir.appendingPathComponent("rollout-recent.jsonl")
+        let oldRollout = dir.appendingPathComponent("rollout-old.jsonl")
+
+        let recentLine = #"{"timestamp":"\#(isoRecent)","type":"event_msg","payload":{"type":"task_complete"}}"# + "\n"
+        let oldLine = #"{"timestamp":"\#(isoOld)","type":"event_msg","payload":{"type":"task_complete"}}"# + "\n"
+        try recentLine.write(to: execRollout, atomically: true, encoding: .utf8)
+        try recentLine.write(to: recentRollout, atomically: true, encoding: .utf8)
+        try oldLine.write(to: oldRollout, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 10))], ofItemAtPath: execRollout.path)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 10))], ofItemAtPath: recentRollout.path)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 10800))], ofItemAtPath: oldRollout.path)
+
+        let dbURL = dir.appendingPathComponent("state_5.sqlite")
+        try execSQL(dbURL.path, """
+            CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+            CREATE TABLE threads (
+                id TEXT PRIMARY KEY, rollout_path TEXT NOT NULL, updated_at INTEGER NOT NULL,
+                source TEXT NOT NULL, cwd TEXT NOT NULL, title TEXT NOT NULL, preview TEXT NOT NULL,
+                model TEXT, agent_nickname TEXT, is_pinned INTEGER DEFAULT 0, project_id TEXT,
+                tokens_used INTEGER DEFAULT 0, archived INTEGER DEFAULT 0
+            );
+            CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT PRIMARY KEY, status TEXT);
+            INSERT INTO threads VALUES ('t-exec', '\(execRollout.path)', \(now - 10), 'exec', '/tmp/p1', 'Headless', '', 'codex', '', 0, '', 0, 0);
+            INSERT INTO threads VALUES ('t-recent', '\(recentRollout.path)', \(now - 10), 'vscode', '/tmp/p2', 'Recent UI', '', 'codex', '', 0, '', 0, 0);
+            INSERT INTO threads VALUES ('t-old', '\(oldRollout.path)', \(now - 10800), 'vscode', '/tmp/p3', 'Old UI', '', 'codex', '', 0, '', 0, 0);
+            """)
+
+        let adapter = CodexAdapter(codexDir: dir)
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let byId = Dictionary(uniqueKeysWithValues: res.projects.flatMap(\.conversations).map { ($0.nativeSessionId ?? $0.id, $0) })
+
+        XCTAssertEqual(byId["t-exec"]?.isUnread, false)
+        XCTAssertEqual(byId["t-recent"]?.isUnread, true)
+        XCTAssertEqual(byId["t-old"]?.isUnread, false)
+    }
+
+    func testClaudeCodeAdapterEnforcesTwoHourUnreadWindow() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let projDir = dir.appendingPathComponent("projects/demo-cc")
+        try FileManager.default.createDirectory(at: projDir, withIntermediateDirectories: true)
+
+        let now = Int(Date().timeIntervalSince1970)
+        let isoRecent = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 60)))
+        let isoOld = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 10800)))
+
+        let recentFile = projDir.appendingPathComponent("cc-recent.jsonl")
+        let oldFile = projDir.appendingPathComponent("cc-old.jsonl")
+
+        let recentLine = #"{"timestamp":"\#(isoRecent)","type":"assistant","cwd":"/tmp/cc-r","message":{"role":"assistant","content":[{"type":"text","text":"Done recent"}]}}"# + "\n"
+        let oldLine = #"{"timestamp":"\#(isoOld)","type":"assistant","cwd":"/tmp/cc-o","message":{"role":"assistant","content":[{"type":"text","text":"Done old"}]}}"# + "\n"
+        try recentLine.write(to: recentFile, atomically: true, encoding: .utf8)
+        try oldLine.write(to: oldFile, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 60))], ofItemAtPath: recentFile.path)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 10800))], ofItemAtPath: oldFile.path)
+
+        let adapter = ClaudeCodeAdapter(claudeDir: dir, quotaCacheURL: dir.appendingPathComponent("missing.json"))
+        let res = adapter.collectConversations(maxPerProject: 8, isHUDExpanded: true)
+        let byId = Dictionary(uniqueKeysWithValues: res.projects.flatMap(\.conversations).map { ($0.nativeSessionId ?? $0.id, $0) })
+
+        XCTAssertEqual(byId["cc-recent"]?.isUnread, true)
+        XCTAssertEqual(byId["cc-old"]?.isUnread, false)
+    }
+
+    func testCodexQuotaHintScanUpdatesWithoutFullDirSweep() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let now = 1_800_000_000
+        let iso1 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 60)))
+        let iso2 = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(now - 5)))
+
+        let rollout = dir.appendingPathComponent("rollout-hint.jsonl")
+        let line1 = #"{"timestamp":"\#(iso1)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":40.0,"window_minutes":10080,"resets_at":\#(now + 86400)},"plan_type":"pro"}}}"# + "\n"
+        try line1.write(to: rollout, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 60))], ofItemAtPath: rollout.path)
+
+        var state = CodexQuotaScanner.ScanState()
+        let first = CodexQuotaScanner.scanHintRollouts([rollout.path], state: &state, nowEpoch: now)
+        XCTAssertEqual(first.0 ?? -1, 60.0, accuracy: 0.1)
+
+        // Append reset signal (0% used -> 100% remaining)
+        let line2 = #"{"timestamp":"\#(iso2)","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","primary":{"used_percent":0.0,"window_minutes":10080,"resets_at":\#(now + 604800)},"plan_type":"pro"}}}"# + "\n"
+        try (line1 + line2).write(to: rollout, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: TimeInterval(now - 5))], ofItemAtPath: rollout.path)
+
+        let second = CodexQuotaScanner.scanHintRollouts([rollout.path], state: &state, nowEpoch: now)
+        XCTAssertEqual(second.0 ?? -1, 100.0, accuracy: 0.1)
+    }
+
+    func testQuotaResetJitterWithin60SecondsPreservesPreviousReset() {
+        let prev = HarnessQuotaSlot(
+            harness: .codex, remainingPct: 62.0, resetEpoch: 1_800_000_000,
+            resetLabel: "2d left", plan: "pro", source: "codex_rollout", available: true
+        )
+        let jitter = HarnessQuotaSlot(
+            harness: .codex, remainingPct: 62.0, resetEpoch: 1_800_000_002,
+            resetLabel: "2d left", plan: "pro", source: "codex_rollout", available: true
+        )
+        let stabilized = MultiHarnessStateCollector.stabilizeResetJitter(newSlot: jitter, previous: prev)
+        XCTAssertEqual(stabilized.resetEpoch, 1_800_000_000)
+
+        let realShift = HarnessQuotaSlot(
+            harness: .codex, remainingPct: 100.0, resetEpoch: 1_800_604_800,
+            resetLabel: "7d left", plan: "pro", source: "codex_rollout", available: true
+        )
+        let shifted = MultiHarnessStateCollector.stabilizeResetJitter(newSlot: realShift, previous: prev)
+        XCTAssertEqual(shifted.resetEpoch, 1_800_604_800)
+    }
 }

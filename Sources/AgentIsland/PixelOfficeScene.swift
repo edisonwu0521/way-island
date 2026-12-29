@@ -163,6 +163,10 @@ final class PixelOfficeSKScene: SKScene {
     var timeLightTimer: TimeInterval = 0
 
     override func didMove(to view: SKView) {
+        ensureSceneBuilt()
+    }
+
+    func ensureSceneBuilt() {
         backgroundColor = NSColor(calibratedRed: 0.08, green: 0.10, blue: 0.14, alpha: 1.0)
         scaleMode = .resizeFill
 
@@ -259,6 +263,11 @@ final class PixelOfficeSKScene: SKScene {
 
     func updateTimeOfDayTint() {
         guard let tint = ambientTintNode else { return }
+        // Keep demo / showcase capture bright and crisp regardless of local clock hour
+        if CommandLine.arguments.contains("--demo") {
+            tint.alpha = 0.0
+            return
+        }
         let hour = Calendar.current.component(.hour, from: Date())
         if hour >= 17 && hour < 20 {
             tint.color = NSColor(calibratedRed: 1.0, green: 0.66, blue: 0.30, alpha: 1.0)
@@ -441,6 +450,14 @@ final class PixelOfficeSKScene: SKScene {
                 darkBay.strokeColor = .clear
                 darkBay.isUserInteractionEnabled = false
                 lightsOffLayer.addChild(darkBay)
+            } else {
+                // Crisp warm studio overhead light on active rooms so lit vs sleeping rooms read unmistakably
+                let litBay = SKShapeNode(rect: slot.rect, cornerRadius: 3)
+                litBay.fillColor = NSColor(calibratedRed: 1.0, green: 0.99, blue: 0.95, alpha: 0.18)
+                litBay.strokeColor = .clear
+                litBay.zPosition = 5
+                litBay.isUserInteractionEnabled = false
+                propsLayer.addChild(litBay)
             }
 
             // Native In-World Architectural Department Lintel Sign (reserves top 28pt strip)

@@ -39,13 +39,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        let isDemo = CommandLine.arguments.contains("--demo")
+        let isDemoCollapsed = CommandLine.arguments.contains("--demo-collapsed")
+        if isDemo && isDemoCollapsed {
+            store.officeModeEnabled = false
+        }
+        if isDemo && CommandLine.arguments.contains("--show-pill") {
+            store.showFloatingPill = true
+        }
+
         NSApp.setActivationPolicy(.accessory)
         let hud = HUDPanelController(store: store)
         hudController = hud
         store.start()
 
         let launchedInBackground = CommandLine.arguments.contains("--background")
-        let isDemo = CommandLine.arguments.contains("--demo")
         let recordPath = argValue(after: "--record-demo")
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
@@ -61,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             LiveActivityBridge.shared.bootstrap(officeModeEnabled: self.store.officeModeEnabled)
-            if isDemo || (!launchedInBackground && self.store.officeModeEnabled) {
+            if (isDemo && !isDemoCollapsed) || (!launchedInBackground && self.store.officeModeEnabled) {
                 NSApp.activate(ignoringOtherApps: true)
                 if !self.store.isExpanded {
                     self.store.isExpanded = true

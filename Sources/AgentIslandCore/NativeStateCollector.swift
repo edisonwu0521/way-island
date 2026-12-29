@@ -82,14 +82,15 @@ final class NativeStateCollector: @unchecked Sendable {
     static let telemetryDiskSaveInterval: TimeInterval = 180.0
     static let perfLogFlushInterval: TimeInterval = 120.0
 
-    init() {
+    init(agyDir: URL? = nil) {
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser
-        self.agyDir = home.appendingPathComponent(".gemini/antigravity")
-        self.summariesDB = agyDir.appendingPathComponent("conversation_summaries.db")
-        self.conversationsDir = agyDir.appendingPathComponent("conversations")
-        self.annotationsDir = agyDir.appendingPathComponent("annotations")
-        self.brainDir = agyDir.appendingPathComponent("brain")
+        let baseDir = agyDir ?? home.appendingPathComponent(".gemini/antigravity")
+        self.agyDir = baseDir
+        self.summariesDB = baseDir.appendingPathComponent("conversation_summaries.db")
+        self.conversationsDir = baseDir.appendingPathComponent("conversations")
+        self.annotationsDir = baseDir.appendingPathComponent("annotations")
+        self.brainDir = baseDir.appendingPathComponent("brain")
         self.cacheDir = AppConstants.cacheDir
         self.telemetryCacheURL = cacheDir.appendingPathComponent("telemetry_cache.json")
         self.needsInputSignalsURL = cacheDir.appendingPathComponent("needs_input_signals.json")

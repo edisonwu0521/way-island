@@ -595,4 +595,52 @@ final class CoreHardeningTests: XCTestCase {
         XCTAssertEqual(agyCliAction.cliProcessHint, "agy")
         XCTAssertEqual(agyCliAction.copyText, "agy --conversation agy-cli-1")
     }
+
+    func testAntigravitySummariesFilterExcludesCliSourceAndDefaultCliProject() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("agy-filter-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+
+        let dbURL = dir.appendingPathComponent("conversation_summaries.db")
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(dbURL.path, &db), SQLITE_OK)
+        defer { sqlite3_close(db) }
+
+        let sql = """
+        CREATE TABLE conversation_summaries (
+            conversation_id TEXT PRIMARY KEY,
+            title TEXT,
+            preview TEXT,
+            step_count INTEGER,
+            last_modified_time TEXT,
+            workspace_uris TEXT,
+            status TEXT,
+            project_id TEXT,
+            agent_name TEXT,
+            parent_conversation_id TEXT,
+            not_fully_idle INTEGER,
+            killed INTEGER,
+            last_user_input_time TEXT,
+            source TEXT
+        );
+        CREATE TABLE conversations_fts (
+            conversation_id TEXT,
+            project TEXT,
+            archived INTEGER
+        );
+        INSERT INTO conversation_summaries VALUES
+            ('real-1', 'Desktop Chat', 'hello', 5, '2026-12-29T00:00:00Z', 'file:///tmp/real', 'idle', 'proj-real', '', '', 0, 0, '2026-12-29T00:00:00Z', 'CORTEX_TRAJECTORY_SOURCE_DESKTOP'),
+            ('cli-src', 'One Shot CLI', 'run', 1, '2026-12-29T00:00:00Z', 'file:///tmp/cli', 'idle', 'proj-cli', '', '', 0, 0, '2026-12-29T00:00:00Z', 'CORTEX_TRAJECTORY_SOURCE_CLI'),
+            ('cli-proj', 'Default CLI Proj', 'run', 1, '2026-12-29T00:00:00Z', 'file:///tmp/cli2', 'idle', 'default-cli-project', '', '', 0, 0, '2026-12-29T00:00:00Z', '');
+        """
+        var errMsg: UnsafeMutablePointer<CChar>?
+        XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, &errMsg), SQLITE_OK)
+
+        let collector = NativeStateCollector(agyDir: dir)
+        let attempt = collector.readSummariesDBAttempt()
+        XCTAssertNil(attempt.error)
+        let ids = (attempt.rows ?? []).map(\.id)
+        XCTAssertEqual(ids, ["real-1"])
+    }
 }

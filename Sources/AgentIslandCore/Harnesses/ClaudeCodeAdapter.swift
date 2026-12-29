@@ -253,7 +253,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                     }
                 }
                 let usedPct = info.limitTokens > 0 ? min(100.0, ((Double(info.usedTokens) / Double(info.limitTokens)) * 1000.0).rounded() / 10.0) : 0.0
-                let isUnread = !mainIsRunning && !mainNeeds.needsInput && info.lastRole == "assistant" && (nowEpoch - info.lastEpoch) < 86400
+                let isUnread = !mainIsRunning && !mainNeeds.needsInput && info.lastRole == "assistant" && (nowEpoch - info.lastEpoch) < 7200
 
                 let tel = TelemetryInfo(
                     model: info.model,

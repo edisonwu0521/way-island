@@ -495,7 +495,7 @@ final class HUDPanelController {
                 rawNotch = measured
             }
         }
-        let notchGap = max(160.0, min(248.0, rawNotch + 12.0))
+        let notchGap: CGFloat = max(160.0, min(248.0, rawNotch + 12.0))
         let h = max(30.0, min(36.0, screen.safeAreaInsets.top - 2.0))
         return (true, rawNotch, h, notchGap + max(leftWidth, rightWidth) * 2.0 + 32.0)
     }
@@ -767,7 +767,7 @@ final class HUDPanelController {
     @objc private func menuCheckForUpdates() { triggerManualUpdateCheck() }
 
     private func triggerManualUpdateCheck() {
-        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.0"
+        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.1"
         UpdateChecker.checkLatestRelease(currentVersion: currentVersion) { outcome in
             Task { @MainActor in
                 NSApp.activate(ignoringOtherApps: true)
@@ -777,8 +777,8 @@ final class HUDPanelController {
                 case let .updateAvailable(latestTag, releaseURL):
                     alert.messageText = L10n.t("发现新版本 \(latestTag)", "Update Available: \(latestTag)")
                     alert.informativeText = L10n.t(
-                        "当前版本：\(currentVersion)。点击下载前往 GitHub Releases 获取最新公证安装包。",
-                        "Current version: \(currentVersion). Open GitHub Releases to download the latest notarized build."
+                        "当前版本：\(currentVersion)。前往 GitHub Releases 查看最新开源版本并从源码编译升级。",
+                        "Current version: \(currentVersion). Open GitHub Releases to view the latest MIT source release."
                     )
                     alert.addButton(withTitle: L10n.t("前往下载", "Open Releases"))
                     alert.addButton(withTitle: L10n.t("稍后", "Later"))

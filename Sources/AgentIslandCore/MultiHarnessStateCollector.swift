@@ -1,3 +1,4 @@
+import CoreServices
 import Foundation
 
 /// Coordinates all pluggable HarnessAdapters, merges projects by normalized workspace path,
@@ -8,13 +9,19 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
 
     public let isDemoMode: Bool
     private let workQueue = DispatchQueue(label: "\(AppConstants.subsystem).coordinator", qos: .userInitiated)
-    private let quotaQueue = DispatchQueue(label: "\(AppConstants.subsystem).quota", qos: .utility)
+    private let fastQuotaQueue = DispatchQueue(label: "\(AppConstants.subsystem).quota.fast", qos: .utility)
+    private let fastQuotaQueueKey = DispatchSpecificKey<Bool>()
+    private let agyQuotaQueue = DispatchQueue(label: "\(AppConstants.subsystem).quota.agy", qos: .utility)
 
     public let adapters: [HarnessAdapter]
     private let desktopProbe = NativeDesktopProbe()
     private var fileWatcher: NativeFileWatcher?
     private var fallbackTimer: DispatchSourceTimer?
     private var quotaTimer: DispatchSourceTimer?
+    private var codexQuotaStream: FSEventStreamRef?
+    private var codexQuotaSelfPtr: UnsafeMutableRawPointer?
+    private var pendingCodexRolloutPaths = Set<String>()
+    private var codexQuotaFlushWork: DispatchWorkItem?
     private var configObserver: NSObjectProtocol?
 
     private var isStarted = false
@@ -30,6 +37,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
     public init(adapters: [HarnessAdapter]? = nil, isDemoMode: Bool = false, initialOfficeModeEnabled: Bool = true) {
         self.isDemoMode = isDemoMode
         self.isOfficeModeEnabled = initialOfficeModeEnabled
+        self.fastQuotaQueue.setSpecific(key: fastQuotaQueueKey, value: true)
         self.adapters = adapters ?? [
             AntigravityAdapter(),
             CodexAdapter(),
@@ -50,6 +58,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
     }
 
     deinit {
+        stopCodexQuotaWatcher()
         if let obs = configObserver {
             NotificationCenter.default.removeObserver(obs)
         }
@@ -109,6 +118,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             self.fileWatcher = nil
             self.desktopProbe.stop()
         }
+        stopCodexQuotaWatcher()
     }
 
     public func setOfficeModeEnabled(_ enabled: Bool) {
@@ -167,9 +177,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             }
             return
         }
-        quotaQueue.async { [weak self] in
-            self?.refreshQuotasSync(force: refreshQuotas)
-        }
+        dispatchQuotaRefresh(force: refreshQuotas)
         workQueue.async { [weak self] in
             guard let self else { return }
             if self.isOfficeModeEnabled {
@@ -200,9 +208,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
                     self.desktopProbe.stop()
                 }
             }
-            self.quotaQueue.async { [weak self] in
-                self?.refreshQuotasSync(force: false)
-            }
+            self.dispatchQuotaRefresh(force: false)
             self.collectAndEmit(reason: "config_changed", forceEmit: true)
         }
     }
@@ -240,40 +246,207 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
     }
 
     private func startQuotaPolling() {
-        quotaQueue.async { [weak self] in
-            self?.refreshQuotasSync(force: false)
+        dispatchQuotaRefresh(force: false)
+        fastQuotaQueue.async { [weak self] in
+            self?.startCodexQuotaWatcherOnQueue()
         }
         scheduleQuotaTimer(interval: isOfficeModeEnabled ? 30.0 : 120.0)
     }
 
     private func scheduleQuotaTimer(interval: TimeInterval) {
-        let t = DispatchSource.makeTimerSource(queue: quotaQueue)
+        let t = DispatchSource.makeTimerSource(queue: fastQuotaQueue)
         t.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(10))
         t.setEventHandler { [weak self] in
-            self?.refreshQuotasSync(force: false)
+            self?.dispatchQuotaRefresh(force: false)
         }
         quotaTimer?.cancel()
         quotaTimer = t
         t.resume()
     }
 
-    private func refreshQuotasSync(force: Bool) {
-        let enabled = activeAdapters()
-        let slots = enabled.map { $0.probeQuota(force: force) }
-        let summary = QuotaSummary(slots: slots, updatedEpoch: Int(Date().timeIntervalSince1970))
+    private func dispatchQuotaRefresh(force: Bool) {
+        fastQuotaQueue.async { [weak self] in
+            self?.refreshFastQuotasSync(force: force)
+        }
+        agyQuotaQueue.async { [weak self] in
+            self?.refreshAgyQuotaSync(force: force)
+        }
+    }
+
+    private func refreshFastQuotasSync(force: Bool) {
+        let fastAdapters = activeAdapters().filter { $0.kind != .antigravity }
+        guard !fastAdapters.isEmpty else { return }
+        let slots = fastAdapters.map { $0.probeQuota(force: force) }
+        publishMergedQuotaSlots(slots)
+    }
+
+    private func refreshAgyQuotaSync(force: Bool) {
+        guard let agy = activeAdapters().first(where: { $0.kind == .antigravity }) else { return }
+        let slot = agy.probeQuota(force: force)
+        publishMergedQuotaSlots([slot])
+    }
+
+    public static func stabilizeResetJitter(newSlot: HarnessQuotaSlot, previous: HarnessQuotaSlot?) -> HarnessQuotaSlot {
+        guard let prevReset = previous?.resetEpoch,
+              let newReset = newSlot.resetEpoch,
+              abs(newReset - prevReset) <= 60 else {
+            return newSlot
+        }
+        let stabilizedLabel = (previous?.resetEpoch == prevReset && (previous?.resetLabel?.isEmpty == false))
+            ? previous?.resetLabel
+            : HarnessTextHelpers.formatResetCountdown(epoch: prevReset)
+        return HarnessQuotaSlot(
+            harness: newSlot.harness,
+            remainingPct: newSlot.remainingPct,
+            resetEpoch: prevReset,
+            resetLabel: stabilizedLabel,
+            plan: newSlot.plan,
+            source: newSlot.source,
+            available: newSlot.available
+        )
+    }
+
+    private func publishMergedQuotaSlots(_ updated: [HarnessQuotaSlot]) {
+        guard !updated.isEmpty else { return }
+        let orderedKinds = activeAdapters().map(\.kind)
+        let nowEpoch = Int(Date().timeIntervalSince1970)
 
         quotaLock.lock()
         let prev = lastQuotaSummary
-        lastQuotaSummary = summary
+        var byKind: [HarnessKind: HarnessQuotaSlot] = [:]
+        if let prev {
+            for s in prev.slots {
+                byKind[s.harness] = s
+            }
+        }
+        for s in updated {
+            byKind[s.harness] = Self.stabilizeResetJitter(newSlot: s, previous: byKind[s.harness])
+        }
+        var mergedSlots: [HarnessQuotaSlot] = orderedKinds.compactMap { byKind[$0] }
+        for s in updated where !mergedSlots.contains(where: { $0.harness == s.harness }) {
+            if let kept = byKind[s.harness] {
+                mergedSlots.append(kept)
+            }
+        }
+        let summary = QuotaSummary(slots: mergedSlots, updatedEpoch: nowEpoch)
+        let changed = (prev?.slots != summary.slots)
+        if changed || prev == nil {
+            lastQuotaSummary = summary
+        }
         quotaLock.unlock()
 
-        if prev?.slots != summary.slots {
+        if changed {
             saveQuotaCache(summary)
             workQueue.async { [weak self] in
                 guard let self, self.isStarted else { return }
                 self.collectAndEmit(reason: "quota", forceEmit: false)
             }
         }
+    }
+
+    private func startCodexQuotaWatcherOnQueue() {
+        guard codexQuotaStream == nil else { return }
+        guard activeAdapters().contains(where: { $0.kind == .codex }) else { return }
+        let fm = FileManager.default
+        let sessionsPath = fm.homeDirectoryForCurrentUser.appendingPathComponent(".codex/sessions").path
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: sessionsPath, isDirectory: &isDir), isDir.boolValue else { return }
+
+        let retained = Unmanaged.passRetained(self).toOpaque()
+        codexQuotaSelfPtr = retained
+        var context = FSEventStreamContext(
+            version: 0,
+            info: retained,
+            retain: nil,
+            release: nil,
+            copyDescription: nil
+        )
+        let callback: FSEventStreamCallback = { _, clientInfo, numEvents, eventPaths, _, _ in
+            guard let clientInfo else { return }
+            let collector = Unmanaged<MultiHarnessStateCollector>.fromOpaque(clientInfo).takeUnretainedValue()
+            let cfArray = unsafeBitCast(eventPaths, to: NSArray.self)
+            var paths: [String] = []
+            paths.reserveCapacity(numEvents)
+            for idx in 0..<numEvents {
+                if let p = cfArray[idx] as? String {
+                    paths.append(p)
+                }
+            }
+            collector.handleCodexQuotaFSEventPaths(paths)
+        }
+        let flags = FSEventStreamCreateFlags(
+            kFSEventStreamCreateFlagFileEvents | kFSEventStreamCreateFlagUseCFTypes
+        )
+        guard let created = FSEventStreamCreate(
+            kCFAllocatorDefault,
+            callback,
+            &context,
+            [sessionsPath] as CFArray,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+            0.6,
+            flags
+        ) else {
+            Unmanaged<MultiHarnessStateCollector>.fromOpaque(retained).release()
+            codexQuotaSelfPtr = nil
+            return
+        }
+        codexQuotaStream = created
+        FSEventStreamSetDispatchQueue(created, fastQuotaQueue)
+        FSEventStreamStart(created)
+    }
+
+    private func stopCodexQuotaWatcher() {
+        if DispatchQueue.getSpecific(key: fastQuotaQueueKey) == true {
+            tearDownCodexQuotaWatcherOnQueue()
+        } else {
+            fastQuotaQueue.sync {
+                self.tearDownCodexQuotaWatcherOnQueue()
+            }
+        }
+    }
+
+    private func tearDownCodexQuotaWatcherOnQueue() {
+        codexQuotaFlushWork?.cancel()
+        codexQuotaFlushWork = nil
+        pendingCodexRolloutPaths.removeAll()
+
+        if let s = codexQuotaStream {
+            FSEventStreamStop(s)
+            FSEventStreamInvalidate(s)
+            FSEventStreamRelease(s)
+            codexQuotaStream = nil
+        }
+        if let ptr = codexQuotaSelfPtr {
+            codexQuotaSelfPtr = nil
+            Unmanaged<MultiHarnessStateCollector>.fromOpaque(ptr).release()
+        }
+    }
+
+    private func handleCodexQuotaFSEventPaths(_ paths: [String]) {
+        var added = false
+        for path in paths {
+            let name = (path as NSString).lastPathComponent
+            if name.hasPrefix("rollout-") && name.hasSuffix(".jsonl") {
+                pendingCodexRolloutPaths.insert(path)
+                added = true
+            }
+        }
+        // Leading-schedule trailing-flush 2.0s throttle: never starve updates during continuous Codex streaming
+        guard added, codexQuotaFlushWork == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.codexQuotaFlushWork = nil
+            let batch = self.pendingCodexRolloutPaths
+            self.pendingCodexRolloutPaths.removeAll()
+            guard !batch.isEmpty,
+                  let codex = self.activeAdapters().first(where: { $0.kind == .codex }) as? CodexAdapter,
+                  let slot = codex.probeQuotaFromHintPaths(batch) else {
+                return
+            }
+            self.publishMergedQuotaSlots([slot])
+        }
+        codexQuotaFlushWork = work
+        fastQuotaQueue.asyncAfter(deadline: .now() + 2.0, execute: work)
     }
 
     private func currentQuota() -> QuotaSummary {
