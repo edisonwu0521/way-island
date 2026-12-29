@@ -2,26 +2,35 @@ import CoreServices
 import Foundation
 
 public final class NativeFileWatcher {
+    private final class WeakBox {
+        weak var value: NativeFileWatcher?
+        init(_ value: NativeFileWatcher) { self.value = value }
+    }
+
     private let queue = DispatchQueue(label: "\(AppConstants.subsystem).fsevents", qos: .userInitiated)
     private let queueKey = DispatchSpecificKey<Void>()
     private let lifecycleLock = NSLock()
     private var stream: FSEventStreamRef?
-    private var selfPtr: UnsafeMutableRawPointer?
+    private var boxPtr: UnsafeMutableRawPointer?
 
     private var fastDebounceWork: DispatchWorkItem?
     private var dbDebounceWork: DispatchWorkItem?
+    private var quotaDebounceWork: DispatchWorkItem?
     private var pendingConvIds = Set<String>()
     private var activeWatchPaths: [String] = []
 
     private let onFastChange: () -> Void
     private let onConversationDBChange: (Set<String>) -> Void
+    private let onQuotaFileChange: (() -> Void)?
 
     public init(
         onFastChange: @escaping () -> Void,
-        onConversationDBChange: @escaping (Set<String>) -> Void
+        onConversationDBChange: @escaping (Set<String>) -> Void,
+        onQuotaFileChange: (() -> Void)? = nil
     ) {
         self.onFastChange = onFastChange
         self.onConversationDBChange = onConversationDBChange
+        self.onQuotaFileChange = onQuotaFileChange
         queue.setSpecific(key: queueKey, value: ())
     }
 
@@ -46,20 +55,18 @@ public final class NativeFileWatcher {
         pathsToWatch.sort()
 
         lifecycleLock.lock()
-        let alreadyWatching = (stream != nil && pathsToWatch == activeWatchPaths)
-        lifecycleLock.unlock()
-        if alreadyWatching {
+        defer { lifecycleLock.unlock() }
+        if stream != nil && pathsToWatch == activeWatchPaths {
             return
         }
-        stop()
+        stopLocked()
         guard !pathsToWatch.isEmpty else { return }
 
-        lifecycleLock.lock()
-        defer { lifecycleLock.unlock() }
         activeWatchPaths = pathsToWatch
 
-        let retained = Unmanaged.passRetained(self).toOpaque()
-        selfPtr = retained
+        let box = WeakBox(self)
+        let retained = Unmanaged.passRetained(box).toOpaque()
+        boxPtr = retained
         var context = FSEventStreamContext(
             version: 0,
             info: retained,
@@ -70,7 +77,8 @@ public final class NativeFileWatcher {
 
         let callback: FSEventStreamCallback = { _, clientInfo, numEvents, eventPaths, _, _ in
             guard let clientInfo else { return }
-            let watcher = Unmanaged<NativeFileWatcher>.fromOpaque(clientInfo).takeUnretainedValue()
+            let box = Unmanaged<WeakBox>.fromOpaque(clientInfo).takeUnretainedValue()
+            guard let watcher = box.value else { return }
             let cfArray = unsafeBitCast(eventPaths, to: NSArray.self)
             var paths: [String] = []
             paths.reserveCapacity(numEvents)
@@ -94,8 +102,8 @@ public final class NativeFileWatcher {
             0.18,
             flags
         ) else {
-            Unmanaged<NativeFileWatcher>.fromOpaque(retained).release()
-            selfPtr = nil
+            Unmanaged<WeakBox>.fromOpaque(retained).release()
+            boxPtr = nil
             return
         }
 
@@ -106,12 +114,16 @@ public final class NativeFileWatcher {
 
     public func stop() {
         lifecycleLock.lock()
+        defer { lifecycleLock.unlock() }
+        stopLocked()
+    }
+
+    private func stopLocked() {
         let existingStream = stream
         stream = nil
-        let existingPtr = selfPtr
-        selfPtr = nil
+        let existingPtr = boxPtr
+        boxPtr = nil
         activeWatchPaths = []
-        lifecycleLock.unlock()
 
         // Tear down the FSEventStream FIRST so no further callbacks can be enqueued on `queue`.
         if let s = existingStream {
@@ -120,12 +132,14 @@ public final class NativeFileWatcher {
             FSEventStreamRelease(s)
         }
 
-        // Drain `queue` and cancel pending debounces before releasing the retained `self` pointer.
+        // Drain `queue` and cancel pending debounces before releasing the box pointer.
         let clearState = {
             self.fastDebounceWork?.cancel()
             self.fastDebounceWork = nil
             self.dbDebounceWork?.cancel()
             self.dbDebounceWork = nil
+            self.quotaDebounceWork?.cancel()
+            self.quotaDebounceWork = nil
             self.pendingConvIds.removeAll()
         }
         if DispatchQueue.getSpecific(key: queueKey) != nil {
@@ -135,12 +149,15 @@ public final class NativeFileWatcher {
         }
 
         if let ptr = existingPtr {
-            Unmanaged<NativeFileWatcher>.fromOpaque(ptr).release()
+            Unmanaged<WeakBox>.fromOpaque(ptr).release()
         }
     }
 
+    private static let rxCodexVersionedSQLite = try! NSRegularExpression(pattern: #"/(?:state|goals)_\d+\.sqlite(?:-wal|-shm)?$"#)
+
     private func handlePaths(_ paths: [String]) {
         var fastTriggered = false
+        var quotaTriggered = false
         var changedConvIds = Set<String>()
 
         for path in paths {
@@ -160,13 +177,17 @@ public final class NativeFileWatcher {
                 continue
             }
 
+            if path.hasSuffix("claude_quota_cache.json") {
+                quotaTriggered = true
+                fastTriggered = true
+                continue
+            }
+
             if path.contains("conversation_summaries.db")
                 || path.contains("/annotations/")
                 || path.contains("/swarm/")
                 || path.hasSuffix("needs_input_signals.json")
-                || path.hasSuffix("claude_quota_cache.json")
-                || path.contains("state_5.sqlite")
-                || path.contains("goals_1.sqlite")
+                || Self.rxCodexVersionedSQLite.firstMatch(in: path, range: NSRange(location: 0, length: (path as NSString).length)) != nil
                 || path.contains("workbuddy.db")
                 || path.contains("state.vscdb")
                 || path.contains("/.codex/sessions/")
@@ -193,6 +214,18 @@ public final class NativeFileWatcher {
                 if let cid, !cid.isEmpty {
                     changedConvIds.insert(cid)
                 }
+            }
+        }
+
+        if quotaTriggered, let onQuotaFileChange {
+            if quotaDebounceWork == nil {
+                let work = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    self.quotaDebounceWork = nil
+                    onQuotaFileChange()
+                }
+                quotaDebounceWork = work
+                queue.asyncAfter(deadline: .now() + 0.5, execute: work)
             }
         }
 

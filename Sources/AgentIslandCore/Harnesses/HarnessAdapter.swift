@@ -498,9 +498,8 @@ public enum TailFileReader {
         do {
             try fh.seek(toOffset: start)
             let data = try fh.readToEnd() ?? Data()
-            guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-                return []
-            }
+            guard !data.isEmpty else { return [] }
+            let text = String(decoding: data, as: UTF8.self)
             var lines = text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
             if start > 0 && lines.count > 1 {
                 lines.removeFirst() // drop partial leading line
@@ -514,13 +513,15 @@ public enum TailFileReader {
     public static func readHeadLines(at url: URL, maxBytes: Int = 24 * 1024, maxLines: Int = 20) -> [String] {
         guard let fh = try? FileHandle(forReadingFrom: url) else { return [] }
         defer { try? fh.close() }
-        guard let data = try? fh.read(upToCount: maxBytes), !data.isEmpty,
-              let text = String(data: data, encoding: .utf8) else {
+        guard let data = try? fh.read(upToCount: maxBytes), !data.isEmpty else {
             return []
         }
-        return text.split(separator: "\n", omittingEmptySubsequences: true)
-            .prefix(maxLines)
-            .map(String.init)
+        let text = String(decoding: data, as: UTF8.self)
+        var lines = text.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+        if data.count == maxBytes && !text.hasSuffix("\n") && lines.count > 1 {
+            lines.removeLast() // drop truncated trailing line
+        }
+        return Array(lines.prefix(maxLines))
     }
 
     public static func fileStamp(at url: URL) -> (mtimeNs: Int64, size: Int64)? {
@@ -564,18 +565,28 @@ public enum SQLiteReadOnly {
         guard fm.fileExists(atPath: path) else { return nil }
 
         let isWAL = isWALModeDatabase(atPath: path)
+        let walPath = path + "-wal"
+        let hasWal = fm.fileExists(atPath: walPath)
+        let walSize = hasWal ? (((try? fm.attributesOfItem(atPath: walPath)[.size]) as? NSNumber)?.int64Value ?? 0) : 0
         let hasShm = fm.fileExists(atPath: path + "-shm")
 
         let targetPath: String
         var cleanupDir: URL?
+        var useImmutable = false
         if isWAL && !hasShm {
-            // Closed or unrecovered WAL without -shm: stage an isolated temp copy so concurrent threads
-            // never collide, source directories stay untouched, and SQLITE_CANTOPEN (14) never occurs.
-            guard let staged = stageWALCopy(sourcePath: path) else { return nil }
-            targetPath = staged.dbPath
-            cleanupDir = staged.dir
+            if walSize > 0 {
+                // Unrecovered non-empty WAL without -shm: stage an isolated temp copy so concurrent threads
+                // never collide, source directories stay untouched, and SQLITE_CANTOPEN (14) never occurs.
+                guard let staged = stageWALCopy(sourcePath: path) else { return nil }
+                targetPath = staged.dbPath
+                cleanupDir = staged.dir
+            } else {
+                // Cleanly closed WAL DB with no pending WAL frames: open directly read-only immutable (zero copy).
+                targetPath = path
+                useImmutable = true
+            }
         } else {
-            // Non-WAL DB or WAL DB opened normally without TOCTOU immutable=1 race against live writers.
+            // Non-WAL DB or live WAL DB with -shm.
             targetPath = path
         }
 
@@ -588,6 +599,9 @@ public enum SQLiteReadOnly {
             // and read both checkpointed and unrecovered WAL pages cleanly, then immediately lock PRAGMA query_only=ON.
             uri = "file:\(uriPath)?mode=rw"
             flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+        } else if useImmutable {
+            uri = "file:\(uriPath)?mode=ro&immutable=1"
+            flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
         } else {
             uri = "file:\(uriPath)?mode=ro"
             flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
@@ -684,9 +698,9 @@ public enum HarnessTextHelpers {
         return cleaned
     }
 
-    public static func formatResetCountdown(epoch: Int?) -> String {
+    public static func formatResetCountdown(epoch: Int?, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> String {
         guard let epoch, epoch > 0 else { return "" }
-        let diff = epoch - Int(Date().timeIntervalSince1970)
+        let diff = epoch - nowEpoch
         if diff <= 0 { return L10n.t("即将重置", "Resets soon") }
         let days = diff / 86400
         let hours = (diff % 86400) / 3600

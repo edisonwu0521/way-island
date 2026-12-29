@@ -226,7 +226,7 @@ public enum AISecretaryProtocol {
         while base.hasSuffix("/") {
             base.removeLast()
         }
-        guard var parsed = URL(string: base), isAllowedEndpointURL(parsed) else {
+        guard let parsed = URL(string: base), isAllowedEndpointURL(parsed) else {
             return nil
         }
 
@@ -245,9 +245,15 @@ public enum AISecretaryProtocol {
             guard let encodedModel = modelSlug.addingPercentEncoding(withAllowedCharacters: allowed) else {
                 return nil
             }
-            let currentPath = parsed.path
+            guard var comps = URLComponents(url: parsed, resolvingAgainstBaseURL: false) else { return nil }
+            comps.user = nil
+            comps.password = nil
+            comps.query = nil
+            comps.fragment = nil
+            let currentPath = comps.path
             if currentPath.contains(":generateContent") {
-                return parsed
+                guard let out = comps.url, isAllowedEndpointURL(out) else { return nil }
+                return out
             }
             let newPath: String
             if currentPath.isEmpty || currentPath == "/" {
@@ -259,35 +265,40 @@ public enum AISecretaryProtocol {
             } else {
                 newPath = "\(currentPath)/models/\(encodedModel):generateContent"
             }
-            guard var comps = URLComponents(url: parsed, resolvingAgainstBaseURL: false) else { return nil }
             comps.path = newPath
-            parsed = comps.url ?? parsed
-            return isAllowedEndpointURL(parsed) ? parsed : nil
+            guard let out = comps.url, isAllowedEndpointURL(out) else { return nil }
+            return out
 
         case .openAICompatible:
-            let currentPath = parsed.path
-            if currentPath.hasSuffix("/chat/completions") {
-                return parsed
-            }
             guard var comps = URLComponents(url: parsed, resolvingAgainstBaseURL: false) else { return nil }
-            if currentPath.isEmpty || currentPath == "/" {
-                comps.path = "/v1/chat/completions"
-            } else {
-                comps.path = "\(currentPath)/chat/completions"
+            comps.user = nil
+            comps.password = nil
+            comps.query = nil
+            comps.fragment = nil
+            let currentPath = comps.path
+            if !currentPath.hasSuffix("/chat/completions") {
+                if currentPath.isEmpty || currentPath == "/" {
+                    comps.path = "/v1/chat/completions"
+                } else {
+                    comps.path = "\(currentPath)/chat/completions"
+                }
             }
             guard let out = comps.url, isAllowedEndpointURL(out) else { return nil }
             return out
 
         case .anthropic:
-            let currentPath = parsed.path
-            if currentPath.hasSuffix("/messages") {
-                return parsed
-            }
             guard var comps = URLComponents(url: parsed, resolvingAgainstBaseURL: false) else { return nil }
-            if currentPath.isEmpty || currentPath == "/" {
-                comps.path = "/v1/messages"
-            } else {
-                comps.path = "\(currentPath)/messages"
+            comps.user = nil
+            comps.password = nil
+            comps.query = nil
+            comps.fragment = nil
+            let currentPath = comps.path
+            if !currentPath.hasSuffix("/messages") {
+                if currentPath.isEmpty || currentPath == "/" {
+                    comps.path = "/v1/messages"
+                } else {
+                    comps.path = "\(currentPath)/messages"
+                }
             }
             guard let out = comps.url, isAllowedEndpointURL(out) else { return nil }
             return out
@@ -375,8 +386,12 @@ public enum AISecretaryProtocol {
                 "temperature": temperature,
                 "messages": [["role": "user", "content": prompt]]
             ]
-            if !systemInstruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                payload["system"] = systemInstruction
+            let trimmedSys = systemInstruction.trimmingCharacters(in: .whitespacesAndNewlines)
+            if jsonMode {
+                let jsonDirective = "Respond with a single raw valid JSON object only (no markdown code fences, no prose before or after)."
+                payload["system"] = trimmedSys.isEmpty ? jsonDirective : "\(trimmedSys)\n\n\(jsonDirective)"
+            } else if !trimmedSys.isEmpty {
+                payload["system"] = trimmedSys
             }
             bodyDict = payload
         }
@@ -444,10 +459,12 @@ public enum AISecretaryProtocol {
             let compTok = (usage?["completion_tokens"] as? NSNumber)?.intValue ?? 0
             let details = usage?["completion_tokens_details"] as? [String: Any]
             let reasonTok = (details?["reasoning_tokens"] as? NSNumber)?.intValue ?? 0
+            // OpenAI-compatible `completion_tokens` already includes `reasoning_tokens`; avoid double-counting.
+            let nonReasoningCompTok = max(0, compTok - reasonTok)
             return ParsedAIResponse(
                 text: text,
                 promptTokens: promptTok,
-                completionTokens: compTok,
+                completionTokens: nonReasoningCompTok,
                 thoughtTokens: reasonTok
             )
 
@@ -526,13 +543,22 @@ public enum AISecretaryProtocol {
         return minimalThinkingAllowlist.contains(lower)
     }
 
-    private static func stripThinkBlocks(_ raw: String) -> String {
-        let ns = raw as NSString
-        let cleaned = thinkBlockRegex.stringByReplacingMatches(
+    private static let unclosedThinkRegex = try! NSRegularExpression(
+        pattern: #"<think>[\s\S]*$"#,
+        options: [.caseInsensitive]
+    )
+
+    public static func stripThinkBlocks(_ raw: String) -> String {
+        let closedCleaned = thinkBlockRegex.stringByReplacingMatches(
             in: raw,
-            range: NSRange(location: 0, length: ns.length),
+            range: NSRange(location: 0, length: (raw as NSString).length),
             withTemplate: ""
         )
-        return cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+        let unclosedCleaned = unclosedThinkRegex.stringByReplacingMatches(
+            in: closedCleaned,
+            range: NSRange(location: 0, length: (closedCleaned as NSString).length),
+            withTemplate: ""
+        )
+        return unclosedCleaned.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

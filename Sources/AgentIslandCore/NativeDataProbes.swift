@@ -27,8 +27,12 @@ public enum NativeProbeHelpers {
         guard let raw else { return 0 }
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return 0 }
-        if let num = Double(s), num > 1_000_000_000 {
-            return Int(num > 10_000_000_000 ? num / 1000.0 : num)
+        if let num = Double(s), num.isFinite, num > 1_000_000_000 {
+            let normalizedNum = num > 10_000_000_000 ? num / 1000.0 : num
+            guard normalizedNum.isFinite, normalizedNum > 0, normalizedNum < Double(Int.max) else {
+                return 0
+            }
+            return Int(normalizedNum)
         }
 
         var normalized = s.replacingOccurrences(of: " ", with: "T")
@@ -125,9 +129,14 @@ public enum NativeProbeHelpers {
             let maxBytes = 2 * 1024 * 1024 // 2 MB cap to prevent unbounded memory spikes
             let handle = outPipe.fileHandleForReading
             while box.count < maxBytes {
-                let chunk = handle.availableData
-                if chunk.isEmpty { break }
-                if !box.appendUpTo(chunk, maxBytes: maxBytes) { break }
+                do {
+                    guard let chunk = try handle.read(upToCount: 65_536), !chunk.isEmpty else {
+                        break
+                    }
+                    if !box.appendUpTo(chunk, maxBytes: maxBytes) { break }
+                } catch {
+                    break
+                }
             }
             readGroup.leave()
         }
@@ -225,7 +234,7 @@ public enum CodexQuotaScanner {
         let usedPct = n.doubleValue
         let resetsInt = (bucket["resets_at"] as? NSNumber)?.intValue
         let remaining: Double
-        if let resetsInt, nowEpoch >= resetsInt {
+        if let resetsInt, resetsInt > 0, nowEpoch >= resetsInt {
             remaining = 100.0
         } else {
             let clamped = max(0.0, min(100.0, 100.0 - usedPct))
@@ -299,6 +308,15 @@ public enum CodexQuotaScanner {
         state: inout ScanState,
         nowEpoch: Int = Int(Date().timeIntervalSince1970)
     ) -> (Double?, Int?, String?) {
+        let res = scanHintRolloutsWithStatus(hintPaths, state: &state, nowEpoch: nowEpoch)
+        return (res.remainingPct, res.resetEpoch, res.plan)
+    }
+
+    public static func scanHintRolloutsWithStatus(
+        _ hintPaths: Set<String>,
+        state: inout ScanState,
+        nowEpoch: Int = Int(Date().timeIntervalSince1970)
+    ) -> (remainingPct: Double?, resetEpoch: Int?, plan: String?, didUpdate: Bool) {
         var hintFiles: [(url: URL, mtime: Date, size: Int64)] = []
         hintFiles.reserveCapacity(hintPaths.count)
         for path in hintPaths where !path.isEmpty {
@@ -309,7 +327,7 @@ public enum CodexQuotaScanner {
             }
         }
         guard !hintFiles.isEmpty else {
-            return (nil, nil, nil)
+            return (nil, nil, nil, false)
         }
         hintFiles.sort { $0.mtime > $1.mtime }
 
@@ -356,14 +374,14 @@ public enum CodexQuotaScanner {
                 state.lastIsCodex = bestIsCodex
                 state.cachedResult = (best.remainingPct, best.resetEpoch, best.plan)
                 state.topFilesSig = []
-                return state.cachedResult
+                return (state.cachedResult.0, state.cachedResult.1, state.cachedResult.2, true)
             }
         }
 
-        if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {
-            return (100.0, rst, state.cachedResult.plan)
+        if let rst = state.cachedResult.resetEpoch, rst > 0, nowEpoch >= rst {
+            return (100.0, rst, state.cachedResult.plan, false)
         }
-        return state.cachedResult
+        return (state.cachedResult.0, state.cachedResult.1, state.cachedResult.2, false)
     }
 
     public static func scanSessionsDir(
@@ -387,17 +405,40 @@ public enum CodexQuotaScanner {
             return (nil, nil, nil)
         }
 
-        // Fast path: check cached top rollout file signature before enumerating the full year/month/day tree.
+        // Fast path: check cached top rollout file signature plus ancestor dir mtimes (midnight rollover safe)
+        // and any extraRolloutPaths signatures before enumerating the full year/month/day tree.
         if let topCached = state.topFilesSig.first,
            state.cachedResult.remainingPct != nil,
            let topVals = try? URL(fileURLWithPath: topCached.path).resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]),
            topVals.isRegularFile == true {
             let curMtime = (topVals.contentModificationDate ?? .distantPast).timeIntervalSince1970
             let curSize = Int64(topVals.fileSize ?? 0)
-            let parentURL = URL(fileURLWithPath: topCached.path).deletingLastPathComponent()
-            let parentMtime = ((try? parentURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast).timeIntervalSince1970
-            if abs(curMtime - topCached.mtime) < 0.001 && curSize == topCached.size && parentMtime <= topCached.mtime + 2.0 && extraRolloutPaths.isEmpty {
-                if let rst = state.cachedResult.resetEpoch, nowEpoch >= rst {
+            let dayURL = URL(fileURLWithPath: topCached.path).deletingLastPathComponent()
+            let monthURL = dayURL.deletingLastPathComponent()
+            let yearURL = monthURL.deletingLastPathComponent()
+            func dirMtime(_ url: URL) -> TimeInterval {
+                ((try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast).timeIntervalSince1970
+            }
+            let dirsUnchanged =
+                dirMtime(dayURL) <= topCached.mtime + 2.0
+                && dirMtime(monthURL) <= topCached.mtime + 2.0
+                && dirMtime(yearURL) <= topCached.mtime + 2.0
+                && dirMtime(sessionsDir) <= topCached.mtime + 2.0
+            let sigMap = Dictionary(state.topFilesSig.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+            let extrasUnchanged = extraRolloutPaths.allSatisfy { raw in
+                guard !raw.isEmpty else { return true }
+                let stdPath = URL(fileURLWithPath: raw).standardizedFileURL.path
+                guard let prev = sigMap[stdPath],
+                      let vals = try? URL(fileURLWithPath: stdPath).resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey]),
+                      vals.isRegularFile == true else {
+                    return false
+                }
+                let m = (vals.contentModificationDate ?? .distantPast).timeIntervalSince1970
+                let s = Int64(vals.fileSize ?? 0)
+                return abs(m - prev.mtime) < 0.001 && s == prev.size
+            }
+            if abs(curMtime - topCached.mtime) < 0.001 && curSize == topCached.size && dirsUnchanged && extrasUnchanged {
+                if let rst = state.cachedResult.resetEpoch, rst > 0, nowEpoch >= rst {
                     return (100.0, rst, state.cachedResult.plan)
                 }
                 return state.cachedResult

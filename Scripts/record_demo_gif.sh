@@ -16,7 +16,7 @@ set -euo pipefail
 #   ./Scripts/record_demo_gif.sh input.mov docs/assets/demo-en.gif  # Convert screen recording to crisp 15s GIF
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_BIN="$ROOT_DIR/build/AgentIsland.app/Contents/MacOS/AgentIsland"
+APP_BIN="$ROOT_DIR/build/WayIsland.app/Contents/MacOS/WayIsland"
 
 if [[ "${1:-}" == "--auto" ]]; then
   if [[ ! -x "$APP_BIN" ]]; then
@@ -33,7 +33,7 @@ if [[ "${1:-}" == "--launch" ]]; then
     echo "Build first: ./Scripts/build_app.sh" >&2
     exit 1
   fi
-  echo "Launching Agent Island in --demo mode (synthetic data only)..."
+  echo "Launching WayIsland in --demo mode (synthetic data only)..."
   echo "Record a 15s clip following the storyboard above (Cmd+Shift+5), then run:"
   echo "  $0 <recording.mov> docs/assets/demo-en.gif"
   exec "$APP_BIN" --demo

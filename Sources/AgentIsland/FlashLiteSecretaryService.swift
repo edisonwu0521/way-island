@@ -84,6 +84,9 @@ final class FlashLiteSecretaryService: ObservableObject {
         didSet {
             guard !isDemoMode else { return }
             UserDefaults.standard.set(privacyExcludePersonal, forKey: Self.privacyDefaultsKey)
+            if privacyExcludePersonal {
+                purgeExcludedCachedEntries()
+            }
         }
     }
 
@@ -110,6 +113,9 @@ final class FlashLiteSecretaryService: ObservableObject {
     private var lockObserver: NSObjectProtocol?
     private var wakeObserver: NSObjectProtocol?
     private var unlockObserver: NSObjectProtocol?
+    private var configObserver: NSObjectProtocol?
+    private var lastObservedProviderKey: String = ""
+    private var welcomeFailureBackoffUntil: Date = .distantPast
 
     private var awayStartedAt: Date?
     private var awayBaselineCounts: [String: (running: Int, unread: Int, steps: Int)] = [:]
@@ -193,6 +199,16 @@ final class FlashLiteSecretaryService: ObservableObject {
         if initialEnabled {
             loadDiskCache()
         }
+        lastObservedProviderKey = "\(AppConfig.shared.aiProvider.rawValue)|\(AppConfig.shared.aiBaseURL)"
+        configObserver = NotificationCenter.default.addObserver(
+            forName: AppConfig.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.handleConfigChanged()
+            }
+        }
         registerAwayObservers()
     }
 
@@ -201,6 +217,48 @@ final class FlashLiteSecretaryService: ObservableObject {
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
         if let lockObserver { DistributedNotificationCenter.default().removeObserver(lockObserver) }
         if let unlockObserver { DistributedNotificationCenter.default().removeObserver(unlockObserver) }
+        if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
+    }
+
+    private func handleConfigChanged() {
+        guard !isDemoMode else { return }
+        let newProviderKey = "\(AppConfig.shared.aiProvider.rawValue)|\(AppConfig.shared.aiBaseURL)"
+        if newProviderKey != lastObservedProviderKey {
+            lastObservedProviderKey = newProviderKey
+            cancelAllInFlightTasks()
+        }
+        purgeExcludedCachedEntries()
+        refreshUsageSummary()
+    }
+
+    private func purgeExcludedCachedEntries() {
+        guard privacyExcludePersonal, let snap = lastSnapshot else { return }
+        var excludedConvIds = Set<String>()
+        var excludedProjIds = Set<String>()
+        for p in snap.projects where PrivacyRedactor.isExcluded(projectName: p.name, projectId: p.id, workspacePath: p.workspacePath, privacyEnabled: true) {
+            excludedProjIds.insert(p.id)
+            for c in p.conversations {
+                excludedConvIds.insert(c.id)
+            }
+        }
+        guard !excludedConvIds.isEmpty || !excludedProjIds.isEmpty else { return }
+        for cid in excludedConvIds {
+            decisionInsights.removeValue(forKey: cid)
+        }
+        anomalyAlerts = anomalyAlerts.filter { _, alert in
+            if let pid = alert.projectId, excludedProjIds.contains(pid) { return false }
+            if let cid = alert.conversationId, excludedConvIds.contains(cid) { return false }
+            return true
+        }
+        theaterBubbles = theaterBubbles.filter { wid, _ in
+            !excludedConvIds.contains(where: { wid.hasPrefix($0 + ":") })
+        }
+        workerCheckIns = workerCheckIns.filter { wid, _ in
+            !excludedConvIds.contains(where: { wid.hasPrefix($0 + ":") })
+        }
+        if !excludedConvIds.isEmpty {
+            saveDiskCache()
+        }
     }
 
     var isReadyAndActive: Bool {
@@ -343,6 +401,13 @@ final class FlashLiteSecretaryService: ObservableObject {
         refreshUsageSummary()
         syncSentinelLocalState(snapshot: snapshot)
 
+        // Track HID idle passively in background before a user click resets mouse/keyboard idle timers.
+        let hidIdleSec = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
+        let keyIdleSec = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+        if min(hidIdleSec, keyIdleSec) >= 1800 && awayStartedAt == nil && isOfficeModeEnabled {
+            markUserAwayStarted()
+        }
+
         guard isReadyAndActive else { return }
 
         processDecisionInsightsIfNeeded(snapshot: snapshot)
@@ -358,18 +423,14 @@ final class FlashLiteSecretaryService: ObservableObject {
         refreshUsageSummary()
         guard isReadyAndActive else { return }
 
-        // Auto check idle >= 30 min on HID event idle or pending away state
-        let hidIdleSec = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved)
-        let keyIdleSec = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
-        let minIdle = min(hidIdleSec, keyIdleSec)
         if let started = awayStartedAt {
             let awayMin = Int(Date().timeIntervalSince(started) / 60.0)
             awayStartedAt = nil
             if awayMin >= 20 {
                 triggerWelcomeBackBriefing(awayMinutes: awayMin, snapshot: snapshot)
+            } else {
+                awayBaselineCounts.removeAll()
             }
-        } else if minIdle >= 1800 && Date().timeIntervalSince(lastWelcomeAt) >= 1800 {
-            triggerWelcomeBackBriefing(awayMinutes: Int(minIdle / 60), snapshot: snapshot)
         }
 
         processTheaterBubblesIfNeeded(snapshot: snapshot)
@@ -474,12 +535,12 @@ final class FlashLiteSecretaryService: ObservableObject {
 
         let sysPrompt = !L10n.isEnglish
             ? """
-              你是 Agent HQ 巡楼秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
+              你是 \(AppConfig.shared.buildingName) 巡楼秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
               必须严格输出 JSON 对象：{"items":[{"convId":"...","category":"decision|error|done","summary":"不超过28字简体中文大白话，说清是卡住等你定什么、报什么错、还是完成了什么","quickReplies":["不超过12字的简短批复草稿，仅当category为decision或error且确实需要回复时提供1-2个，否则空数组"]}]}。
               严禁编造事实、严禁出现$费用、保留关键技术名词。
               """
             : """
-              You are the WayIsland floor secretary. Summarize unread coding-session updates so the developer can decide quickly.
+              You are the \(AppConfig.shared.buildingName) floor secretary. Summarize unread coding-session updates so the developer can decide quickly.
               Respond strictly with JSON: {"items":[{"convId":"...","category":"decision|error|done","summary":"concise plain-English summary (<=16 words) explaining what is waiting, failed, or finished","quickReplies":["short draft reply (<=6 words), 1-2 items only if decision or error requires input, else empty array"]}]}.
               Never invent facts, never mention $ costs, keep key technical terms.
               """
@@ -534,7 +595,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                     convId: cand.convId,
                     inputHash: cand.hash,
                     category: cat,
-                    summary: String(summary.prefix(40)),
+                    summary: String(summary.prefix(L10n.isEnglish ? 110 : 40)),
                     quickReplies: Array(replies),
                     updatedEpoch: nowEpoch
                 )
@@ -612,7 +673,10 @@ final class FlashLiteSecretaryService: ObservableObject {
         guard let started = awayStartedAt else { return }
         let awayMinutes = Int(Date().timeIntervalSince(started) / 60.0)
         awayStartedAt = nil
-        guard awayMinutes >= 25, isReadyAndActive, let snap = lastSnapshot else { return }
+        guard awayMinutes >= 25, isReadyAndActive, let snap = lastSnapshot else {
+            awayBaselineCounts.removeAll()
+            return
+        }
         triggerWelcomeBackBriefing(awayMinutes: awayMinutes, snapshot: snap)
     }
 
@@ -628,24 +692,23 @@ final class FlashLiteSecretaryService: ObservableObject {
             isTourLoading = false
             return
         }
-        if !isManualTour && Date().timeIntervalSince(lastWelcomeAt) < 1200 {
+        if !isManualTour && (Date().timeIntervalSince(lastWelcomeAt) < 1200 || Date() < welcomeFailureBackoffUntil) {
             return
         }
         isWelcomeInFlight = true
-        lastWelcomeAt = Date()
 
         let digest = buildSanitizedFloorDigest(snapshot: snapshot, includeDiff: !awayBaselineCounts.isEmpty)
         awayBaselineCounts.removeAll()
 
         let sysPrompt = !L10n.isEnglish
             ? """
-              你是 Agent HQ 巡楼秘书。
+              你是 \(AppConfig.shared.buildingName) 巡楼秘书。
               请根据提供的全楼快照，给老板做一次简短精干的口播汇总。
               严格输出 JSON：{"headline":"一句总览(<=26字)","bullets":["最多3条要点，每条<=28字，提到具体部门/未读/远程GPU主机/高水位等真实情况"]}。
               严禁编造事实、严禁出现$费用、语气干练自然。
               """
             : """
-              You are the WayIsland floor secretary.
+              You are the \(AppConfig.shared.buildingName) floor secretary.
               Give the developer a crisp, grounded floor status briefing from the snapshot provided.
               Respond strictly with JSON: {"headline":"one-line overview (<=12 words)","bullets":["up to 3 concise bullets (<=16 words each) naming real rooms/unread items/GPU/high context"]}.
               Never invent facts, never mention $ costs, keep it crisp and natural.
@@ -681,8 +744,12 @@ final class FlashLiteSecretaryService: ObservableObject {
             let root = parseJsonObject(res.text),
             let headline = (root["headline"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
             !headline.isEmpty else {
+                // Short backoff after wake/Wi-Fi failure so retry works soon instead of locking out for 20 min.
+                self.welcomeFailureBackoffUntil = Date().addingTimeInterval(60.0)
                 return
             }
+            self.lastWelcomeAt = Date()
+            self.welcomeFailureBackoffUntil = .distantPast
             let bullets = ((root["bullets"] as? [String]) ?? [])
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
@@ -830,15 +897,19 @@ final class FlashLiteSecretaryService: ObservableObject {
             if canCheck {
                 lastSentinelCheckedAt[alertKey] = now
                 let procNote = AppConfig.shared.aiIncludeLogTail
-                    ? "，活跃进程：\(PrivacyRedactor.sanitize(desk.activeProcesses.joined(separator: ", "), maxChars: 160))"
+                    ? (L10n.isEnglish
+                        ? ", active processes: \(PrivacyRedactor.sanitize(desk.activeProcesses.joined(separator: ", "), maxChars: 160))"
+                        : "，活跃进程：\(PrivacyRedactor.sanitize(desk.activeProcesses.joined(separator: ", "), maxChars: 160))")
                     : ""
                 runSentinelCheck(
                     alertKey: alertKey,
                     projectId: nil,
-                    projectName: "远程 GPU 主机",
+                    projectName: L10n.t("远程 GPU 主机", "Remote GPU Host"),
                     convId: nil,
-                    title: "远程 GPU 疑似显存占位空转",
-                    evidence: String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), procNote),
+                    title: L10n.t("远程 GPU 疑似显存占位空转", "Remote GPU VRAM appears idle"),
+                    evidence: L10n.isEnglish
+                        ? String(format: "VRAM held at %.1f/%.0f GB while GPU utilization stayed %.1f%% for over %d min%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), procNote)
+                        : String(format: "显存持续占用 %.1f/%.0f GB 但 GPU 利用率仅 %.1f%% 已超过 %d 分钟%@", desk.vramUsedGb, desk.vramTotalGb, desk.gpuUtilPct, Int(now.timeIntervalSince(idleSince)/60), procNote),
                     expectedCycleToken: cycleToken
                 )
             }
@@ -856,8 +927,12 @@ final class FlashLiteSecretaryService: ObservableObject {
     ) {
         isSentinelInFlight = true
         let expectedGen = serviceGeneration
-        let sysPrompt = """
-        你是 Agent HQ 防呆哨兵。判断给定的长时间运行/显存占位迹象是否属于真实卡死、反复报错或空转浪费资源。
+        let sysPrompt = L10n.isEnglish ? """
+        You are the \(AppConfig.shared.buildingName) anomaly sentinel. Decide whether the reported long-running session or idle VRAM occupancy indicates a real hang, error loop, or wasted GPU.
+        Output strict JSON only: {"isAnomaly":true or false,"diagnosis":"If true, 1 concise sentence (<=18 words) with cause & suggested action; else empty string"}.
+        Do not flag normal long builds or training runs.
+        """ : """
+        你是 \(AppConfig.shared.buildingName) 防呆哨兵。判断给定的长时间运行/显存占位迹象是否属于真实卡死、反复报错或空转浪费资源。
         严格输出 JSON：{"isAnomaly":true或false,"diagnosis":"若为true给一句<=26字提醒原因和建议动作；否则留空"}。
         正常长编译、长训练推进不应误报。
         """
@@ -915,7 +990,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                 projectName: projectName,
                 conversationId: convId,
                 title: title,
-                diagnosis: String(diag.prefix(40)),
+                diagnosis: String(diag.prefix(L10n.isEnglish ? 110 : 40)),
                 detectedEpoch: Int(Date().timeIntervalSince1970)
             )
         }
@@ -1042,7 +1117,7 @@ final class FlashLiteSecretaryService: ObservableObject {
                 guard let realId = slotToTargetId[slotId] else { continue }
                 let s = v.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !s.isEmpty {
-                    cleaned[realId] = String(s.prefix(16))
+                    cleaned[realId] = String(s.prefix(L10n.isEnglish ? 40 : 16))
                 }
             }
             self.theaterBubbles = cleaned
@@ -1060,10 +1135,11 @@ final class FlashLiteSecretaryService: ObservableObject {
             chatTurns.removeFirst(chatTurns.count - 16)
         }
 
-        guard !isDemoMode, isEnabled else {
+        guard !isDemoMode, isOfficeModeEnabled, isEnabled else {
             chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("AI 秘书增强当前已关闭，可在设置中开启后向我提问。", "Optional AI Secretary is off. Enable it in Settings to ask questions."), timestamp: Date()))
             return
         }
+        refreshUsageSummary()
         guard usageSummary.hasKey else {
             chatTurns.append(SecretaryChatTurn(id: UUID(), isUser: false, text: L10n.t("当前 AI 秘书接口尚未配置完成，请先在设置中选择接口（或本地 Ollama）并填写密钥后再试。", "AI Secretary provider is not configured yet. Choose a provider (or local Ollama) in Settings first."), timestamp: Date()))
             return
@@ -1073,13 +1149,22 @@ final class FlashLiteSecretaryService: ObservableObject {
             return
         }
 
+        // Capture recent prior conversation turns (excluding the turn just appended) for multi-turn follow-ups.
+        let priorTurns = chatTurns.dropLast().suffix(6).map { turn in
+            let speaker = turn.isUser ? L10n.t("老板", "User") : L10n.t("秘书", "Assistant")
+            return "\(speaker): \(PrivacyRedactor.sanitize(turn.text, maxChars: 160))"
+        }
+        let historyBlock = priorTurns.isEmpty
+            ? ""
+            : (L10n.isEnglish ? "[Recent Conversation]\n\(priorTurns.joined(separator: "\n"))\n\n" : "【近期对话】\n\(priorTurns.joined(separator: "\n"))\n\n")
+
         isChatLoading = true
         let digest = snapshot.map { buildSanitizedFloorDigest(snapshot: $0, includeDiff: false) } ?? L10n.t("暂无全楼快照。", "No workspace snapshot yet.")
         let sysPrompt = L10n.isEnglish ? """
-        You are the Agent HQ Secretary. The user is asking about current workspace status from the macOS HUD.
+        You are the \(AppConfig.shared.buildingName) Secretary. The user is asking about current workspace status from the macOS HUD.
         Answer strictly from the provided redacted snapshot in 2-4 concise English sentences, citing specific rooms, sessions, VRAM, or quota numbers. If something is missing, say you don't know. Never fabricate details or mention dollar costs.
         """ : """
-        你是 Agent HQ 看台秘书。老板在桌面悬浮岛直接向你打字问询当前全楼状态。
+        你是 \(AppConfig.shared.buildingName) 看台秘书。老板在桌面悬浮岛直接向你打字问询当前全楼状态。
         请严格依据下面提供的【实时全楼快照】回答，用 2-4 句自然简明中文作答，指出具体部门、对话、显存或额度数字；快照里没有的明确说明不知道，严禁编造，严禁输出 $ 美元开销数字。
         """
 
@@ -1100,7 +1185,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             let maybeRes = await client.generateText(
                 feature: "chat",
                 systemInstruction: sysPrompt,
-                prompt: L10n.isEnglish ? "[Snapshot]\n\(digest)\n\n[Question]\n\(q)" : "【实时全楼快照】\n\(digest)\n\n【老板提问】\n\(q)",
+                prompt: L10n.isEnglish ? "[Snapshot]\n\(digest)\n\n\(historyBlock)[Question]\n\(q)" : "【实时全楼快照】\n\(digest)\n\n\(historyBlock)【老板提问】\n\(q)",
                 jsonMode: false,
                 maxOutputTokens: 320,
                 temperature: 0.3
@@ -1243,12 +1328,12 @@ final class FlashLiteSecretaryService: ObservableObject {
 
             // Privacy-first: send ONLY sanitized structured status summary (never raw transcript logs)
             let sysPrompt = L10n.isEnglish ? """
-            You are the worker "\(safeRole)" inside the Agent HQ pixel office. The secretary just walked over for a quick status check.
+            You are the worker "\(safeRole)" inside the \(AppConfig.shared.buildingName) pixel office. The secretary just walked over for a quick status check.
             Answer strictly from the provided redacted status summary. Never fabricate facts or mention dollar costs.
             Output strict JSON only:
             {"bubble":"5 to 12 word casual first-person status line without quotes","role":"1 short sentence summarizing current responsibility","progress":"1 to 2 concise sentences describing latest progress or blockers"}
             """ : """
-            你是 Agent HQ 像素办公室里的这位员工「\(safeRole)」，看台秘书刚刚走到你工位旁问你「老板问你在忙啥呢？」。
+            你是 \(AppConfig.shared.buildingName) 像素办公室里的这位员工「\(safeRole)」，看台秘书刚刚走到你工位旁问你「老板问你在忙啥呢？」。
             请严格依据提供的脱敏工位状态回答，严禁编造不存在的操作或出现 $ 金额。
             严格输出 JSON：
             {"bubble":"10到22字的第一人称接地气口语汇报，适合头顶像素气泡，不带引号","role":"1句话大白话概括自己当前分工","progress":"1到2句话大白话汇报最新进展与卡点（若已空闲或完工，如实说明上次完成了什么）"}
@@ -1283,10 +1368,11 @@ final class FlashLiteSecretaryService: ObservableObject {
             var bubble = (obj["bubble"] as? String ?? "")
                 .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"“”'「」")))
             if bubble.isEmpty {
-                bubble = "正在手头工位处理这条线～"
+                bubble = L10n.t("正在手头工位处理这条线～", "Working on this thread at my desk")
             }
-            if bubble.count > 24 {
-                bubble = String(bubble.prefix(23)) + "…"
+            let maxBubbleChars = L10n.isEnglish ? 72 : 24
+            if bubble.count > maxBubbleChars {
+                bubble = String(bubble.prefix(maxBubbleChars - 1)) + "…"
             }
 
             var roleSummary = (obj["role"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1313,102 +1399,6 @@ final class FlashLiteSecretaryService: ObservableObject {
                 bubbleText: bubble
             )
         }
-    }
-
-    nonisolated private static func readTailText(url: URL, maxBytes: UInt64 = 28_672) -> String? {
-        guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? fh.close() }
-        guard let size = try? fh.seekToEnd() else { return nil }
-        let start = size > maxBytes ? size - maxBytes : 0
-        try? fh.seek(toOffset: start)
-        let data = (try? fh.readToEnd()) ?? Data()
-        guard var text = String(data: data, encoding: .utf8) else { return nil }
-        if start > 0, let nl = text.firstIndex(of: "\n") {
-            text = String(text[text.index(after: nl)...])
-        }
-        return text
-    }
-
-    nonisolated private static func loadRecentContextSnippet(
-        conversationId: String,
-        workerRole: String,
-        workerName: String,
-        isSwarm: Bool
-    ) -> String {
-        let brainConvDir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".gemini/antigravity/brain")
-            .appendingPathComponent(conversationId)
-            .appendingPathComponent(".system_generated")
-
-        var parts: [String] = []
-
-        if isSwarm {
-            let boardURL = brainConvDir.appendingPathComponent("swarm/board.jsonl")
-            if let text = readTailText(url: boardURL) {
-                var matched: [String] = []
-                var fallback: [String] = []
-                let roleLower = workerRole.lowercased()
-                let nameLower = workerName.lowercased()
-                for line in text.split(separator: "\n", omittingEmptySubsequences: true) {
-                    guard let d = line.data(using: .utf8),
-                          let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { continue }
-                    let sender = (obj["agent"] as? String)
-                        ?? (obj["from"] as? String)
-                        ?? (obj["sender"] as? String)
-                        ?? ""
-                    let msg = (obj["message"] as? String)
-                        ?? (obj["text"] as? String)
-                        ?? (obj["body"] as? String)
-                        ?? (obj["content"] as? String)
-                        ?? ""
-                    let cleanMsg = msg.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !cleanMsg.isEmpty else { continue }
-                    let entry = "[\(sender.isEmpty ? "看板" : sender)] \(String(cleanMsg.prefix(130)))"
-                    fallback.append(entry)
-                    let hay = (sender + " " + cleanMsg).lowercased()
-                    if (!roleLower.isEmpty && hay.contains(roleLower)) || (!nameLower.isEmpty && hay.contains(nameLower)) {
-                        matched.append(entry)
-                    }
-                }
-                let picked = matched.isEmpty ? Array(fallback.suffix(3)) : Array(matched.suffix(4))
-                if !picked.isEmpty {
-                    parts.append("Swarm看板：" + picked.joined(separator: " | "))
-                }
-            }
-        }
-
-        let transcriptURL = brainConvDir.appendingPathComponent("logs/transcript.jsonl")
-        if let text = readTailText(url: transcriptURL) {
-            let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
-            var turns: [String] = []
-            for raw in lines.reversed() {
-                if turns.count >= 4 { break }
-                guard let d = raw.data(using: .utf8),
-                      let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-                      let kind = obj["type"] as? String else { continue }
-                if kind == "USER_INPUT" {
-                    let c = (obj["content"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !c.isEmpty {
-                        turns.append("老板:\(String(c.prefix(110)))")
-                    }
-                } else if kind == "PLANNER_RESPONSE" {
-                    let c = (obj["content"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !c.isEmpty {
-                        turns.append("回复:\(String(c.prefix(130)))")
-                    } else if let calls = obj["tool_calls"] as? [[String: Any]], !calls.isEmpty {
-                        let names = calls.compactMap { $0["name"] as? String }.prefix(3).joined(separator: ",")
-                        let think = (obj["thinking"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                        let thinkShort = think.isEmpty ? "" : "(\(String(think.prefix(65))))"
-                        turns.append("工具:\(names)\(thinkShort)")
-                    }
-                }
-            }
-            if !turns.isEmpty {
-                parts.append("最近对话：" + turns.reversed().joined(separator: " | "))
-            }
-        }
-
-        return PrivacyRedactor.sanitize(parts.joined(separator: "\n"), maxChars: 900)
     }
 
     // MARK: - Snapshot Digest & Cache Helpers
@@ -1489,18 +1479,60 @@ final class FlashLiteSecretaryService: ObservableObject {
     }
 
     private func parseJsonObject(_ text: String) -> [String: Any]? {
-        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if cleaned.hasPrefix("```") {
-            if let firstNl = cleaned.firstIndex(of: "\n") {
-                cleaned = String(cleaned[cleaned.index(after: firstNl)...])
-            }
-            if cleaned.hasSuffix("```") {
-                cleaned = String(cleaned.dropLast(3))
-            }
-            cleaned = cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let data = trimmed.data(using: .utf8),
+           let direct = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            return direct
         }
-        guard let data = cleaned.data(using: .utf8) else { return nil }
-        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        // Extract fenced ```json ... ``` block anywhere inside prose
+        if let fenceStart = trimmed.range(of: "```") {
+            let afterFence = trimmed[fenceStart.upperBound...]
+            if let nl = afterFence.firstIndex(of: "\n") {
+                let body = afterFence[afterFence.index(after: nl)...]
+                if let fenceEnd = body.range(of: "```") {
+                    let candidate = body[..<fenceEnd.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+                    if let d = candidate.data(using: .utf8),
+                       let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                        return obj
+                    }
+                }
+            }
+        }
+        // Extract first balanced top-level { ... } JSON object
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var startIdx: String.Index?
+        for idx in trimmed.indices {
+            let ch = trimmed[idx]
+            if inString {
+                if escaped {
+                    escaped = false
+                } else if ch == "\\" {
+                    escaped = true
+                } else if ch == "\"" {
+                    inString = false
+                }
+                continue
+            }
+            if ch == "\"" {
+                inString = true
+            } else if ch == "{" {
+                if depth == 0 { startIdx = idx }
+                depth += 1
+            } else if ch == "}" && depth > 0 {
+                depth -= 1
+                if depth == 0, let s = startIdx {
+                    let candidate = String(trimmed[s...idx])
+                    if let d = candidate.data(using: .utf8),
+                       let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                        return obj
+                    }
+                    startIdx = nil
+                }
+            }
+        }
+        return nil
     }
 
     private func shortHash(_ input: String) -> String {

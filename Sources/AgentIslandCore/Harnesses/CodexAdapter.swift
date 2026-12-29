@@ -164,19 +164,19 @@ public final class CodexAdapter: HarnessAdapter, @unchecked Sendable {
         var scanState = quotaScanState
         lock.unlock()
 
-        let (rem, rst, plan) = CodexQuotaScanner.scanHintRollouts(
+        let res = CodexQuotaScanner.scanHintRolloutsWithStatus(
             hintPaths,
             state: &scanState,
             nowEpoch: nowEpoch
         )
-        guard rem != nil else { return nil }
+        guard res.didUpdate, res.remainingPct != nil else { return nil }
 
         let slot = HarnessQuotaSlot(
             harness: .codex,
-            remainingPct: rem,
-            resetEpoch: rst,
-            resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: rst),
-            plan: plan,
+            remainingPct: res.remainingPct,
+            resetEpoch: res.resetEpoch,
+            resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: res.resetEpoch),
+            plan: res.plan,
             source: "codex_rollout",
             available: true
         )

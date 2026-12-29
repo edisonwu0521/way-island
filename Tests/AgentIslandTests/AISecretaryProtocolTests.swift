@@ -204,7 +204,7 @@ final class AISecretaryProtocolTests: XCTestCase {
         }
         """.data(using: .utf8)!
         let oaiParsed = AISecretaryProtocol.parseResponse(data: oaiData, provider: .deepseek)
-        XCTAssertEqual(oaiParsed, ParsedAIResponse(text: "All clear.", promptTokens: 20, completionTokens: 8, thoughtTokens: 4))
+        XCTAssertEqual(oaiParsed, ParsedAIResponse(text: "All clear.", promptTokens: 20, completionTokens: 4, thoughtTokens: 4))
 
         let oaiPartsData = """
         {

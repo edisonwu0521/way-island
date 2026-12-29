@@ -18,8 +18,13 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
     private var fileWatcher: NativeFileWatcher?
     private var fallbackTimer: DispatchSourceTimer?
     private var quotaTimer: DispatchSourceTimer?
+    private final class WeakBox {
+        weak var value: MultiHarnessStateCollector?
+        init(_ value: MultiHarnessStateCollector) { self.value = value }
+    }
+
     private var codexQuotaStream: FSEventStreamRef?
-    private var codexQuotaSelfPtr: UnsafeMutableRawPointer?
+    private var codexQuotaBoxPtr: UnsafeMutableRawPointer?
     private var pendingCodexRolloutPaths = Set<String>()
     private var codexQuotaFlushWork: DispatchWorkItem?
     private var configObserver: NSObjectProtocol?
@@ -45,6 +50,16 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             WorkBuddyAdapter(),
             CursorAdapter()
         ]
+        for adapter in self.adapters {
+            if let agy = adapter as? AntigravityAdapter {
+                agy.onBatchUpdated = { [weak self] in
+                    self?.workQueue.async {
+                        guard let self, self.isStarted, self.isOfficeModeEnabled else { return }
+                        self.collectAndEmit(reason: "telemetry_batch", forceEmit: false)
+                    }
+                }
+            }
+        }
         if let disk = loadQuotaCache(maxAgeSec: 12 * 3600) {
             self.lastQuotaSummary = disk
         }
@@ -209,6 +224,15 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
                 }
             }
             self.dispatchQuotaRefresh(force: false)
+            self.fastQuotaQueue.async { [weak self] in
+                guard let self, self.isStarted else { return }
+                let hasCodex = self.activeAdapters().contains(where: { $0.kind == .codex })
+                if hasCodex {
+                    self.startCodexQuotaWatcherOnQueue()
+                } else {
+                    self.tearDownCodexQuotaWatcherOnQueue()
+                }
+            }
             self.collectAndEmit(reason: "config_changed", forceEmit: true)
         }
     }
@@ -238,6 +262,11 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
                 onConversationDBChange: { [weak self] _ in
                     self?.workQueue.async {
                         self?.collectAndEmit(reason: "fsevent_db", forceEmit: false)
+                    }
+                },
+                onQuotaFileChange: { [weak self] in
+                    self?.fastQuotaQueue.async {
+                        self?.refreshFastQuotasSync(force: true)
                     }
                 }
             )
@@ -286,15 +315,28 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
         publishMergedQuotaSlots([slot])
     }
 
-    public static func stabilizeResetJitter(newSlot: HarnessQuotaSlot, previous: HarnessQuotaSlot?) -> HarnessQuotaSlot {
+    public static func stabilizeResetJitter(newSlot: HarnessQuotaSlot, previous: HarnessQuotaSlot?, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> HarnessQuotaSlot {
         guard let prevReset = previous?.resetEpoch,
               let newReset = newSlot.resetEpoch,
               abs(newReset - prevReset) <= 60 else {
             return newSlot
         }
-        let stabilizedLabel = (previous?.resetEpoch == prevReset && (previous?.resetLabel?.isEmpty == false))
-            ? previous?.resetLabel
-            : HarnessTextHelpers.formatResetCountdown(epoch: prevReset)
+        // When resetEpoch is unchanged, keep the freshly computed resetLabel from newSlot directly.
+        if newReset == prevReset {
+            return newSlot
+        }
+        // Within ±60s jitter: pin resetEpoch to prevReset, always recompute a fresh countdown for `nowEpoch`,
+        // and preserve any leading window prefix such as "5h " or "7d ".
+        let freshCountdown = HarnessTextHelpers.formatResetCountdown(epoch: prevReset, nowEpoch: nowEpoch)
+        let prefix: String = {
+            for cand in [newSlot.resetLabel, previous?.resetLabel] {
+                guard let cand else { continue }
+                if cand.hasPrefix("7d ") { return "7d " }
+                if cand.hasPrefix("5h ") { return "5h " }
+            }
+            return ""
+        }()
+        let stabilizedLabel = freshCountdown.isEmpty ? newSlot.resetLabel : "\(prefix)\(freshCountdown)"
         return HarnessQuotaSlot(
             harness: newSlot.harness,
             remainingPct: newSlot.remainingPct,
@@ -352,18 +394,20 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: sessionsPath, isDirectory: &isDir), isDir.boolValue else { return }
 
-        let retained = Unmanaged.passRetained(self).toOpaque()
-        codexQuotaSelfPtr = retained
+        let box = WeakBox(self)
+        let boxPtr = Unmanaged.passRetained(box).toOpaque()
+        codexQuotaBoxPtr = boxPtr
         var context = FSEventStreamContext(
             version: 0,
-            info: retained,
+            info: boxPtr,
             retain: nil,
             release: nil,
             copyDescription: nil
         )
         let callback: FSEventStreamCallback = { _, clientInfo, numEvents, eventPaths, _, _ in
             guard let clientInfo else { return }
-            let collector = Unmanaged<MultiHarnessStateCollector>.fromOpaque(clientInfo).takeUnretainedValue()
+            let box = Unmanaged<WeakBox>.fromOpaque(clientInfo).takeUnretainedValue()
+            guard let collector = box.value else { return }
             let cfArray = unsafeBitCast(eventPaths, to: NSArray.self)
             var paths: [String] = []
             paths.reserveCapacity(numEvents)
@@ -386,8 +430,8 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             0.6,
             flags
         ) else {
-            Unmanaged<MultiHarnessStateCollector>.fromOpaque(retained).release()
-            codexQuotaSelfPtr = nil
+            Unmanaged<WeakBox>.fromOpaque(boxPtr).release()
+            codexQuotaBoxPtr = nil
             return
         }
         codexQuotaStream = created
@@ -416,9 +460,9 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             FSEventStreamRelease(s)
             codexQuotaStream = nil
         }
-        if let ptr = codexQuotaSelfPtr {
-            codexQuotaSelfPtr = nil
-            Unmanaged<MultiHarnessStateCollector>.fromOpaque(ptr).release()
+        if let ptr = codexQuotaBoxPtr {
+            codexQuotaBoxPtr = nil
+            Unmanaged<WeakBox>.fromOpaque(ptr).release()
         }
     }
 

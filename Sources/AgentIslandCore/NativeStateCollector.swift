@@ -5,6 +5,7 @@ import SQLite3
 final class NativeStateCollector: @unchecked Sendable {
     var onSnapshot: ((IslandSnapshot) -> Void)?
     var onError: ((String?) -> Void)?
+    var onBatchUpdated: (() -> Void)?
 
     let workQueue = DispatchQueue(label: "\(AppConstants.subsystem).nativecollector", qos: .userInitiated)
     let batchQueue = DispatchQueue(label: "\(AppConstants.subsystem).telemetrybatch", qos: .utility)
@@ -23,7 +24,11 @@ final class NativeStateCollector: @unchecked Sendable {
     var fileWatcher: NativeFileWatcher?
     var fallbackTimer: DispatchSourceTimer?
 
-    var isStarted = false
+    private var _isStarted = false
+    var isStarted: Bool {
+        get { cacheLock.lock(); defer { cacheLock.unlock() }; return _isStarted }
+        set { cacheLock.lock(); _isStarted = newValue; cacheLock.unlock() }
+    }
     var emitOnBatchCompletion = true
     var isHUDExpanded = false
     var isOfficeModeEnabled = true
@@ -311,7 +316,7 @@ final class NativeStateCollector: @unchecked Sendable {
         scheduleFallbackTimer(interval: hasRunning ? 5.0 : 20.0)
     }
 
-    func buildFastSnapshot(maxPerProject: Int) -> (IslandSnapshot, [(convId: String, stamp: DBFileStamp, includeBgLogs: Bool)]) {
+    func buildFastSnapshot(maxPerProject: Int, allowBatchEnqueue: Bool = true) -> (IslandSnapshot, [(convId: String, stamp: DBFileStamp, includeBgLogs: Bool)]) {
         let nowEpoch = Int(Date().timeIntervalSince1970)
         let hookSignals = loadNeedsInputSignals(nowEpoch: nowEpoch)
         let (rows, dbErr) = readSummariesDB()
@@ -444,7 +449,7 @@ final class NativeStateCollector: @unchecked Sendable {
                 return cached
             }
 
-            if !seenBatchIds.contains(convId) {
+            if allowBatchEnqueue && !seenBatchIds.contains(convId) {
                 let canEnqueue: Bool
                 if cached == nil || justFinished {
                     canEnqueue = true
@@ -461,6 +466,15 @@ final class NativeStateCollector: @unchecked Sendable {
                     lastHeavyEnqueueAt[convId] = nowUptime
                     batchTargets.append((convId, stamp, isRunning || isUnread))
                 }
+            } else if !allowBatchEnqueue,
+                      let cached,
+                      cached.stamp != stamp,
+                      !(cached.pendingInputReason.isEmpty),
+                      !seenBatchIds.contains(convId) {
+                // Collapsed HUD: refresh ONLY entries whose stale cached pendingInputReason needs clearing.
+                seenBatchIds.insert(convId)
+                lastHeavyEnqueueAt[convId] = nowUptime
+                batchTargets.append((convId, stamp, false))
             }
             return cached
         }
@@ -805,7 +819,11 @@ final class NativeStateCollector: @unchecked Sendable {
 
                 var convNeedsInput = workers.contains(where: \.isWaitingInput)
                 var convInputReason = workers.first(where: \.isWaitingInput)?.waitingInputReason ?? ""
-                if !convNeedsInput, let pr = telEntry?.pendingInputReason, !pr.isEmpty {
+                if !convNeedsInput,
+                   let telEntry,
+                   let pr = Optional(telEntry.pendingInputReason),
+                   !pr.isEmpty,
+                   dbStamp(at: conversationsDir.appendingPathComponent("\(cid).db")) == telEntry.stamp {
                     convNeedsInput = true
                     convInputReason = pr
                 }
@@ -1041,6 +1059,8 @@ final class NativeStateCollector: @unchecked Sendable {
                     workQueue.async { [weak self] in
                         self?.collectAndEmit(reason: "batch", forceEmit: false)
                     }
+                } else if let cb = onBatchUpdated {
+                    cb()
                 }
             }
         }

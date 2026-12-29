@@ -10,11 +10,19 @@ private final class KeyableHUDPanel: NSPanel {
     var onEscape: (() -> Void)?
 
     override func cancelOperation(_ sender: Any?) {
+        if let responder = firstResponder, responder is NSText || responder is NSTextView {
+            super.cancelOperation(sender)
+            return
+        }
         onEscape?()
     }
 
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53 { // Esc
+            if let responder = firstResponder, responder is NSText || responder is NSTextView {
+                super.keyDown(with: event)
+                return
+            }
             onEscape?()
             return
         }
@@ -38,7 +46,6 @@ struct DynamicIslandPillView: View {
     let hasNotch: Bool
     let rawNotchWidth: CGFloat
     let onTap: () -> Void
-    let onRightClick: () -> Void
 
     @State private var isHovered = false
     @State private var pulse = false
@@ -259,6 +266,13 @@ final class HUDPanelController {
     private var updateCheckObserver: NSObjectProtocol?
     private var openSettingsObserver: NSObjectProtocol?
     private var hoverCardPanel: KeyableHUDPanel?
+    private var hoverCardHosting: NSHostingController<NotchHoverCardView>?
+    private var hoverCardGlobalMonitor: Any?
+    private var hoverCardResignObserver: NSObjectProtocol?
+    private var lastPillFrame: NSRect = .zero
+    private var lastPillScreenId: CGDirectDisplayID = 0
+    private var lastPillHasNotch: Bool = false
+    private var lastPillRawNotchWidth: CGFloat = 0
     private lazy var officeWindow = PixelOfficeWindowController(store: store)
     private lazy var settingsWindow = SettingsWindowController(store: store)
     private var preferPillScreenForPanel = false
@@ -295,6 +309,8 @@ final class HUDPanelController {
 
     deinit {
         if let globalClickMonitor { NSEvent.removeMonitor(globalClickMonitor) }
+        if let hoverCardGlobalMonitor { NSEvent.removeMonitor(hoverCardGlobalMonitor) }
+        if let hoverCardResignObserver { NotificationCenter.default.removeObserver(hoverCardResignObserver) }
         if let localKeyMonitor { NSEvent.removeMonitor(localKeyMonitor) }
         if let localScrollMonitor { NSEvent.removeMonitor(localScrollMonitor) }
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
@@ -302,9 +318,53 @@ final class HUDPanelController {
         if let openSettingsObserver { NotificationCenter.default.removeObserver(openSettingsObserver) }
     }
 
+    func focusOfficeWindowIfOpen() -> Bool {
+        guard store.isOfficeWindowOpen else { return false }
+        officeWindow.showAndFocus()
+        return true
+    }
+
+    private func hideHoverQuickCard() {
+        removeHoverCardMonitors()
+        hoverCardPanel?.orderOut(nil)
+    }
+
+    private func installHoverCardMonitors(for card: NSPanel) {
+        removeHoverCardMonitors()
+        hoverCardGlobalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self, weak card] _ in
+            guard let self, let card, card.isVisible else { return }
+            let loc = NSEvent.mouseLocation
+            if card.frame.contains(loc) { return }
+            if let pill = self.pillPanel, pill.isVisible, pill.frame.contains(loc) { return }
+            Task { @MainActor [weak self] in
+                self?.hideHoverQuickCard()
+            }
+        }
+        hoverCardResignObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification,
+            object: card,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.hideHoverQuickCard()
+            }
+        }
+    }
+
+    private func removeHoverCardMonitors() {
+        if let m = hoverCardGlobalMonitor {
+            NSEvent.removeMonitor(m)
+            hoverCardGlobalMonitor = nil
+        }
+        if let o = hoverCardResignObserver {
+            NotificationCenter.default.removeObserver(o)
+            hoverCardResignObserver = nil
+        }
+    }
+
     private func toggleHoverQuickCard() {
         if let hc = hoverCardPanel, hc.isVisible {
-            hc.orderOut(nil)
+            hideHoverQuickCard()
             return
         }
         let card = ensureHoverCardPanel()
@@ -312,11 +372,18 @@ final class HUDPanelController {
             let f = screen.frame
             let topInset = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
             let w: CGFloat = 368
-            let h: CGFloat = max(210, card.frame.height)
-            card.setFrame(NSRect(x: f.midX - w / 2, y: f.maxY - topInset - h - 6, width: w, height: h), display: true)
+            let fittedHeight: CGFloat
+            if let hc = hoverCardHosting {
+                let sz = hc.sizeThatFits(in: NSSize(width: w, height: 640))
+                fittedHeight = max(210, min(560, ceil(sz.height)))
+            } else {
+                fittedHeight = max(210, card.frame.height)
+            }
+            card.setFrame(NSRect(x: f.midX - w / 2, y: f.maxY - topInset - fittedHeight - 6, width: w, height: fittedHeight), display: true)
         }
         card.makeKeyAndOrderFront(nil)
         card.orderFrontRegardless()
+        installHoverCardMonitors(for: card)
     }
 
     private func ensureHoverCardPanel() -> KeyableHUDPanel {
@@ -332,27 +399,29 @@ final class HUDPanelController {
         p.hasShadow = false
         p.level = .popUpMenu
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        p.onEscape = { [weak p] in p?.orderOut(nil) }
+        p.onEscape = { [weak self] in self?.hideHoverQuickCard() }
         let view = NotchHoverCardView(
             store: store,
             onOpenOfficeWindow: { [weak self] in
-                self?.hoverCardPanel?.orderOut(nil)
+                self?.hideHoverQuickCard()
                 self?.officeWindow.showAndFocus()
             },
             onOpenSettings: { [weak self] in
-                self?.hoverCardPanel?.orderOut(nil)
+                self?.hideHoverQuickCard()
                 self?.settingsWindow.show()
             },
             onJumpConversation: { [weak self] conv, projName in
-                self?.hoverCardPanel?.orderOut(nil)
+                self?.hideHoverQuickCard()
                 self?.store.jumpToConversation(conversationTitle: conv.title, projectName: projName, conversationId: conv.id)
             }
         )
         let hc = NSHostingController(rootView: view)
+        hc.sizingOptions = .preferredContentSize
         hc.view.wantsLayer = true
         hc.view.layer?.backgroundColor = NSColor.clear.cgColor
         p.contentViewController = hc
         self.hoverCardPanel = p
+        self.hoverCardHosting = hc
         return p
     }
 
@@ -464,9 +533,6 @@ final class HUDPanelController {
             onTap: { [weak self] in
                 self?.preferPillScreenForPanel = true
                 self?.toggleHoverQuickCard()
-            },
-            onRightClick: { [weak self] in
-                self?.showContextMenu(fromPill: true)
             }
         )
         let hc = NSHostingController(rootView: root)
@@ -480,8 +546,10 @@ final class HUDPanelController {
     }
 
     private func pillGeometry(for screen: NSScreen?) -> (hasNotch: Bool, rawNotchWidth: CGFloat, height: CGFloat, width: CGFloat) {
-        let slotsCount = max(1, min(4, store.snapshot?.quota?.slots.count ?? store.activeHarnessKinds.count))
-        let leftWidth = CGFloat(slotsCount) * 20.0 + 4.0
+        let totalSlots = store.snapshot?.quota?.slots.count ?? store.activeHarnessKinds.count
+        let visibleSlots = max(1, min(4, totalSlots))
+        let hasOverflow = totalSlots > 4
+        let leftWidth = CGFloat(visibleSlots) * 20.0 + (hasOverflow ? 18.0 : 4.0)
         let rightWidth: CGFloat = store.officeModeEnabled ? 46.0 : 44.0
 
         guard let screen, screen.safeAreaInsets.top > 0 else {
@@ -508,8 +576,20 @@ final class HUDPanelController {
             }
             guard let pillPanel else { return }
             let screen = pillScreen()
+            let screenId = (screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
             let geom = pillGeometry(for: screen)
-            if let hc = pillHosting {
+            let newFrame: NSRect = {
+                guard let screen else { return lastPillFrame }
+                let frame = screen.frame
+                let x = frame.midX - geom.width / 2.0
+                let y = frame.maxY - geom.height - (geom.hasNotch ? 2.0 : 1.0)
+                return NSRect(x: x, y: y, width: geom.width, height: geom.height)
+            }()
+            let geomChanged = (screenId != lastPillScreenId)
+                || (geom.hasNotch != lastPillHasNotch)
+                || abs(geom.rawNotchWidth - lastPillRawNotchWidth) > 0.5
+            let frameChanged = newFrame != lastPillFrame
+            if geomChanged, let hc = pillHosting {
                 hc.rootView = DynamicIslandPillView(
                     store: store,
                     hasNotch: geom.hasNotch,
@@ -517,23 +597,25 @@ final class HUDPanelController {
                     onTap: { [weak self] in
                         self?.preferPillScreenForPanel = true
                         self?.toggleHoverQuickCard()
-                    },
-                    onRightClick: { [weak self] in
-                        self?.showContextMenu(fromPill: true)
                     }
                 )
             }
-            if let screen {
-                let frame = screen.frame
-                let x = frame.midX - geom.width / 2.0
-                let y = frame.maxY - geom.height - (geom.hasNotch ? 2.0 : 1.0)
-                pillPanel.setFrame(NSRect(x: x, y: y, width: geom.width, height: geom.height), display: true)
+            if screen != nil && (frameChanged || !pillPanel.isVisible) {
+                pillPanel.setFrame(newFrame, display: true)
             }
-            pillPanel.orderFrontRegardless()
+            if !pillPanel.isVisible || geomChanged {
+                pillPanel.orderFrontRegardless()
+            }
+            lastPillScreenId = screenId
+            lastPillHasNotch = geom.hasNotch
+            lastPillRawNotchWidth = geom.rawNotchWidth
+            lastPillFrame = newFrame
         } else {
             pillPanel?.orderOut(nil)
             pillPanel = nil
             pillHosting = nil
+            lastPillFrame = .zero
+            lastPillScreenId = 0
         }
     }
 
@@ -767,7 +849,7 @@ final class HUDPanelController {
     @objc private func menuCheckForUpdates() { triggerManualUpdateCheck() }
 
     private func triggerManualUpdateCheck() {
-        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.1"
+        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.2"
         UpdateChecker.checkLatestRelease(currentVersion: currentVersion) { outcome in
             Task { @MainActor in
                 NSApp.activate(ignoringOtherApps: true)
@@ -830,7 +912,7 @@ final class HUDPanelController {
 
     private func teardownPanel() {
         removeClickMonitor()
-        hoverCardPanel?.orderOut(nil)
+        // Keep hoverCardPanel open if the user toggled Pure Quota Mode from inside it.
         officeWindow.teardown()
         if let p = panel {
             p.orderOut(nil)
@@ -870,6 +952,10 @@ final class HUDPanelController {
     }
 
     private func showPanel() {
+        // Never allow both standalone Tier-3 window and legacy HUD panel open simultaneously.
+        if store.isOfficeWindowOpen {
+            officeWindow.closeWindow()
+        }
         NSApp.activate(ignoringOtherApps: true)
         LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: true, renewIfOlderThan: 4 * 3600)
         let p = ensurePanel()

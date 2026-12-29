@@ -1,3 +1,4 @@
+#if DEBUG || DEV_ASSET_TOOLS
 import AgentIslandCore
 import AVFoundation
 import AppKit
@@ -50,12 +51,16 @@ enum DemoAutoRecorder {
             store.activeSceneController?.reconcile(projects: store.filteredProjects, desktop: store.snapshot?.desktop)
             store.activeSceneController?.setActive(true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                var isCapturingFrame = false
                 let t = Timer.scheduledTimer(withTimeInterval: frameDelay, repeats: true) { timer in
                     Task { @MainActor in
                         guard !isFinished else {
                             timer.invalidate()
                             return
                         }
+                        guard !isCapturingFrame else { return }
+                        isCapturingFrame = true
+                        defer { isCapturingFrame = false }
 
                         var frameImg: CGImage?
                         if frameIndex < introFrames {
@@ -431,9 +436,14 @@ private final class MP4StreamWriter {
     }
 
     func finish(completion: @escaping @Sendable (Bool) -> Void) {
+        guard started else {
+            completion(false)
+            return
+        }
         input.markAsFinished()
         writer.finishWriting {
             completion(self.writer.status == .completed)
         }
     }
 }
+#endif

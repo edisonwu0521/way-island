@@ -352,7 +352,7 @@ extension NativeStateCollector {
             return cachedEntry.pendingInputReason
         }
         guard isRunning || isRecentUnread else {
-            return cachedEntry?.pendingInputReason ?? ""
+            return ""
         }
 
         guard let db = openReadOnlySQLite(at: dbPath, busyTimeoutMs: 300) else {

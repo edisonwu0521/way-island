@@ -12,7 +12,7 @@ struct FlashLiteFeatureUsage: Codable, Equatable {
 
 struct FlashLiteUsageLedger: Codable, Equatable {
     var model: String = GeminiFlashLiteClient.modelId
-    var gcpProject: String = GeminiFlashLiteClient.gcpProjectId
+    var gcpProject: String? = nil
     var dailyCapCalls: Int = 150
     var dailyCapUsd: Double = 0.50
     var monthlyCapUsd: Double = 5.00
@@ -57,11 +57,21 @@ struct FlashLiteResponseMetadata {
 
 enum PrivacyRedactor {
     private static let secretPatterns: [NSRegularExpression] = [
+        try! NSRegularExpression(pattern: #"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)"#),
         try! NSRegularExpression(pattern: #"AIza[A-Za-z0-9_\-]{20,}"#),
         try! NSRegularExpression(pattern: #"sk-[A-Za-z0-9_\-]{16,}"#),
         try! NSRegularExpression(pattern: #"ghp_[A-Za-z0-9]{20,}"#),
+        try! NSRegularExpression(pattern: #"gh[ousr]_[A-Za-z0-9]{20,}"#),
+        try! NSRegularExpression(pattern: #"github_pat_[A-Za-z0-9_]{20,}"#),
+        try! NSRegularExpression(pattern: #"AKIA[0-9A-Z]{16}"#),
+        try! NSRegularExpression(pattern: #"xox[baprs]-[A-Za-z0-9\-]{10,}"#),
         try! NSRegularExpression(pattern: #"Bearer\s+\S+"#, options: [.caseInsensitive]),
-        try! NSRegularExpression(pattern: #"eyJ[A-Za-z0-9._\-]{20,}"#)
+        try! NSRegularExpression(pattern: #"x-api-key\s*[:=]\s*\S+"#, options: [.caseInsensitive]),
+        try! NSRegularExpression(pattern: #"(?:api[_-]?key|access[_-]?token|secret|password|key)\s*[=:]\s*[^\s&"',;]+"#, options: [.caseInsensitive]),
+        try! NSRegularExpression(pattern: #"https?://[^/\s:@]+:[^/\s@]+@"#, options: [.caseInsensitive]),
+        try! NSRegularExpression(pattern: #"eyJ[A-Za-z0-9._\-]{20,}"#),
+        try! NSRegularExpression(pattern: #"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"#),
+        try! NSRegularExpression(pattern: #"/Users/[^/\s]+/"#)
     ]
 
     static func isExcluded(projectName: String, projectId: String, workspacePath: String, privacyEnabled: Bool) -> Bool {
@@ -126,13 +136,28 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
     private static let keychainService = AppConstants.keychainService
 
+    private enum KeychainReadResult {
+        case found(String)
+        case notFound
+        case unavailable(OSStatus)
+    }
+
     private let lock = NSLock()
+    private let ledgerWriteQueue = DispatchQueue(label: "\(AppConstants.subsystem).ai.ledgerwrite", qos: .utility)
+    private let keychainQueue = DispatchQueue(label: "\(AppConstants.subsystem).ai.keychain", qos: .utility)
     private let ledgerURL: URL
     private let session: URLSession
     private let redirectDelegate = OriginPinningRedirectDelegate()
     private var ledger: FlashLiteUsageLedger
+    private var inFlightCalls: Int = 0
     private var cachedKeychainKeys: [String: String] = [:]
     private var checkedKeychainAt: [String: TimeInterval] = [:]
+    private var keychainRetryBackoff: [String: TimeInterval] = [:]
+    private var keychainRefreshInFlight = Set<String>()
+
+    deinit {
+        session.invalidateAndCancel()
+    }
 
     private static func accountKey(for provider: AIProviderPreset, baseURL: String) -> String? {
         AISecretaryProtocol.keychainAccount(
@@ -157,11 +182,15 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             kSecAttrService as String: Self.keychainService,
             kSecAttrAccount as String: account
         ]
-        let updateAttrs: [String: Any] = [kSecValueData as String: data]
+        let updateAttrs: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
         var status = SecItemUpdate(query as CFDictionary, updateAttrs as CFDictionary)
         if status == errSecItemNotFound {
             var addAttrs = query
             addAttrs[kSecValueData as String] = data
+            addAttrs[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             status = SecItemAdd(addAttrs as CFDictionary, nil)
         }
         guard status == errSecSuccess else {
@@ -210,10 +239,15 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         let activeProvider = AppConfig.shared.aiProvider
         let activeBaseURL = AppConfig.shared.aiBaseURL
         if let account = Self.accountKey(for: activeProvider, baseURL: activeBaseURL) {
-            if let initialKey = readKeychainKey(account: account) {
+            switch readKeychainKey(account: account) {
+            case .found(let initialKey):
                 self.cachedKeychainKeys[account] = initialKey
+                self.checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
+            case .notFound:
+                self.checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
+            case .unavailable:
+                self.keychainRetryBackoff[account] = ProcessInfo.processInfo.systemUptime + 5.0
             }
-            self.checkedKeychainAt[account] = ProcessInfo.processInfo.systemUptime
         }
     }
 
@@ -262,11 +296,14 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
     }
 
     func currentSummary() -> FlashLiteUsageSummary {
-        let hasKey = hasConfiguredKey()
+        let provider = AppConfig.shared.aiProvider
+        let hasKey = hasConfiguredKey(for: provider, baseURL: AppConfig.shared.aiBaseURL)
         lock.lock()
         rollDatesLocked()
         let l = ledger
         lock.unlock()
+        // Local keyless Ollama should never appear fuse-tripped by cloud USD/call limits.
+        let effectiveFuse = (provider == .ollama) ? false : l.fuseTripped
         return FlashLiteUsageSummary(
             hasKey: hasKey,
             todayCalls: l.todayCalls,
@@ -274,7 +311,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             monthCalls: l.monthCalls,
             todayEstimatedUsd: l.todayEstimatedUsd,
             monthEstimatedUsd: l.monthEstimatedUsd,
-            fuseTripped: l.fuseTripped,
+            fuseTripped: effectiveFuse,
             lastError: l.lastError
         )
     }
@@ -287,11 +324,11 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
         guard AISecretaryProtocol.resolveEndpointURL(provider: provider, baseURL: baseURL, model: model) != nil else {
             let msg = L10n.t("接口地址无效（仅允许 HTTPS，或本机回环地址 HTTP）", "Invalid endpoint URL (HTTPS required, or localhost/loopback HTTP)")
-            return .failure(NSError(domain: "AgentIsland.AI", code: -1, userInfo: [NSLocalizedDescriptionKey: msg]))
+            return .failure(NSError(domain: AppConstants.subsystem, code: -1, userInfo: [NSLocalizedDescriptionKey: msg]))
         }
         if AISecretaryProtocol.requiresApiKey(for: provider, baseURL: baseURL), (apiKey ?? "").isEmpty {
             let msg = L10n.t("请先配置 API Key", "API key required for \(provider.displayName)")
-            return .failure(NSError(domain: "AgentIsland.AI", code: -2, userInfo: [NSLocalizedDescriptionKey: msg]))
+            return .failure(NSError(domain: AppConstants.subsystem, code: -2, userInfo: [NSLocalizedDescriptionKey: msg]))
         }
         guard let req = AISecretaryProtocol.buildRequest(
             provider: provider,
@@ -306,7 +343,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             timeout: 12.0
         ) else {
             let msg = L10n.t("无法构建请求，请检查模型名与地址", "Could not build request. Check model and Base URL.")
-            return .failure(NSError(domain: "AgentIsland.AI", code: -3, userInfo: [NSLocalizedDescriptionKey: msg]))
+            return .failure(NSError(domain: AppConstants.subsystem, code: -3, userInfo: [NSLocalizedDescriptionKey: msg]))
         }
 
         do {
@@ -314,23 +351,29 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             guard let http = response as? HTTPURLResponse else {
                 let msg = L10n.t("无效网络响应", "Invalid network response")
                 recordFailure(msg)
-                return .failure(NSError(domain: "AgentIsland.AI", code: -4, userInfo: [NSLocalizedDescriptionKey: msg]))
+                return .failure(NSError(domain: AppConstants.subsystem, code: -4, userInfo: [NSLocalizedDescriptionKey: msg]))
             }
             guard (200...299).contains(http.statusCode) else {
-                let errPreview = AISecretaryProtocol.extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
+                let rawErr = AISecretaryProtocol.extractErrorMessage(from: data) ?? "HTTP \(http.statusCode)"
+                let errPreview = PrivacyRedactor.sanitize(rawErr, maxChars: 160)
                 recordFailure(errPreview)
-                return .failure(NSError(domain: "AgentIsland.AI", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: errPreview]))
+                return .failure(NSError(domain: AppConstants.subsystem, code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: errPreview]))
             }
             guard let parsed = AISecretaryProtocol.parseResponse(data: data, provider: provider) else {
                 let msg = L10n.t("响应解析失败，请检查协议与模型", "Failed to parse response for \(provider.displayName)")
                 recordFailure(msg)
-                return .failure(NSError(domain: "AgentIsland.AI", code: -5, userInfo: [NSLocalizedDescriptionKey: msg]))
+                return .failure(NSError(domain: AppConstants.subsystem, code: -5, userInfo: [NSLocalizedDescriptionKey: msg]))
             }
+            clearLastError()
             let preview = String(parsed.text.prefix(40))
             return .success(L10n.t("连接成功（\(model)：\(preview)）", "Connected (\(model): \(preview))"))
         } catch {
-            recordFailure(error.localizedDescription)
-            return .failure(error)
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                return .failure(CancellationError())
+            }
+            let safeErr = PrivacyRedactor.sanitize(error.localizedDescription, maxChars: 160)
+            recordFailure(safeErr)
+            return .failure(NSError(domain: AppConstants.subsystem, code: -6, userInfo: [NSLocalizedDescriptionKey: safeErr]))
         }
     }
 
@@ -351,8 +394,12 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
             return nil
         }
 
-        guard checkBudgetAvailable() else {
+        let isLocalFree = (provider == .ollama)
+        guard reserveBudgetSlot(bypassLimits: isLocalFree) else {
             return nil
+        }
+        defer {
+            releaseBudgetSlot(bypassLimits: isLocalFree)
         }
 
         guard let req = AISecretaryProtocol.buildRequest(
@@ -387,17 +434,20 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
                 return nil
             }
 
-            let costUsd = (Double(parsed.promptTokens) * provider.estimatedInputUsdPerMillion
-                + Double(parsed.completionTokens + parsed.thoughtTokens) * provider.estimatedOutputUsdPerMillion) / 1_000_000.0
+            let costUsd = isLocalFree ? 0.0 : ((Double(parsed.promptTokens) * provider.estimatedInputUsdPerMillion
+                + Double(parsed.completionTokens + parsed.thoughtTokens) * provider.estimatedOutputUsdPerMillion) / 1_000_000.0)
             let meta = FlashLiteResponseMetadata(
                 promptTokens: parsed.promptTokens,
                 candidatesTokens: parsed.completionTokens,
                 thoughtTokens: parsed.thoughtTokens,
                 estimatedUsd: costUsd
             )
-            recordSuccess(feature: feature, model: model, meta: meta)
+            recordSuccess(feature: feature, model: model, meta: meta, countsTowardBudget: !isLocalFree)
             return (parsed.text, meta)
         } catch {
+            if Task.isCancelled || (error as? URLError)?.code == .cancelled {
+                return nil
+            }
             recordFailure(error.localizedDescription)
             return nil
         }
@@ -405,14 +455,17 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
     // MARK: - Keychain & Ledger Internals
 
-    private func checkBudgetAvailable() -> Bool {
+    private func reserveBudgetSlot(bypassLimits: Bool) -> Bool {
+        if bypassLimits { return true }
         var snapshotToSave: FlashLiteUsageLedger?
         let allowed: Bool = lock.withLock {
             rollDatesLocked()
-            let within = ledger.todayCalls < ledger.dailyCapCalls
+            let within = (ledger.todayCalls + inFlightCalls) < ledger.dailyCapCalls
                 && ledger.todayEstimatedUsd < ledger.dailyCapUsd
                 && ledger.monthEstimatedUsd < ledger.monthlyCapUsd
-            if !within {
+            if within {
+                inFlightCalls += 1
+            } else {
                 ledger.fuseTripped = true
                 ledger.lastError = L10n.t("达到每日/每月安全上限，已自动熔断并回退本地规则", "Daily/monthly safety cap reached; falling back to local rules")
                 snapshotToSave = ledger
@@ -425,28 +478,64 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return allowed
     }
 
+    private func releaseBudgetSlot(bypassLimits: Bool) {
+        if bypassLimits { return }
+        lock.lock()
+        inFlightCalls = max(0, inFlightCalls - 1)
+        lock.unlock()
+    }
+
     private func resolveKeychainKey(for provider: AIProviderPreset, baseURL: String) -> String? {
         guard let account = Self.accountKey(for: provider, baseURL: baseURL) else { return nil }
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
         let cur = cachedKeychainKeys[account]
         let lastChecked = checkedKeychainAt[account] ?? 0
-        let stale = (now - lastChecked) > 60.0
+        let retryAfter = keychainRetryBackoff[account] ?? 0
+        let stale = lastChecked == 0 || (now - lastChecked) > 60.0
+        let canRetry = now >= retryAfter
+        let onMain = Thread.isMainThread
+        if onMain && stale && canRetry && !keychainRefreshInFlight.contains(account) {
+            keychainRefreshInFlight.insert(account)
+            lock.unlock()
+            keychainQueue.async { [weak self] in
+                guard let self else { return }
+                let res = self.readKeychainKey(account: account)
+                let t = ProcessInfo.processInfo.systemUptime
+                self.lock.lock()
+                self.keychainRefreshInFlight.remove(account)
+                self.applyKeychainReadResultLocked(res, account: account, now: t)
+                self.lock.unlock()
+            }
+            return cur
+        }
         lock.unlock()
 
-        if lastChecked > 0, !stale {
+        if !stale || !canRetry || onMain {
             return cur
         }
         let fresh = readKeychainKey(account: account)
         lock.lock()
-        if let fresh {
-            cachedKeychainKeys[account] = fresh
-        } else {
-            cachedKeychainKeys.removeValue(forKey: account)
-        }
-        checkedKeychainAt[account] = now
+        applyKeychainReadResultLocked(fresh, account: account, now: now)
+        let out = cachedKeychainKeys[account]
         lock.unlock()
-        return fresh
+        return out
+    }
+
+    private func applyKeychainReadResultLocked(_ res: KeychainReadResult, account: String, now: TimeInterval) {
+        switch res {
+        case .found(let str):
+            cachedKeychainKeys[account] = str
+            checkedKeychainAt[account] = now
+            keychainRetryBackoff.removeValue(forKey: account)
+        case .notFound:
+            cachedKeychainKeys.removeValue(forKey: account)
+            checkedKeychainAt[account] = now
+            keychainRetryBackoff.removeValue(forKey: account)
+        case .unavailable:
+            // Preserve existing cached key during transient lock-screen Keychain unavailability.
+            keychainRetryBackoff[account] = now + 5.0
+        }
     }
 
     private func resolveApiKey(
@@ -465,7 +554,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         return nil
     }
 
-    private func readKeychainKey(account: String) -> String? {
+    private func readKeychainKey(account: String) -> KeychainReadResult {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: Self.keychainService,
@@ -479,26 +568,31 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
            let data = result as? Data,
            let str = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
            !str.isEmpty {
-            return str
+            return .found(str)
         }
-        return nil
+        if status == errSecItemNotFound {
+            return .notFound
+        }
+        return .unavailable(status)
     }
 
-    private func recordSuccess(feature: String, model: String, meta: FlashLiteResponseMetadata) {
+    private func recordSuccess(feature: String, model: String, meta: FlashLiteResponseMetadata, countsTowardBudget: Bool) {
         lock.lock()
         rollDatesLocked()
         ledger.model = model
-        ledger.todayCalls += 1
-        ledger.todayInputTokens += meta.promptTokens
-        ledger.todayOutputTokens += meta.candidatesTokens
-        ledger.todayThoughtTokens += meta.thoughtTokens
-        ledger.todayEstimatedUsd = ((ledger.todayEstimatedUsd + meta.estimatedUsd) * 1_000_000).rounded() / 1_000_000
+        if countsTowardBudget {
+            ledger.todayCalls += 1
+            ledger.todayInputTokens += meta.promptTokens
+            ledger.todayOutputTokens += meta.candidatesTokens
+            ledger.todayThoughtTokens += meta.thoughtTokens
+            ledger.todayEstimatedUsd = ((ledger.todayEstimatedUsd + meta.estimatedUsd) * 1_000_000).rounded() / 1_000_000
 
-        ledger.monthCalls += 1
-        ledger.monthInputTokens += meta.promptTokens
-        ledger.monthOutputTokens += meta.candidatesTokens
-        ledger.monthThoughtTokens += meta.thoughtTokens
-        ledger.monthEstimatedUsd = ((ledger.monthEstimatedUsd + meta.estimatedUsd) * 1_000_000).rounded() / 1_000_000
+            ledger.monthCalls += 1
+            ledger.monthInputTokens += meta.promptTokens
+            ledger.monthOutputTokens += meta.candidatesTokens
+            ledger.monthThoughtTokens += meta.thoughtTokens
+            ledger.monthEstimatedUsd = ((ledger.monthEstimatedUsd + meta.estimatedUsd) * 1_000_000).rounded() / 1_000_000
+        }
 
         var feat = ledger.byFeature[feature] ?? FlashLiteFeatureUsage()
         feat.calls += 1
@@ -510,19 +604,34 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
         ledger.lastCallEpoch = Int(Date().timeIntervalSince1970)
         ledger.lastError = ""
-        ledger.fuseTripped = ledger.todayCalls >= ledger.dailyCapCalls
-            || ledger.todayEstimatedUsd >= ledger.dailyCapUsd
-            || ledger.monthEstimatedUsd >= ledger.monthlyCapUsd
+        if countsTowardBudget {
+            ledger.fuseTripped = ledger.todayCalls >= ledger.dailyCapCalls
+                || ledger.todayEstimatedUsd >= ledger.dailyCapUsd
+                || ledger.monthEstimatedUsd >= ledger.monthlyCapUsd
+        }
+        let snapshotLedger = ledger
+        lock.unlock()
+        saveLedger(snapshotLedger)
+    }
+
+    private func clearLastError() {
+        lock.lock()
+        guard !ledger.lastError.isEmpty else {
+            lock.unlock()
+            return
+        }
+        ledger.lastError = ""
         let snapshotLedger = ledger
         lock.unlock()
         saveLedger(snapshotLedger)
     }
 
     private func recordFailure(_ message: String) {
+        let safeMsg = PrivacyRedactor.sanitize(message, maxChars: 160)
         lock.lock()
         rollDatesLocked()
         ledger.lastCallEpoch = Int(Date().timeIntervalSince1970)
-        ledger.lastError = String(message.prefix(160))
+        ledger.lastError = safeMsg
         let snapshotLedger = ledger
         lock.unlock()
         saveLedger(snapshotLedger)
@@ -590,10 +699,13 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
     }
 
     private func saveLedger(_ snapshotLedger: FlashLiteUsageLedger) {
-        let enc = JSONEncoder()
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let data = try? enc.encode(snapshotLedger) {
-            try? data.write(to: ledgerURL, options: .atomic)
+        let url = ledgerURL
+        ledgerWriteQueue.async {
+            let enc = JSONEncoder()
+            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+            if let data = try? enc.encode(snapshotLedger) {
+                try? data.write(to: url, options: .atomic)
+            }
         }
     }
 }

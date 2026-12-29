@@ -29,6 +29,9 @@ final class PixelOfficeWindowController: NSObject, NSWindowDelegate {
     }
 
     deinit {
+        if let m = keyMonitor {
+            NSEvent.removeMonitor(m)
+        }
         if let closeObserver {
             NotificationCenter.default.removeObserver(closeObserver)
         }
@@ -134,7 +137,11 @@ final class PixelOfficeWindowController: NSObject, NSWindowDelegate {
                 if win.firstResponder is NSText || win.firstResponder is NSTextView {
                     return event
                 }
-                if self.store.inspectorTarget != nil {
+                if self.store.lockedHeaderTag != nil {
+                    self.store.clearHeaderTagLock()
+                    return nil
+                }
+                if self.store.pinnedInspector {
                     self.store.unpinInspector()
                     return nil
                 }

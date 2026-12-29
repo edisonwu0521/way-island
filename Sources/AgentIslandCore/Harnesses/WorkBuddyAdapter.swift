@@ -520,6 +520,7 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
         var contextTokens = 0
         var segments: [ContextSegment] = []
         var stopReason = ""
+        var seenNewerTurnActivity = false
         var lastEpoch = Int(stamp.mtimeNs / 1_000_000_000)
 
         for line in tailLines.reversed() {
@@ -534,8 +535,11 @@ public final class WorkBuddyAdapter: HarnessAdapter, @unchecked Sendable {
             if title.isEmpty && type == "ai-title", let t = obj["aiTitle"] as? String {
                 title = t
             }
-            if stopReason.isEmpty && type == "acp-terminal-state", let sr = obj["stopReason"] as? String {
+            if stopReason.isEmpty && !seenNewerTurnActivity && type == "acp-terminal-state", let sr = obj["stopReason"] as? String {
                 stopReason = sr
+            }
+            if type == "message" || type == "tool_call" || type == "tool-call" || type == "thinking" {
+                seenNewerTurnActivity = true
             }
             if contextTokens == 0 && type == "context-usage" {
                 contextTokens = (obj["contextTokens"] as? NSNumber)?.intValue ?? 0

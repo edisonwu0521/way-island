@@ -643,4 +643,126 @@ final class CoreHardeningTests: XCTestCase {
         let ids = (attempt.rows ?? []).map(\.id)
         XCTAssertEqual(ids, ["real-1"])
     }
+
+    func testStabilizeResetJitterUpdatesCountdownAndPreservesPrefix() {
+        let now = 1_800_000_000
+        let prev = HarnessQuotaSlot(
+            harness: .claudeCode,
+            remainingPct: 80.0,
+            resetEpoch: now + 7200,
+            resetLabel: "7d 2h0m 后重置",
+            plan: "Claude",
+            source: "claude_statusline",
+            available: true
+        )
+        // Same resetEpoch should adopt freshly computed label instead of freezing old text.
+        let sameEpochNew = HarnessQuotaSlot(
+            harness: .claudeCode,
+            remainingPct: 79.0,
+            resetEpoch: now + 7200,
+            resetLabel: "7d 1h30m 后重置",
+            plan: "Claude",
+            source: "claude_statusline",
+            available: true
+        )
+        let s1 = MultiHarnessStateCollector.stabilizeResetJitter(newSlot: sameEpochNew, previous: prev, nowEpoch: now + 1800)
+        XCTAssertEqual(s1.resetLabel, "7d 1h30m 后重置")
+
+        // Small <=60s jitter pins resetEpoch to prev.resetEpoch while recomputing fresh countdown and keeping "7d " prefix.
+        let jittered = HarnessQuotaSlot(
+            harness: .claudeCode,
+            remainingPct: 78.0,
+            resetEpoch: now + 7215,
+            resetLabel: "7d 1h0m 后重置",
+            plan: "Claude",
+            source: "claude_statusline",
+            available: true
+        )
+        let s2 = MultiHarnessStateCollector.stabilizeResetJitter(newSlot: jittered, previous: prev, nowEpoch: now + 3600)
+        XCTAssertEqual(s2.resetEpoch, now + 7200)
+        XCTAssertTrue(s2.resetLabel?.hasPrefix("7d ") == true, "Expected '7d ' prefix, got \(String(describing: s2.resetLabel))")
+        XCTAssertNotEqual(s2.resetLabel, prev.resetLabel)
+    }
+
+    func testTailFileReaderHandlesMidUTF8CutWithoutMojibakeOrDrop() throws {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("utf8-cut-\(UUID().uuidString).jsonl")
+        defer { try? fm.removeItem(at: tmp) }
+        let line1 = "{\"text\":\"你好世界测试中文字符😀\"}\n"
+        let line2 = "{\"text\":\"第二行正常中文🚀\"}\n"
+        let full = line1 + line2
+        try Data(full.utf8).write(to: tmp)
+
+        // Tail slice deliberately cuts inside multi-byte UTF-8 sequence in line 1.
+        let tailMax = Data(line2.utf8).count + 5
+        let tail = TailFileReader.readTailLines(at: tmp, maxBytes: tailMax)
+        XCTAssertEqual(tail.count, 1)
+        XCTAssertEqual(tail.first, line2.trimmingCharacters(in: .newlines))
+
+        // Head slice deliberately cuts inside multi-byte UTF-8 sequence in line 2.
+        let headMax = Data(line1.utf8).count + 5
+        let head = TailFileReader.readHeadLines(at: tmp, maxBytes: headMax, maxLines: 5)
+        XCTAssertEqual(head.count, 1)
+        XCTAssertEqual(head.first, line1.trimmingCharacters(in: .newlines))
+    }
+
+    func testParseIsoEpochRejectsNonFiniteAndOverflow() {
+        XCTAssertEqual(NativeProbeHelpers.parseIsoEpoch("inf"), 0)
+        XCTAssertEqual(NativeProbeHelpers.parseIsoEpoch("infinity"), 0)
+        XCTAssertEqual(NativeProbeHelpers.parseIsoEpoch("1e30"), 0)
+        XCTAssertEqual(NativeProbeHelpers.parseIsoEpoch("1700000000"), 1_700_000_000)
+    }
+
+    func testClaudeAskUserQuestionExpiresAfter30Min() {
+        let base = 1_700_000_000
+        XCTAssertTrue(ClaudeCodeAdapter.evaluateNeedsInput(
+            hasExplicitAskUserQuestion: true,
+            hasPendingToolUse: false,
+            lastEpoch: base,
+            nowEpoch: base + 60
+        ).needsInput)
+        XCTAssertFalse(ClaudeCodeAdapter.evaluateNeedsInput(
+            hasExplicitAskUserQuestion: true,
+            hasPendingToolUse: false,
+            lastEpoch: base,
+            nowEpoch: base + 1805
+        ).needsInput)
+    }
+
+    func testAISecretaryProtocolHardening() throws {
+        // 1. Query strings (?key=...) and fragments are stripped from resolved Gemini URLs.
+        let resolved = AISecretaryProtocol.resolveEndpointURL(
+            provider: .gemini,
+            baseURL: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=SECRET123#frag",
+            model: "gemini-2.5-flash"
+        )
+        XCTAssertNotNil(resolved)
+        XCTAssertNil(resolved?.query)
+        XCTAssertNil(resolved?.fragment)
+
+        // 2. Unclosed <think> block is stripped completely.
+        XCTAssertEqual(
+            AISecretaryProtocol.stripThinkBlocks("Answer<think>reasoning cut off mid-sentence"),
+            "Answer"
+        )
+
+        // 3. OpenAI-compatible reasoning_tokens are not double-counted with completion_tokens.
+        let sampleJSON = """
+        {"choices":[{"message":{"content":"OK"}}],"usage":{"prompt_tokens":100,"completion_tokens":50,"completion_tokens_details":{"reasoning_tokens":30}}}
+        """
+        let parsed = AISecretaryProtocol.parseResponse(data: Data(sampleJSON.utf8), provider: .openai)
+        XCTAssertNotNil(parsed)
+        XCTAssertEqual(parsed?.completionTokens, 20)
+        XCTAssertEqual(parsed?.thoughtTokens, 30)
+        XCTAssertEqual((parsed?.completionTokens ?? 0) + (parsed?.thoughtTokens ?? 0), 50)
+    }
+
+    func testPersistedAppConfigPreservesChinesePrivacyDefaultsWhenOmitted() throws {
+        let data = Data("{\"buildingName\":\"Test HQ\"}".utf8)
+        let decoded = try JSONDecoder().decode(PersistedAppConfig.self, from: data)
+        XCTAssertTrue(decoded.privacyBlockedKeywords.contains("私人"))
+        XCTAssertTrue(decoded.privacyBlockedKeywords.contains("个人"))
+        XCTAssertTrue(decoded.privacyBlockedKeywords.contains("健康"))
+        XCTAssertTrue(decoded.privacyBlockedKeywords.contains("private"))
+    }
 }

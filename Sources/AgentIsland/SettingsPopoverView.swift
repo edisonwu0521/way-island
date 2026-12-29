@@ -1,3 +1,4 @@
+#if DEBUG || DEV_ASSET_TOOLS
 import AgentIslandCore
 import SwiftUI
 
@@ -456,3 +457,4 @@ struct SettingsPopoverView: View {
         }
     }
 }
+#endif

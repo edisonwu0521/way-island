@@ -186,7 +186,7 @@ public struct PersistedAppConfig: Codable, Equatable, Sendable {
         self.aiBaseURL = try c.decodeIfPresent(String.self, forKey: .aiBaseURL) ?? ""
         let rawModel = try c.decodeIfPresent(String.self, forKey: .aiModelId) ?? ""
         self.aiModelId = PersistedAppConfig.normalizeModelId(rawModel, for: provider)
-        self.privacyBlockedKeywords = try c.decodeIfPresent([String].self, forKey: .privacyBlockedKeywords) ?? ["private", "personal", "secret"]
+        self.privacyBlockedKeywords = try c.decodeIfPresent([String].self, forKey: .privacyBlockedKeywords) ?? ["private", "personal", "secret", "私人", "个人", "健康"]
         self.remoteGPU = try c.decodeIfPresent(RemoteGPUConfig.self, forKey: .remoteGPU)
     }
 

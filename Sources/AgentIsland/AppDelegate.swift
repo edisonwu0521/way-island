@@ -6,9 +6,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store: StateStore
     private var hudController: HUDPanelController?
     private var isRecordDemoMode: Bool {
-        CommandLine.arguments.contains("--record-demo")
+        #if DEBUG || DEV_ASSET_TOOLS
+        return CommandLine.arguments.contains("--record-demo")
             || CommandLine.arguments.contains("--render-island-hero")
             || CommandLine.arguments.contains("--render-story-plates")
+        #else
+        return false
+        #endif
     }
 
     override init() {
@@ -25,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG || DEV_ASSET_TOOLS
         if let heroPath = argValue(after: "--render-island-hero") {
             let ok = IslandHeroRenderer.render(to: URL(fileURLWithPath: heroPath))
             print("IslandHeroRenderer: ok=\(ok) path=\(heroPath)")
@@ -38,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         }
+        #endif
 
         let isDemo = CommandLine.arguments.contains("--demo")
         let isDemoCollapsed = CommandLine.arguments.contains("--demo-collapsed")
@@ -54,10 +60,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.start()
 
         let launchedInBackground = CommandLine.arguments.contains("--background")
+        #if DEBUG || DEV_ASSET_TOOLS
         let recordPath = argValue(after: "--record-demo")
+        #endif
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self else { return }
+            #if DEBUG || DEV_ASSET_TOOLS
             if let recordPath {
                 self.store.officeModeEnabled = true
                 self.store.isExpanded = true
@@ -68,6 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 )
                 return
             }
+            #endif
             LiveActivityBridge.shared.bootstrap(officeModeEnabled: self.store.officeModeEnabled)
             if (isDemo && !isDemoCollapsed) || (!launchedInBackground && self.store.officeModeEnabled) {
                 NSApp.activate(ignoringOtherApps: true)
@@ -85,6 +95,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: false, renewIfOlderThan: 4 * 3600)
             return false
         }
+        if hudController?.focusOfficeWindowIfOpen() == true {
+            LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: true, renewIfOlderThan: 4 * 3600)
+            return true
+        }
         NSApp.activate(ignoringOtherApps: true)
         LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: true, renewIfOlderThan: 4 * 3600)
         store.isExpanded = true
@@ -93,7 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard !isRecordDemoMode else { return }
-        for url in urls where url.scheme?.lowercased() == AppConstants.urlScheme {
+        let acceptedSchemes: Set<String> = [AppConstants.urlScheme, "agentisland"]
+        for url in urls where acceptedSchemes.contains(url.scheme?.lowercased() ?? "") {
             let host = url.host?.lowercased()
             if host == "toggle-office" {
                 store.toggleOfficeMode()
@@ -101,6 +116,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 continue
             }
             guard store.officeModeEnabled else { continue }
+            if hudController?.focusOfficeWindowIfOpen() == true {
+                LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: true, renewIfOlderThan: 4 * 3600)
+                continue
+            }
             NSApp.activate(ignoringOtherApps: true)
             LiveActivityBridge.shared.ensureActiveIfNeeded(keepForeground: true, renewIfOlderThan: 4 * 3600)
             if host == "toggle" {

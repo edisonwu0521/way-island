@@ -213,7 +213,7 @@ struct SecretarySidebarView: View {
                             }
                         }
 
-                        if let pid = topItem.targetProjectId, selectedProjectId == pid || topItem.targetConversationId != nil {
+                        if let pid = topItem.targetProjectId, selectedProjectId == pid || topItem.targetConversationId != nil || topItem.dismissKey != nil || !topItem.actionLabel.isEmpty || topItem.needsCompact {
                             HStack(spacing: 6) {
                                 if selectedProjectId == pid {
                                     Text(L10n.t("当前部门", "Current"))
@@ -223,6 +223,36 @@ struct SecretarySidebarView: View {
                                         .background(accent.opacity(0.18))
                                         .foregroundStyle(accent)
                                         .clipShape(Capsule())
+                                }
+
+                                if let cid = topItem.targetConversationId, !topItem.actionLabel.isEmpty {
+                                    Button {
+                                        onOpenConversation(cid)
+                                    } label: {
+                                        Text(topItem.actionLabel)
+                                            .font(.system(size: 10, weight: .semibold))
+                                            .padding(.horizontal, 8.5)
+                                            .padding(.vertical, 4.5)
+                                            .background(accent.opacity(0.22))
+                                            .foregroundStyle(accent)
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+
+                                if let cid = topItem.targetConversationId, topItem.needsCompact {
+                                    Button {
+                                        onCopyCompactAndOpen(cid)
+                                    } label: {
+                                        Text(L10n.t("复制 /compact", "Copy /compact"))
+                                            .font(.system(size: 9.5, weight: .semibold))
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 4.5)
+                                            .background(Color.orange.opacity(0.20))
+                                            .foregroundStyle(Color(red: 1.0, green: 0.78, blue: 0.42))
+                                            .clipShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
                                 }
 
                                 if let dismissKey = topItem.dismissKey, let flashLite {
@@ -258,6 +288,23 @@ struct SecretarySidebarView: View {
                                     }
                                 }
 
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.top, 2)
+                        } else if let dismissKey = topItem.dismissKey, let flashLite {
+                            HStack(spacing: 6) {
+                                Button {
+                                    flashLite.dismissAnomalyAlert(id: dismissKey)
+                                } label: {
+                                    Text(L10n.t("忽略", "Dismiss"))
+                                        .font(.system(size: 10, weight: .medium))
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4.5)
+                                        .background(Color.white.opacity(0.08))
+                                        .foregroundStyle(.white.opacity(0.68))
+                                        .clipShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
                                 Spacer(minLength: 0)
                             }
                             .padding(.top, 2)
@@ -582,7 +629,7 @@ private struct BriefingQueueCard: View {
                     }
                 }
 
-                if isSelectedProject || item.targetConversationId != nil {
+                if isSelectedProject || item.targetConversationId != nil || onDismissAlert != nil || !item.actionLabel.isEmpty || item.needsCompact {
                     HStack(spacing: 6) {
                         if isSelectedProject {
                             Text(L10n.t("当前部门", "Current"))
@@ -592,6 +639,36 @@ private struct BriefingQueueCard: View {
                                 .background(accent.opacity(0.16))
                                 .foregroundStyle(accent)
                                 .clipShape(Capsule())
+                        }
+
+                        if let cid = item.targetConversationId, !item.actionLabel.isEmpty {
+                            Button {
+                                onOpenConversation(cid)
+                            } label: {
+                                Text(item.actionLabel)
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 6.5)
+                                    .padding(.vertical, 2.5)
+                                    .background(accent.opacity(0.22))
+                                    .foregroundStyle(accent)
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if let cid = item.targetConversationId, item.needsCompact {
+                            Button {
+                                onCopyCompactAndOpen(cid)
+                            } label: {
+                                Text(L10n.t("复制 /compact", "Copy /compact"))
+                                    .font(.system(size: 9, weight: .semibold))
+                                    .padding(.horizontal, 6.5)
+                                    .padding(.vertical, 2.5)
+                                    .background(Color.orange.opacity(0.20))
+                                    .foregroundStyle(Color(red: 1.0, green: 0.78, blue: 0.42))
+                                    .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
                         }
 
                         if let onDismissAlert {

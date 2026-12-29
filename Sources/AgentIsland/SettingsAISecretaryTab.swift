@@ -50,7 +50,6 @@ private struct SettingsAISecretaryLiveForm: View {
     @State private var showAdvanced = false
     @State private var statusMessage = ""
     @State private var isErrorStatus = false
-    @State private var isConnecting = false
     @State private var includeSnippets: Bool = AppConfig.shared.aiIncludeMessageSnippets
     @State private var includeLogs: Bool = AppConfig.shared.aiIncludeLogTail
     @State private var blockedKeywords: [String] = AppConfig.shared.privacyBlockedKeywords
@@ -124,10 +123,9 @@ private struct SettingsAISecretaryLiveForm: View {
                     Button {
                         applyAndSave()
                     } label: {
-                        Text(isConnecting ? L10n.t("连接中…", "Connecting…") : L10n.t("保存并应用", "Save & Apply"))
+                        Text(L10n.t("保存并应用", "Save & Apply"))
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(isConnecting)
 
                     if showUnsavedWarning {
                         Text(L10n.t("有未保存的密钥输入，请点「保存并应用」", "Unsaved key draft — click Save & Apply"))
@@ -207,6 +205,7 @@ private struct SettingsAISecretaryLiveForm: View {
             .padding(16)
         }
         .onAppear {
+            guard !hasLoadedInitial else { return }
             if !flashLite.isEnabled {
                 selectedCard = .off
             } else if AppConfig.shared.aiProvider == .ollama {

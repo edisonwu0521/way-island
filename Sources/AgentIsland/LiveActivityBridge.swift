@@ -46,6 +46,7 @@ final class LiveActivityBridge: ObservableObject {
     private var rolloverTimer: Timer?
     private var wakeObserver: NSObjectProtocol?
     private var unlockObserver: NSObjectProtocol?
+    private var lastWorkspaceName: String = ""
 
     private static let maxLogBytes: UInt64 = 256 * 1024
     private static let rolloverInterval: TimeInterval = 7 * 3600 + 20 * 60
@@ -244,6 +245,7 @@ final class LiveActivityBridge: ObservableObject {
             autoRecoverBlockedUntil = nil
             userDismissed = false
             lastDispatchedOfficeMode = officeModeEnabled
+            lastWorkspaceName = String(AppConfig.shared.buildingName.prefix(24))
             let fallback = defaultInitialState(officeModeEnabled: officeModeEnabled)
             if lastState == nil {
                 lastState = fallback
@@ -251,28 +253,24 @@ final class LiveActivityBridge: ObservableObject {
                 lastDispatchedSignature = ""
             }
             Task { @MainActor in
-                self.isIntentionalReset = true
-                self.stateObserverTask?.cancel()
-                self.stateObserverTask = nil
-                self.observedActivityId = nil
-                for old in Activity<AgentIslandAttributes>.activities {
-                    await old.end(nil, dismissalPolicy: .immediate)
-                }
-                self.isIntentionalReset = false
                 let startState: AgentIslandAttributes.ContentState
                 if var existing = self.lastState as? AgentIslandAttributes.ContentState {
-                    existing.officeModeEnabled = officeModeEnabled
+                    existing.officeModeEnabled = self.lastDispatchedOfficeMode
                     startState = existing
                 } else {
                     startState = fallback
                 }
+                self.lastDispatchedQuotaPcts = Dictionary(
+                    startState.quotaSlots.map { ($0.id, $0.remainingPct) },
+                    uniquingKeysWith: { _, new in new }
+                )
                 await self.updateOrRequestActivity(
                     state: startState,
                     alertTitle: nil,
                     alertBody: nil,
                     allowFocusBoost: true,
                     keepForeground: false,
-                    forceRenew: false
+                    forceRenew: true
                 )
             }
         }
@@ -299,7 +297,7 @@ final class LiveActivityBridge: ObservableObject {
                 return Date().timeIntervalSince(started) >= maxAge
             }()
             guard !isActive || !activeExists || ageExceeded else { return }
-            let state = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState()
+            let state = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState(officeModeEnabled: lastDispatchedOfficeMode)
             lastState = state
             Task { @MainActor in
                 await self.updateOrRequestActivity(
@@ -323,7 +321,7 @@ final class LiveActivityBridge: ObservableObject {
             autoRecoverBlockedUntil = nil
             userDismissed = false
             lastFocusBoostAt = nil
-            let state = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState()
+            let state = (lastState as? AgentIslandAttributes.ContentState) ?? defaultInitialState(officeModeEnabled: lastDispatchedOfficeMode)
             lastState = state
             Task { @MainActor in
                 await self.updateOrRequestActivity(
@@ -347,15 +345,20 @@ final class LiveActivityBridge: ObservableObject {
     ) {
         let s = snapshot.summary
         let q = snapshot.quota
-        let prioritizedSlots = (q?.slots ?? []).sorted { ($0.remainingPct != nil ? 0 : 1) < ($1.remainingPct != nil ? 0 : 1) }
+        let cappedWorkspace = String(AppConfig.shared.buildingName.prefix(24))
+        let workspaceNameChanged = (!lastWorkspaceName.isEmpty && lastWorkspaceName != cappedWorkspace && isActive)
+        lastWorkspaceName = cappedWorkspace
+
+        let prioritizedSlots = Array((q?.slots ?? []).sorted { ($0.remainingPct != nil ? 0 : 1) < ($1.remainingPct != nil ? 0 : 1) }.prefix(6))
         let dynamicSlots: [DynamicQuotaSlot] = prioritizedSlots.map { slot in
-            DynamicQuotaSlot(
+            let rawReset = slot.resetLabel ?? formatResetCountdown(slot.resetEpoch)
+            return DynamicQuotaSlot(
                 id: slot.id,
                 shortCode: slot.harness.shortCode,
                 letter: slot.harness.ringLetter,
-                displayName: slot.harness.displayName,
+                displayName: String(slot.harness.displayName.prefix(16)),
                 remainingPct: slot.remainingPct.map { Int(round($0)) } ?? -1,
-                resetText: slot.resetLabel ?? formatResetCountdown(slot.resetEpoch),
+                resetText: String(rawReset.prefix(24)),
                 colorKey: slot.harness.colorKey
             )
         }
@@ -374,17 +377,17 @@ final class LiveActivityBridge: ObservableObject {
         if officeModeEnabled {
             outer: for p in snapshot.projects {
                 for c in p.conversations where c.isWaitingInput {
-                    firstNeedsProj = p.name
+                    firstNeedsProj = String(p.name.prefix(32))
                     firstNeedsTitle = String(c.title.prefix(36))
-                    firstNeedsReason = c.waitingInputReason
-                    firstNeedsSource = c.source.displayName
+                    firstNeedsReason = String(c.waitingInputReason.prefix(80))
+                    firstNeedsSource = String(c.source.displayName.prefix(16))
                     break outer
                 }
             }
             if let effectiveAlert {
-                firstNeedsProj = effectiveAlert.project
+                firstNeedsProj = String(effectiveAlert.project.prefix(32))
                 firstNeedsTitle = String(effectiveAlert.title.prefix(36))
-                firstNeedsReason = effectiveAlert.reason
+                firstNeedsReason = String(effectiveAlert.reason.prefix(80))
             }
         }
 
@@ -422,13 +425,20 @@ final class LiveActivityBridge: ObservableObject {
             let nowUptime = ProcessInfo.processInfo.systemUptime
             let needsInputChanged = (needsInputCount != lastDispatchedNeedsInputCount)
             let officeModeChanged = (officeModeEnabled != lastDispatchedOfficeMode)
-            let currentQuotaPcts = Dictionary(uniqueKeysWithValues: dynamicSlots.map { ($0.id, $0.remainingPct) })
+            let currentQuotaPcts = Dictionary(
+                dynamicSlots.map { ($0.id, $0.remainingPct) },
+                uniquingKeysWith: { _, new in new }
+            )
             let quotaResetJump = dynamicSlots.contains { slot in
-                guard slot.remainingPct >= 0, let prev = lastDispatchedQuotaPcts[slot.id], prev >= 0 else { return false }
+                guard slot.remainingPct >= 0 else { return false }
+                guard let prev = lastDispatchedQuotaPcts[slot.id], prev >= 0 else {
+                    return true
+                }
                 return abs(slot.remainingPct - prev) >= 10
             }
             let isUrgent = forceImmediate
                 || officeModeChanged
+                || workspaceNameChanged
                 || quotaResetJump
                 || effectiveAlert != nil
                 || !isActive
@@ -455,7 +465,7 @@ final class LiveActivityBridge: ObservableObject {
                         alertBody: alertBody,
                         allowFocusBoost: false,
                         keepForeground: false,
-                        forceRenew: false
+                        forceRenew: workspaceNameChanged
                     )
                 }
             } else {
@@ -530,7 +540,10 @@ final class LiveActivityBridge: ObservableObject {
         if isUpdating {
             let keepTitle = alertTitle ?? queuedRequest?.alertTitle
             let keepBody = alertBody ?? queuedRequest?.alertBody
-            queuedRequest = (state: state, alertTitle: keepTitle, alertBody: keepBody, allowFocusBoost: allowFocusBoost, keepForeground: keepForeground, forceRenew: forceRenew)
+            let mergedBoost = allowFocusBoost || (queuedRequest?.allowFocusBoost ?? false)
+            let mergedKeepFg = keepForeground || (queuedRequest?.keepForeground ?? false)
+            let mergedRenew = forceRenew || (queuedRequest?.forceRenew ?? false)
+            queuedRequest = (state: state, alertTitle: keepTitle, alertBody: keepBody, allowFocusBoost: mergedBoost, keepForeground: mergedKeepFg, forceRenew: mergedRenew)
             return
         }
         isUpdating = true
@@ -703,7 +716,7 @@ final class LiveActivityBridge: ObservableObject {
 
         do {
             let activity = try Activity<AgentIslandAttributes>.request(
-                attributes: AgentIslandAttributes(workspaceName: AppConfig.shared.buildingName),
+                attributes: AgentIslandAttributes(workspaceName: String(AppConfig.shared.buildingName.prefix(24))),
                 content: content,
                 pushType: nil
             )

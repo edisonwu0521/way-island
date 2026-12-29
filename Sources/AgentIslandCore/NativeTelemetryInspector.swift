@@ -474,20 +474,29 @@ final class NativeTelemetryInspector: @unchecked Sendable {
         defer { sqlite3_finalize(stepStmt) }
 
         var pos = 0
-        while sqlite3_step(stepStmt) == SQLITE_ROW {
-            let idx = Int(sqlite3_column_int64(stepStmt, 0))
-            let stType = Int(sqlite3_column_int(stepStmt, 1))
-            let stStatus = Int(sqlite3_column_int(stepStmt, 2))
-            let metaData = columnData(stepStmt, 3)
-            let payloadData = columnData(stepStmt, 4)
-            let taskData = columnData(stepStmt, 5)
-            let permLen = Int(sqlite3_column_int(stepStmt, 6))
-            steps.append(ParsedStep(pos: pos, idx: idx, payload: payloadData, stepType: stType, status: stStatus, metadata: metaData, taskDetails: taskData))
-            tailInputRows.append((stType, stStatus, permLen))
-            if tailInputRows.count > 6 {
-                tailInputRows.removeFirst()
+        var stepRC: Int32 = SQLITE_OK
+        while true {
+            stepRC = sqlite3_step(stepStmt)
+            if stepRC == SQLITE_ROW {
+                let idx = Int(sqlite3_column_int64(stepStmt, 0))
+                let stType = Int(sqlite3_column_int(stepStmt, 1))
+                let stStatus = Int(sqlite3_column_int(stepStmt, 2))
+                let metaData = columnData(stepStmt, 3)
+                let payloadData = columnData(stepStmt, 4)
+                let taskData = columnData(stepStmt, 5)
+                let permLen = Int(sqlite3_column_int(stepStmt, 6))
+                steps.append(ParsedStep(pos: pos, idx: idx, payload: payloadData, stepType: stType, status: stStatus, metadata: metaData, taskDetails: taskData))
+                tailInputRows.append((stType, stStatus, permLen))
+                if tailInputRows.count > 6 {
+                    tailInputRows.removeFirst()
+                }
+                pos += 1
+            } else {
+                break
             }
-            pos += 1
+        }
+        guard stepRC == SQLITE_DONE else {
+            return nil
         }
 
         var gens: [ProtoMsg] = []
@@ -497,10 +506,19 @@ final class NativeTelemetryInspector: @unchecked Sendable {
             var genStmt: OpaquePointer?
             if sqlite3_prepare_v2(db, "SELECT data FROM gen_metadata ORDER BY \(orderCol)", -1, &genStmt, nil) == SQLITE_OK {
                 defer { sqlite3_finalize(genStmt) }
-                while sqlite3_step(genStmt) == SQLITE_ROW {
-                    if let d = columnData(genStmt, 0) {
-                        gens.append(ProtoMsg(d))
+                var genRC: Int32 = SQLITE_OK
+                while true {
+                    genRC = sqlite3_step(genStmt)
+                    if genRC == SQLITE_ROW {
+                        if let d = columnData(genStmt, 0) {
+                            gens.append(ProtoMsg(d))
+                        }
+                    } else {
+                        break
                     }
+                }
+                guard genRC == SQLITE_DONE else {
+                    return nil
                 }
             }
         }
@@ -538,9 +556,16 @@ final class NativeTelemetryInspector: @unchecked Sendable {
         }
         defer { sqlite3_finalize(stmt) }
         var statuses: [Int] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
-            statuses.append(Int(sqlite3_column_int(stmt, 0)))
+        var rc: Int32 = SQLITE_OK
+        while true {
+            rc = sqlite3_step(stmt)
+            if rc == SQLITE_ROW {
+                statuses.append(Int(sqlite3_column_int(stmt, 0)))
+            } else {
+                break
+            }
         }
+        guard rc == SQLITE_DONE else { return "unknown" }
         if statuses.isEmpty { return "running" }
         if statuses.contains(2) { return "running" }
         if statuses[0] == 4 { return "error" }

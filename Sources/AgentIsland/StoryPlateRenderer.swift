@@ -1,3 +1,4 @@
+#if DEBUG || DEV_ASSET_TOOLS
 import AgentIslandCore
 import AppKit
 import ImageIO
@@ -685,3 +686,4 @@ private struct SettingsStudioPlate: View {
             .background(RoundedRectangle(cornerRadius: 5).fill(active ? Color.white.opacity(0.18) : .clear))
     }
 }
+#endif

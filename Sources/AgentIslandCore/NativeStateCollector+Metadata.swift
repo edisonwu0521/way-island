@@ -221,7 +221,8 @@ extension NativeStateCollector {
                 skipFirst = true
             }
             let rawData = fh.readDataToEndOfFile()
-            if let text = String(data: rawData, encoding: .utf8) {
+            if !rawData.isEmpty {
+                let text = String(decoding: rawData, as: UTF8.self)
                 var lines = text.split(separator: "\n", omittingEmptySubsequences: true)
                 if skipFirst && !lines.isEmpty {
                     lines.removeFirst()

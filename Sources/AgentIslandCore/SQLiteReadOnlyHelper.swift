@@ -72,7 +72,9 @@ public enum SQLiteReadOnlyHelper {
                 return false
             }
             defer { sqlite3_finalize(stmt) }
-            sqlite3_bind_text(stmt, 1, (table as NSString).utf8String, -1, nil)
+            _ = table.withCString { cStr in
+                sqlite3_bind_text(stmt, 1, cStr, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+            }
             return sqlite3_step(stmt) == SQLITE_ROW
         }
     }
@@ -89,29 +91,34 @@ public enum SQLiteReadOnlyHelper {
         let walPath = path + "-wal"
         let shmPath = path + "-shm"
         let hasWAL = fm.fileExists(atPath: walPath)
+        let walSize = hasWAL ? (((try? fm.attributesOfItem(atPath: walPath)[.size]) as? NSNumber)?.int64Value ?? 0) : 0
         let hasSHM = fm.fileExists(atPath: shmPath)
         let isWALHeader = isWALModeDatabase(atPath: path)
 
-        // Stage when a WAL-mode database lacks `-shm` (cleanly closed or unrecovered WAL),
-        // because SQLite read-only opens can otherwise touch or fail creating sidecars in source dirs.
+        // When a WAL-mode database is cleanly closed (no `-shm` and no non-empty `-wal`),
+        // open it directly with `immutable=1` to avoid copying multi-hundred-MB DBs on every poll.
+        // Only stage a temp copy when a non-empty unrecovered `-wal` exists without `-shm`.
         var stagedDir: URL?
         var openPath = path
+        var useImmutable = false
         if (hasWAL || isWALHeader) && !hasSHM {
-            let uniqueDir = fm.temporaryDirectory
-                .appendingPathComponent("agent-island-sqlite-\(UUID().uuidString)", isDirectory: true)
-            do {
-                try fm.createDirectory(at: uniqueDir, withIntermediateDirectories: true)
-                let dstDB = uniqueDir.appendingPathComponent("db.sqlite")
-                let dstWAL = uniqueDir.appendingPathComponent("db.sqlite-wal")
-                try fm.copyItem(atPath: path, toPath: dstDB.path)
-                if fm.fileExists(atPath: walPath) {
+            if walSize > 0 {
+                let uniqueDir = fm.temporaryDirectory
+                    .appendingPathComponent("way-island-sqlite-\(UUID().uuidString)", isDirectory: true)
+                do {
+                    try fm.createDirectory(at: uniqueDir, withIntermediateDirectories: true)
+                    let dstDB = uniqueDir.appendingPathComponent("db.sqlite")
+                    let dstWAL = uniqueDir.appendingPathComponent("db.sqlite-wal")
+                    try fm.copyItem(atPath: path, toPath: dstDB.path)
                     try fm.copyItem(atPath: walPath, toPath: dstWAL.path)
+                    stagedDir = uniqueDir
+                    openPath = dstDB.path
+                } catch {
+                    try? fm.removeItem(at: uniqueDir)
+                    return .failure(.stagingFailed(error.localizedDescription))
                 }
-                stagedDir = uniqueDir
-                openPath = dstDB.path
-            } catch {
-                try? fm.removeItem(at: uniqueDir)
-                return .failure(.stagingFailed(error.localizedDescription))
+            } else {
+                useImmutable = true
             }
         }
 
@@ -121,6 +128,9 @@ public enum SQLiteReadOnlyHelper {
         if stagedDir != nil {
             flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
             uri = fileURI(for: openPath, mode: "rw")
+        } else if useImmutable {
+            flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
+            uri = fileURI(for: openPath, mode: "ro") + "&immutable=1"
         } else {
             flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX
             uri = fileURI(for: openPath, mode: "ro")

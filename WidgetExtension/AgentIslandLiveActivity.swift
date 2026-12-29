@@ -114,7 +114,7 @@ struct AgentIslandLiveActivity: Widget {
             .activityBackgroundTint(Color(red: 0.06, green: 0.07, blue: 0.11))
             .activitySystemActionForegroundColor(.white)
             .transaction { $0.animation = nil }
-            .widgetURL(officeOn ? URL(string: "agentisland://open") : nil)
+            .widgetURL(officeOn ? URL(string: "wayisland://open") : nil)
         } dynamicIsland: { context in
             let s = context.state
             let en = s.isEnglish
@@ -324,7 +324,7 @@ struct AgentIslandLiveActivity: Widget {
                 }
                 .transaction { $0.animation = nil }
             }
-            .widgetURL(officeOn ? URL(string: "agentisland://open") : nil)
+            .widgetURL(officeOn ? URL(string: "wayisland://open") : nil)
             .keylineTint(!officeOn ? quotaColor : (s.needsInputCount > 0 ? Color(red: 0.98, green: 0.45, blue: 0.38) : runColor))
         }
     }
@@ -595,7 +595,7 @@ private struct OfficeModeSwitchLink: View {
     var isEnglish: Bool = false
 
     var body: some View {
-        Link(destination: URL(string: "agentisland://toggle-office")!) {
+        Link(destination: URL(string: "wayisland://toggle-office")!) {
             HStack(spacing: 5) {
                 Text(isEnglish ? "Office" : "看台")
                     .font(.system(size: 10, weight: .semibold))

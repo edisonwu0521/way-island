@@ -149,6 +149,7 @@ final class PixelOfficeSKScene: SKScene {
     var lastReconciledProjects: [ProjectItem] = []
     var lastReconciledAllProjects: [ProjectItem] = []
     var lastReconciledDesktop: DesktopStatus? = nil
+    var lastReconciledIsEnglish: Bool = L10n.isEnglish
     var hasReconciledOnce = false
 
     var lastUpdateTime: TimeInterval = 0
@@ -284,14 +285,19 @@ final class PixelOfficeSKScene: SKScene {
 
     func reconcile(projects: [ProjectItem], allProjects: [ProjectItem]? = nil, desktop: DesktopStatus? = nil) {
         let theaterSourceProjects = allProjects ?? projects
-        if hasReconciledOnce && lastReconciledProjects == projects && lastReconciledAllProjects == theaterSourceProjects && lastReconciledDesktop == desktop {
+        let curEn = L10n.isEnglish
+        if hasReconciledOnce && lastReconciledIsEnglish == curEn && lastReconciledProjects == projects && lastReconciledAllProjects == theaterSourceProjects && lastReconciledDesktop == desktop {
             return
         }
         hasReconciledOnce = true
+        lastReconciledIsEnglish = curEn
         lastReconciledProjects = projects
         lastReconciledAllProjects = theaterSourceProjects
         lastReconciledDesktop = desktop
         latestDesktop = desktop
+        if let secLbl = secretaryTagNode?.children.first(where: { $0 is SKLabelNode }) as? SKLabelNode {
+            secLbl.text = L10n.t("秘书", "SEC")
+        }
         let cols = max(4, (projects.count + 2) / 2) // Reserve +1 bay for Lounge when <=7 projects
         let bayW: CGFloat = 240
         let gapX: CGFloat = 10
@@ -534,13 +540,17 @@ final class PixelOfficeSKScene: SKScene {
                         plateBaseZ = deskZ + 5
                         plate.position = CGPoint(x: centerPt.x - 4, y: centerPt.y - 2)
                         plate.zPosition = plateBaseZ
-                        plate.alpha = (selectedProjectId == slot.project.id) ? 1.0 : 0.0
+                        let showPlate = (selectedProjectId == slot.project.id)
+                        plate.alpha = showPlate ? 1.0 : 0.0
+                        plate.isHidden = !showPlate
                         propsLayer.addChild(plate)
                     } else {
                         plateBaseZ = 45
                         plate.position = CGPoint(x: centerPt.x, y: max(workRect.minY + 13, centerPt.y - tableSize.height * 0.5 - 32))
                         plate.zPosition = plateBaseZ
-                        plate.alpha = (selectedProjectId == slot.project.id) ? 1.0 : 0.0
+                        let showPlate = (selectedProjectId == slot.project.id)
+                        plate.alpha = showPlate ? 1.0 : 0.0
+                        plate.isHidden = !showPlate
                         floorPlateLayer.addChild(plate)
                     }
                     projectPlates.append(plate)
@@ -612,7 +622,9 @@ final class PixelOfficeSKScene: SKScene {
                     let (plate, plateBg, plateStroke) = buildDeskNameplate(projectId: slot.project.id, conv: conv, width: 106, isSwarm: false)
                     plate.position = CGPoint(x: centerPt.x, y: max(workRect.minY + 13, centerPt.y - 34))
                     plate.zPosition = 45
-                    plate.alpha = (selectedProjectId == slot.project.id) ? 1.0 : 0.0
+                    let showPlate = (selectedProjectId == slot.project.id)
+                    plate.alpha = showPlate ? 1.0 : 0.0
+                    plate.isHidden = !showPlate
                     floorPlateLayer.addChild(plate)
                     projectPlates.append(plate)
                     convVisualRecords.append(ConvVisualRecord(
@@ -779,13 +791,23 @@ final class PixelOfficeSKScene: SKScene {
         }
 
         for (pid, plates) in deskPlatesByProject {
-            let targetAlpha: CGFloat = (pid == projectId) ? 1.0 : 0.0
+            let show = (pid == projectId)
+            let targetAlpha: CGFloat = show ? 1.0 : 0.0
             for plate in plates {
                 plate.removeAllActions()
                 if animated {
-                    plate.run(SKAction.fadeAlpha(to: targetAlpha, duration: 0.22))
+                    if show {
+                        plate.isHidden = false
+                        plate.run(SKAction.fadeAlpha(to: 1.0, duration: 0.22))
+                    } else {
+                        plate.run(SKAction.sequence([
+                            SKAction.fadeAlpha(to: 0.0, duration: 0.22),
+                            SKAction.hide()
+                        ]))
+                    }
                 } else {
                     plate.alpha = targetAlpha
+                    plate.isHidden = !show
                 }
             }
         }
@@ -905,7 +927,9 @@ final class PixelOfficeSKScene: SKScene {
             for rec in convVisualRecords {
                 rec.deskNode.zPosition = rec.deskBaseZ
                 rec.plateNode.zPosition = rec.plateBaseZ
-                rec.plateNode.alpha = (selectedProjectId == rec.projectId) ? 1.0 : 0.0
+                let showPlate = (selectedProjectId == rec.projectId)
+                rec.plateNode.alpha = showPlate ? 1.0 : 0.0
+                rec.plateNode.isHidden = !showPlate
                 rec.plateBgNode.strokeColor = rec.plateDefaultStroke
                 rec.plateBgNode.lineWidth = 0.9
                 rec.plateBgNode.glowWidth = 0.0
@@ -937,6 +961,7 @@ final class PixelOfficeSKScene: SKScene {
                 tagGlowLayer.addChild(glow)
 
                 rec.plateNode.zPosition = 1750
+                rec.plateNode.isHidden = false
                 rec.plateNode.alpha = 1.0
                 rec.plateBgNode.strokeColor = tint
                 rec.plateBgNode.lineWidth = 1.6
@@ -944,7 +969,9 @@ final class PixelOfficeSKScene: SKScene {
             } else {
                 rec.deskNode.zPosition = rec.deskBaseZ
                 rec.plateNode.zPosition = rec.plateBaseZ
-                rec.plateNode.alpha = (selectedProjectId == rec.projectId) ? 1.0 : 0.0
+                let showPlate = (selectedProjectId == rec.projectId)
+                rec.plateNode.alpha = showPlate ? 1.0 : 0.0
+                rec.plateNode.isHidden = !showPlate
                 rec.plateBgNode.strokeColor = rec.plateDefaultStroke
                 rec.plateBgNode.lineWidth = 0.9
                 rec.plateBgNode.glowWidth = 0.0

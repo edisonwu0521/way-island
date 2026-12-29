@@ -41,6 +41,15 @@ final class InteractiveSKView: SKView {
         return (String(raw[..<sep.lowerBound]), String(raw[sep.upperBound...]))
     }
 
+    private static func isEffectivelyVisible(_ node: SKNode) -> Bool {
+        var cur: SKNode? = node
+        while let n = cur {
+            if n.isHidden || n.alpha <= 0.1 { return false }
+            cur = n.parent
+        }
+        return true
+    }
+
     override func mouseMoved(with event: NSEvent) {
         guard let skScene = scene else { return }
         let viewPt = convert(event.locationInWindow, from: nil)
@@ -68,7 +77,7 @@ final class InteractiveSKView: SKView {
         }
         if let convHit = hitNodes.first(where: { ($0.name ?? "").hasPrefix("conv::") }),
            let name = convHit.name,
-           convHit.alpha > 0.1,
+           Self.isEffectivelyVisible(convHit),
            let (pid, cid) = Self.parseConvHit(name) {
             let key = "conv:\(pid):\(cid)"
             guard lastHoverKey != key else { return }
@@ -130,7 +139,7 @@ final class InteractiveSKView: SKView {
         }
         if let convHit = hitNodes.first(where: { ($0.name ?? "").hasPrefix("conv::") }),
            let name = convHit.name,
-           convHit.alpha > 0.1,
+           Self.isEffectivelyVisible(convHit),
            let (pid, cid) = Self.parseConvHit(name) {
             onClickConversation?(pid, cid, event.clickCount)
             return

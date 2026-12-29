@@ -24,11 +24,12 @@ final class ProAddonBridge: ProAddonProviding, @unchecked Sendable {
     }
 
     func evaluateCosts(from snapshot: IslandSnapshot) -> CostOverviewSnapshot? {
-        if !snapshot.projects.isEmpty && snapshot.projects.allSatisfy({ $0.id.hasPrefix("demo-") }) {
+        let allConvs = snapshot.projects.flatMap(\.conversations)
+        if !allConvs.isEmpty && allConvs.allSatisfy({ $0.id.hasPrefix("demo-") || $0.id.contains(":demo-") }) {
             return nil
         }
         var samples: [ProSessionSample] = []
-        for proj in snapshot.projects where !proj.id.hasPrefix("demo-") {
+        for proj in snapshot.projects {
             for conv in proj.conversations where !conv.id.hasPrefix("demo-") && !conv.id.contains(":demo-") {
                 let reported = (conv.telemetry?.estimatedCostUsd ?? 0) + (conv.telemetry?.subagentsCostUsd ?? 0)
                 let cumulative = conv.telemetry?.cumulativeTokens ?? 0

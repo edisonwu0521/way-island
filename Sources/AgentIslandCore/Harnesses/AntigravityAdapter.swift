@@ -13,11 +13,16 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
     private var agyCachedSlot: HarnessQuotaSlot?
     private var agyQuotaInFlight = false
 
+    public var onBatchUpdated: (() -> Void)? {
+        get { legacyCollector.onBatchUpdated }
+        set { legacyCollector.onBatchUpdated = newValue }
+    }
+
     public init(agyDesktopDir: URL? = nil, agyCliDir: URL? = nil) {
         let home = FileManager.default.homeDirectoryForCurrentUser
         self.agyDesktopDir = agyDesktopDir ?? home.appendingPathComponent(".gemini/antigravity")
         self.agyCliDir = agyCliDir ?? home.appendingPathComponent(".gemini/antigravity-cli")
-        self.legacyCollector = NativeStateCollector()
+        self.legacyCollector = NativeStateCollector(agyDir: self.agyDesktopDir)
         self.legacyCollector.emitOnBatchCompletion = false
         // Lazy cache load: do NOT decode office caches during cold start when in Pure Quota Mode.
     }
@@ -51,9 +56,9 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         legacyCollector.ensureOfficeCachesLoaded()
         legacyCollector.prepareForExternalPoll()
         legacyCollector.isHUDExpanded = isHUDExpanded
-        let (snap, batchTargets) = legacyCollector.buildFastSnapshot(maxPerProject: maxPerProject)
-        // Gate background DB inspection when HUD is collapsed to protect idle CPU.
-        if isHUDExpanded && !batchTargets.isEmpty {
+        let (snap, batchTargets) = legacyCollector.buildFastSnapshot(maxPerProject: maxPerProject, allowBatchEnqueue: isHUDExpanded)
+        // Always enqueue returned targets (when collapsed, buildFastSnapshot only returns stale pendingInputReason clearers).
+        if !batchTargets.isEmpty {
             legacyCollector.enqueueBatchInspection(batchTargets)
         }
 
@@ -302,7 +307,23 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         var convs: [ConversationItem] = []
 
         var stmt: OpaquePointer?
-        let sql = "SELECT conversation_id, title, preview, step_count, last_modified_time FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 30"
+        let hasKilledCol: Bool = {
+            var infoStmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "PRAGMA table_info(conversation_summaries);", -1, &infoStmt, nil) == SQLITE_OK,
+                  let infoStmt else {
+                return false
+            }
+            defer { sqlite3_finalize(infoStmt) }
+            while sqlite3_step(infoStmt) == SQLITE_ROW {
+                if let c = sqlite3_column_text(infoStmt, 1), String(cString: c).lowercased() == "killed" {
+                    return true
+                }
+            }
+            return false
+        }()
+        let sql = hasKilledCol
+            ? "SELECT conversation_id, title, preview, step_count, last_modified_time FROM conversation_summaries WHERE COALESCE(killed, 0) = 0 ORDER BY last_modified_time DESC LIMIT 30"
+            : "SELECT conversation_id, title, preview, step_count, last_modified_time FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 30"
         if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
             defer { sqlite3_finalize(stmt) }
             while sqlite3_step(stmt) == SQLITE_ROW {
@@ -358,7 +379,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
                     updatedEpoch: modEpoch > 0 ? modEpoch : nowEpoch,
                     workspacePath: "",
                     nativeSessionId: cid,
-                    resumeCommand: "agy --resume \(cid)",
+                    resumeCommand: "agy --conversation \(cid)",
                     telemetry: nil,
                     workers: [worker]
                 ))

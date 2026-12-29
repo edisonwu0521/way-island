@@ -1,3 +1,4 @@
+#if DEBUG || DEV_ASSET_TOOLS
 import AgentIslandCore
 import AppKit
 import ImageIO
@@ -319,3 +320,4 @@ private struct IslandShowcaseView: View {
         .frame(maxWidth: .infinity)
     }
 }
+#endif

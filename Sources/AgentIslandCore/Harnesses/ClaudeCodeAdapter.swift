@@ -9,7 +9,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
     private let projectsDir: URL
     private let teamsDir: URL
     private let tasksDir: URL
-    private let quotaCacheURL: URL
+    private let customQuotaCacheURL: URL?
     private let lock = NSLock()
 
     private struct SessionTailInfo {
@@ -30,7 +30,10 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
 
     public static func evaluateNeedsInput(hasExplicitAskUserQuestion: Bool, hasPendingToolUse: Bool, lastEpoch: Int, nowEpoch: Int) -> (needsInput: Bool, reason: String) {
         if hasExplicitAskUserQuestion {
-            return (true, L10n.t("等待你回答提问", "Waiting for your answer"))
+            if lastEpoch <= 0 || (nowEpoch - lastEpoch) <= 1800 {
+                return (true, L10n.t("等待你回答提问", "Waiting for your answer"))
+            }
+            return (false, "")
         }
         if hasPendingToolUse && lastEpoch > 0 {
             let age = nowEpoch - lastEpoch
@@ -72,7 +75,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         self.projectsDir = base.appendingPathComponent("projects")
         self.teamsDir = base.appendingPathComponent("teams")
         self.tasksDir = base.appendingPathComponent("tasks")
-        self.quotaCacheURL = quotaCacheURL ?? AppConstants.claudeQuotaCacheURL
+        self.customQuotaCacheURL = quotaCacheURL
     }
 
     public func isInstalled() -> Bool {
@@ -99,7 +102,8 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     public func probeQuota(force: Bool) -> HarnessQuotaSlot {
-        guard let data = try? Data(contentsOf: quotaCacheURL),
+        let targetURL = customQuotaCacheURL ?? AppConstants.claudeQuotaCacheURL
+        guard let data = try? Data(contentsOf: targetURL),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return HarnessQuotaSlot(
                 harness: .claudeCode,
@@ -133,7 +137,7 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         }
         let resetEpoch = (chosen["resets_at"] as? NSNumber)?.intValue
         let remaining: Double
-        if let resetEpoch, nowEpoch >= resetEpoch {
+        if let resetEpoch, resetEpoch > 0, nowEpoch >= resetEpoch {
             remaining = 100.0
         } else {
             remaining = (max(0.0, min(100.0, 100.0 - used)) * 10.0).rounded() / 10.0
@@ -519,21 +523,37 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                         cacheHitPct = ((Double(cacheRead) / Double(denom)) * 1000.0).rounded() / 10.0
                     }
                 }
-                if !seenLatestToolState, let content = msg["content"] as? [[String: Any]] {
-                    for part in content.reversed() {
-                        let pt = part["type"] as? String ?? ""
-                        if pt == "tool_result" {
-                            seenLatestToolState = true
-                            break
-                        }
-                        if pt == "tool_use" {
-                            seenLatestToolState = true
-                            hasPendingToolUse = true
-                            if (part["name"] as? String) == "AskUserQuestion" {
-                                hasExplicitAskUserQuestion = true
+                if !seenLatestToolState {
+                    let msgRole = (msg["role"] as? String) ?? type
+                    if let content = msg["content"] as? [[String: Any]] {
+                        for part in content.reversed() {
+                            let pt = part["type"] as? String ?? ""
+                            if pt == "tool_result" {
+                                seenLatestToolState = true
+                                break
                             }
-                            break
+                            if pt == "tool_use" {
+                                seenLatestToolState = true
+                                hasPendingToolUse = true
+                                if (part["name"] as? String) == "AskUserQuestion" {
+                                    hasExplicitAskUserQuestion = true
+                                }
+                                break
+                            }
                         }
+                        if !seenLatestToolState && (msgRole == "user" || msgRole == "assistant") {
+                            let hasNonEmptyText = content.contains {
+                                let t = ($0["text"] as? String) ?? ""
+                                return !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            }
+                            if hasNonEmptyText {
+                                seenLatestToolState = true
+                            }
+                        }
+                    } else if let textContent = msg["content"] as? String,
+                              !textContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                              (msgRole == "user" || msgRole == "assistant") {
+                        seenLatestToolState = true
                     }
                 }
                 if preview.isEmpty {

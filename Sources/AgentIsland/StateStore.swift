@@ -57,7 +57,6 @@ final class StateStore: ObservableObject {
                 hoveredHeaderTag = nil
                 selectedProjectId = nil
                 hasActiveCanvasHover = false
-                expandedBgConvId = nil
             }
             collector.setOfficeModeEnabled(officeModeEnabled)
             flashLite.setOfficeModeEnabled(officeModeEnabled)
@@ -109,7 +108,6 @@ final class StateStore: ObservableObject {
     @Published var filterMode: ProjectFilterMode = .all
     @Published var inspectorTarget: InspectorTarget? = nil
     @Published var pinnedInspector: Bool = false
-    @Published var expandedBgConvId: String? = nil
     @Published var hoveredHeaderTag: HeaderHighlightTag? = nil
     @Published var lockedHeaderTag: HeaderHighlightTag? = nil
     @Published var showFloatingPill: Bool = !LiveActivityBridge.shared.isNativeDynamicIslandSupported
@@ -303,7 +301,6 @@ final class StateStore: ObservableObject {
             inspectorTarget = nil
             pinnedInspector = false
             hasActiveCanvasHover = false
-            expandedBgConvId = nil
         }
     }
 
@@ -696,13 +693,15 @@ final class StateStore: ObservableObject {
         LiveActivityBridge.shared.sync(snapshot: snap, alertNeedsInput: newInputAlert, officeModeEnabled: true, forceImmediate: forceSync)
 
         if let current = inspectorTarget {
+            var found = false
             switch current {
             case .worker(let w, _, _):
-                for p in snap.projects {
+                outerWorker: for p in snap.projects {
                     for c in p.conversations {
                         if let updated = c.workers.first(where: { $0.id == w.id }) {
                             inspectorTarget = .worker(worker: updated, conversation: c, projectName: p.name)
-                            return
+                            found = true
+                            break outerWorker
                         }
                     }
                 }
@@ -710,17 +709,23 @@ final class StateStore: ObservableObject {
                 for p in snap.projects {
                     if let updatedConv = p.conversations.first(where: { $0.id == conv.id }) {
                         inspectorTarget = .conversation(conversation: updatedConv, projectId: p.id, projectName: p.name)
-                        return
+                        found = true
+                        break
                     }
                 }
             case .projectOverflow(let proj):
                 if let updatedProj = snap.projects.first(where: { $0.id == proj.id }) {
                     inspectorTarget = .projectOverflow(project: updatedProj)
+                    found = true
                 }
             case .desktop:
                 if let updatedDesktop = snap.desktop {
                     inspectorTarget = .desktop(updatedDesktop)
+                    found = true
                 }
+            }
+            if !found {
+                unpinInspector()
             }
         }
     }

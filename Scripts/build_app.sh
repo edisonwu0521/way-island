@@ -20,7 +20,7 @@ for arg in "$@"; do
       echo "  BUNDLE_ID      Host bundle identifier (default: io.github.way-island.WayIsland)"
       echo "  SIGN_IDENTITY  Code signing identity (default: '-' ad-hoc signing)"
       echo "  DISPLAY_NAME   Display name in Info.plist (default: WayIsland)"
-      echo "  VERSION        CFBundleShortVersionString (default: 1.0.1)"
+      echo "  VERSION        CFBundleShortVersionString (default: 1.0.2)"
       echo "  BUILD_NUMBER   CFBundleVersion (default: 1)"
       echo "  URL_SCHEME     Custom URL scheme (default: wayisland)"
       echo "  MIN_MACOS      Minimum macOS target/version (auto-detected if unset)"
@@ -43,7 +43,7 @@ BINARY_NAME="AgentIsland"
 APP_NAME="WayIsland"
 WIDGET_NAME="WayIslandWidget"
 DISPLAY_NAME="${DISPLAY_NAME:-WayIsland}"
-VERSION="${VERSION:-1.0.1}"
+VERSION="${VERSION:-1.0.2}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="${BUNDLE_ID:-io.github.way-island.WayIsland}"
 WIDGET_BUNDLE_ID="${BUNDLE_ID}.Widget"
@@ -76,6 +76,10 @@ if version_ge "$SDK_VERSION" "27.3"; then
     BUILD_WIDGET=true
   fi
 fi
+EXTRA_SWIFTC_FLAGS=()
+if [[ "${DEV_ASSET_TOOLS:-0}" == "1" ]]; then
+  EXTRA_SWIFTC_FLAGS=(-Xswiftc -DDEV_ASSET_TOOLS)
+fi
 HOST_TARGET_TRIPLE="${ARCH}-apple-macos${HOST_MIN_MACOS}"
 WIDGET_TARGET_TRIPLE="${ARCH}-apple-macos${WIDGET_MIN_MACOS}"
 
@@ -96,9 +100,10 @@ echo "[1/5] Building Swift host binary (release)..."
 swift build -c release \
   -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" \
   -Xswiftc -sdk -Xswiftc "$SDK_PATH" \
+  ${EXTRA_SWIFTC_FLAGS[@]+"${EXTRA_SWIFTC_FLAGS[@]}"} \
   ${HOST_LINKER_FLAGS[@]+"${HOST_LINKER_FLAGS[@]}"}
 
-BIN_PATH="$(swift build -c release -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" -Xswiftc -sdk -Xswiftc "$SDK_PATH" ${HOST_LINKER_FLAGS[@]+"${HOST_LINKER_FLAGS[@]}"} --show-bin-path)/$BINARY_NAME"
+BIN_PATH="$(swift build -c release -Xswiftc -target -Xswiftc "$HOST_TARGET_TRIPLE" -Xswiftc -sdk -Xswiftc "$SDK_PATH" ${EXTRA_SWIFTC_FLAGS[@]+"${EXTRA_SWIFTC_FLAGS[@]}"} ${HOST_LINKER_FLAGS[@]+"${HOST_LINKER_FLAGS[@]}"} --show-bin-path)/$BINARY_NAME"
 if [[ ! -x "$BIN_PATH" ]]; then
   echo "Error: compiled binary not found at $BIN_PATH" >&2
   exit 1

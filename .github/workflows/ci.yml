@@ -34,7 +34,7 @@ jobs:
           echo '{"model":{"display_name":"Claude Sonnet"},"rate_limits":{"five_hour":{"used_percentage":25.0,"resets_at":1893456000},"seven_day":{"used_percentage":16.0,"resets_at":1893542400}}}' | ./Scripts/claude_statusline_bridge.sh
           python3 - <<'PY'
           import json, os
-          p = os.path.expanduser("~/Library/Caches/AgentIsland/claude_quota_cache.json")
+          p = os.path.expanduser("~/Library/Caches/WayIsland/claude_quota_cache.json")
           with open(p, "r", encoding="utf-8") as f:
               d = json.load(f)
           assert d["seven_day"]["used_percentage"] == 16.0, d

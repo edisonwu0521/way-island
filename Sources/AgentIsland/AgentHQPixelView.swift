@@ -6,7 +6,6 @@ struct AgentHQPixelView: View {
     var isInStandaloneWindow: Bool = false
     @StateObject private var sceneController = PixelOfficeController()
     @State private var showLegendPopover = false
-    @State private var showSettingsPopover = false
 
     private var isOwnContainerVisible: Bool {
         store.officeModeEnabled && (isInStandaloneWindow ? store.isOfficeWindowOpen : store.isExpanded)
@@ -257,8 +256,8 @@ struct AgentHQPixelView: View {
                         Text(L10n.t("状态图例与手势", "Status Legend & Gestures"))
                             .font(.system(size: 12, weight: .bold))
                         Text(L10n.t(
-                            "⌨ 工作中 · 📘 小蓝牌+蓝光环：未读 · 📕 小红牌+红光环：待回复\n⚙ 青色齿轮：后台/等待 · 🔥 橙色火焰：容量偏高 · 💤 空闲休息\n来源角标：AGY / CDX / CC / WB · 全员空闲自动关灯",
-                            "⌨ Running · 📘 Blue badge: Unread · 📕 Red badge: Reply Needed\n⚙ Cyan gear: BG/Waiting · 🔥 Orange flame: High Context · 💤 Idle\nBadges: AGY / CDX / CC / WB · Empty rooms dim automatically"
+                            "⌨ 工作中 · 📘 小蓝牌+蓝光环：未读 · 📕 小红牌+红光环：待回复\n⚙ 青色齿轮：后台/等待 · 🔥 橙色火焰：容量偏高 · 💤 空闲休息\n来源角标：AGY / CDX / CC / CUR / WB · 全员空闲自动关灯",
+                            "⌨ Running · 📘 Blue badge: Unread · 📕 Red badge: Reply Needed\n⚙ Cyan gear: BG/Waiting · 🔥 Orange flame: High Context · 💤 Idle\nBadges: AGY / CDX / CC / CUR / WB · Empty rooms dim automatically"
                         ))
                             .font(.system(size: 11))
                             .lineSpacing(3)
@@ -335,6 +334,7 @@ struct AgentHQPixelView: View {
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
 
+                    #if DEBUG || DEV_ASSET_TOOLS
                     if store.showSettingsOverlay {
                         SettingsPopoverView(store: store)
                             .background(
@@ -351,6 +351,7 @@ struct AgentHQPixelView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                             .accessibilityIdentifier("demo_settings_overlay")
                     }
+                    #endif
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -360,7 +361,7 @@ struct AgentHQPixelView: View {
                 )
 
                 Group {
-                    if store.pinnedInspector, let target = store.inspectorTarget {
+                    if let target = store.inspectorTarget {
                         SidebarInspectorView(
                             target: target,
                             isPinned: store.pinnedInspector,
@@ -452,6 +453,9 @@ struct AgentHQPixelView: View {
 
     private func syncOwnSceneVisibility() {
         let active = isOwnContainerVisible
+        if active {
+            store.activeSceneController = sceneController
+        }
         sceneController.setActive(active)
         if active {
             sceneController.updateTheaterBubbles(store.flashLite.theaterBubbles)

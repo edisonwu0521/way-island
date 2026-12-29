@@ -35,11 +35,11 @@ struct SettingsProRemoteTab: View {
                     }
                     Spacer()
                     Button(L10n.t("保存远程配置", "Save Remote Config")) {
-                        AppConfig.shared.remoteGPU = RemoteGPUConfig(
-                            enabled: gpuEnabled,
-                            name: gpuName.trimmingCharacters(in: .whitespacesAndNewlines),
-                            sshHost: gpuHost.trimmingCharacters(in: .whitespacesAndNewlines)
-                        )
+                        var updated = AppConfig.shared.remoteGPU ?? RemoteGPUConfig()
+                        updated.enabled = gpuEnabled
+                        updated.name = gpuName.trimmingCharacters(in: .whitespacesAndNewlines)
+                        updated.sshHost = gpuHost.trimmingCharacters(in: .whitespacesAndNewlines)
+                        AppConfig.shared.remoteGPU = updated
                         gpuSaved = L10n.t("已保存", "Saved")
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { gpuSaved = "" }
                     }
@@ -122,7 +122,7 @@ struct SettingsProRemoteTab: View {
             }
         default:
             HStack {
-                SecureField(L10n.t("输入 Creem 授权码激活 Pro", "Enter Creem license key"), text: $licenseInput)
+                SecureField(L10n.t("输入授权码激活", "Enter license key"), text: $licenseInput)
                 Button(isBusy ? L10n.t("激活中…", "Activating…") : L10n.t("激活", "Activate")) {
                     isBusy = true
                     licenseStatusText = ""

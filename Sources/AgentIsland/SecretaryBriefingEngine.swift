@@ -67,7 +67,7 @@ enum SecretaryBriefingEngine {
                     priority: .calm,
                     tag: L10n.t("同步中", "Syncing"),
                     projectName: AppConfig.shared.buildingName,
-                    headline: L10n.t("我是你的 Agent HQ 看台秘书，正在同步各部门最新动态…", "Agent HQ Secretary is syncing all active workspaces…"),
+                    headline: L10n.t("我是你的 \(AppConfig.shared.buildingName) 看台秘书，正在同步各部门最新动态…", "\(AppConfig.shared.buildingName) Secretary is syncing all active workspaces…"),
                     detail: L10n.t("零消耗实时监测本地工作区状态，随时响应。", "Read-only local monitoring · zero API cost."),
                     timestampEpoch: 0,
                     targetProjectId: nil,
@@ -146,6 +146,12 @@ enum SecretaryBriefingEngine {
                     pendingHits.append((p, c, c.workers.first))
                 }
             }
+        }
+        pendingHits.sort { a, b in
+            let aUrg = (insights?[a.conv.id]?.category == "decision" || insights?[a.conv.id]?.category == "error") ? 0 : 1
+            let bUrg = (insights?[b.conv.id]?.category == "decision" || insights?[b.conv.id]?.category == "error") ? 0 : 1
+            if aUrg != bUrg { return aUrg < bUrg }
+            return a.conv.updatedEpoch > b.conv.updatedEpoch
         }
         for hit in pendingHits.prefix(4) {
             let ins = insights?[hit.conv.id]
@@ -340,6 +346,11 @@ enum SecretaryBriefingEngine {
             }
         }
 
-        return items
+        return items.enumerated().sorted { a, b in
+            if a.element.priority.rawValue != b.element.priority.rawValue {
+                return a.element.priority.rawValue < b.element.priority.rawValue
+            }
+            return a.offset < b.offset
+        }.map(\.element)
     }
 }

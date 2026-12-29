@@ -86,6 +86,7 @@ extension PixelOfficeSKScene {
             lbl.name = "secretary::hq"
             badgeBg.addChild(lbl)
             sec.addChild(badgeBg)
+            secretaryTagNode = badgeBg
 
             secretaryBubbleNode.position = CGPoint(x: 0, y: 82)
             secretaryBubbleNode.zPosition = 4300

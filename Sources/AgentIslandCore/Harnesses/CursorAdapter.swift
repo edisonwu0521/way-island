@@ -23,6 +23,7 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     private struct CachedWorkspace {
+        let stampSig: String
         let mtimeNs: Int64
         let size: Int64
         let workspacePath: String
@@ -30,6 +31,18 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     private var workspaceCache: [String: CachedWorkspace] = [:]
+    private var globalDBStampSig: String = ""
+    private var globalComposerCache: [String: (status: String, modelName: String?, contextUsagePct: Double)] = [:]
+
+    private func dbStampSignature(at dbURL: URL) -> (sig: String, mtimeNs: Int64, size: Int64, latestEpoch: Int)? {
+        guard let mainStamp = TailFileReader.fileStamp(at: dbURL) else { return nil }
+        let walURL = URL(fileURLWithPath: dbURL.path + "-wal")
+        let walStamp = TailFileReader.fileStamp(at: walURL)
+        let walM = walStamp?.mtimeNs ?? 0
+        let walS = walStamp?.size ?? 0
+        let latestNs = max(mainStamp.mtimeNs, walM)
+        return ("\(mainStamp.mtimeNs):\(mainStamp.size):\(walM):\(walS)", latestNs, mainStamp.size + walS, Int(latestNs / 1_000_000_000))
+    }
 
     public init(cursorUserDir: URL? = nil) {
         let base = cursorUserDir ?? FileManager.default.homeDirectoryForCurrentUser
@@ -55,6 +68,8 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
     public func clearCaches() {
         lock.lock()
         workspaceCache.removeAll()
+        globalDBStampSig = ""
+        globalComposerCache.removeAll()
         lock.unlock()
     }
 
@@ -85,7 +100,7 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
             guard (try? d.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
             let db = d.appendingPathComponent("state.vscdb")
             guard fm.fileExists(atPath: db.path) else { continue }
-            let mtime = TailFileReader.mtimeEpoch(at: db)
+            let mtime = dbStampSignature(at: db)?.latestEpoch ?? TailFileReader.mtimeEpoch(at: db)
             guard mtime >= cutoff else { continue }
             wsEntries.append((d, db, mtime))
         }
@@ -112,10 +127,21 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
         }
         lock.unlock()
 
-        // Single read-only handle for indexed PK lookups into globalStorage cursorDiskKV
-        let globalDB: OpaquePointer? = fm.fileExists(atPath: globalStateDB.path)
-            ? SQLiteReadOnly.open(path: globalStateDB.path)
-            : nil
+        guard !parsedWorkspaces.isEmpty else {
+            return HarnessCollectionResult(projects: [], error: nil)
+        }
+
+        // Single read-only handle for indexed PK lookups into globalStorage cursorDiskKV (skipped if empty)
+        let globalSig = dbStampSignature(at: globalStateDB)?.sig ?? ""
+        lock.lock()
+        if globalSig != globalDBStampSig {
+            globalDBStampSig = globalSig
+            globalComposerCache.removeAll()
+        }
+        lock.unlock()
+
+        var globalDB: OpaquePointer?
+        var triedOpenGlobal = false
         defer { if let globalDB { SQLiteReadOnly.close(globalDB) } }
 
         var rawProjects: [RawHarnessProject] = []
@@ -125,7 +151,28 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
             var convs: [ConversationItem] = []
 
             for meta in ws.composers {
-                let globalInfo = globalDB.flatMap { lookupGlobalComposer(db: $0, composerId: meta.id) }
+                lock.lock()
+                let cachedGlobal = globalComposerCache[meta.id]
+                lock.unlock()
+                let globalInfo: (status: String, modelName: String?, contextUsagePct: Double)?
+                if let cachedGlobal {
+                    globalInfo = cachedGlobal
+                } else {
+                    if !triedOpenGlobal {
+                        triedOpenGlobal = true
+                        if FileManager.default.fileExists(atPath: globalStateDB.path) {
+                            globalDB = SQLiteReadOnly.open(path: globalStateDB.path)
+                        }
+                    }
+                    let fetched = globalDB.flatMap { lookupGlobalComposer(db: $0, composerId: meta.id) }
+                    if let fetched {
+                        lock.lock()
+                        if globalComposerCache.count > 512 { globalComposerCache.removeAll() }
+                        globalComposerCache[meta.id] = fetched
+                        lock.unlock()
+                    }
+                    globalInfo = fetched
+                }
                 let statusRaw = (globalInfo?.status ?? "").lowercased()
                 let isNeedsInput = statusRaw == "waiting" || statusRaw == "needs_approval" || statusRaw == "waiting_for_approval"
                 let updatedEpoch = meta.updatedEpoch
@@ -234,9 +281,9 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
     }
 
     private func readWorkspace(dir: URL, dbURL: URL, cutoff: Int) -> CachedWorkspace? {
-        guard let stamp = TailFileReader.fileStamp(at: dbURL) else { return nil }
+        guard let stamp = dbStampSignature(at: dbURL) else { return nil }
         lock.lock()
-        if let cached = workspaceCache[dbURL.path], cached.mtimeNs == stamp.mtimeNs && cached.size == stamp.size {
+        if let cached = workspaceCache[dbURL.path], cached.stampSig == stamp.sig {
             lock.unlock()
             return cached
         }
@@ -256,34 +303,43 @@ public final class CursorAdapter: HarnessAdapter, @unchecked Sendable {
 
         var composers: [WorkspaceComposerMeta] = []
         var stmt: OpaquePointer?
-        if sqlite3_prepare_v2(db, "SELECT value FROM ItemTable WHERE key = 'composer.composerData' LIMIT 1", -1, &stmt, nil) == SQLITE_OK {
-            defer { sqlite3_finalize(stmt) }
-            if sqlite3_step(stmt) == SQLITE_ROW {
-                let raw = SQLiteReadOnly.columnText(stmt, 0)
-                if let data = raw.data(using: .utf8),
-                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let list = obj["allComposers"] as? [[String: Any]] {
-                    for item in list {
-                        if let archived = item["isArchived"] as? Bool, archived { continue }
-                        guard let cid = item["composerId"] as? String, !cid.isEmpty else { continue }
-                        let rawTs = (item["lastUpdatedAt"] as? NSNumber)?.int64Value
-                            ?? (item["createdAt"] as? NSNumber)?.int64Value
-                            ?? 0
-                        let epoch = rawTs > 10_000_000_000 ? Int(rawTs / 1000) : Int(rawTs)
-                        guard epoch >= cutoff else { continue }
-                        composers.append(WorkspaceComposerMeta(
-                            id: cid,
-                            name: (item["name"] as? String) ?? "",
-                            subtitle: (item["subtitle"] as? String) ?? "",
-                            updatedEpoch: epoch,
-                            mode: (item["unifiedMode"] as? String) ?? ""
-                        ))
-                    }
+        guard sqlite3_prepare_v2(db, "SELECT value FROM ItemTable WHERE key = 'composer.composerData' LIMIT 1", -1, &stmt, nil) == SQLITE_OK,
+              let stmt else {
+            return nil
+        }
+        defer { sqlite3_finalize(stmt) }
+        var stepRC: Int32 = SQLITE_OK
+        switch SQLiteReadOnlyHelper.stepWithRetry(stmt, db: db, maxRetries: 2) {
+        case .success(let rc):
+            stepRC = rc
+        case .failure:
+            return nil
+        }
+        if stepRC == SQLITE_ROW {
+            let raw = SQLiteReadOnly.columnText(stmt, 0)
+            if let data = raw.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let list = obj["allComposers"] as? [[String: Any]] {
+                for item in list {
+                    if let archived = item["isArchived"] as? Bool, archived { continue }
+                    guard let cid = item["composerId"] as? String, !cid.isEmpty else { continue }
+                    let rawTs = (item["lastUpdatedAt"] as? NSNumber)?.int64Value
+                        ?? (item["createdAt"] as? NSNumber)?.int64Value
+                        ?? 0
+                    let epoch = rawTs > 10_000_000_000 ? Int(rawTs / 1000) : Int(rawTs)
+                    guard epoch >= cutoff else { continue }
+                    composers.append(WorkspaceComposerMeta(
+                        id: cid,
+                        name: (item["name"] as? String) ?? "",
+                        subtitle: (item["subtitle"] as? String) ?? "",
+                        updatedEpoch: epoch,
+                        mode: (item["unifiedMode"] as? String) ?? ""
+                    ))
                 }
             }
         }
         composers.sort { $0.updatedEpoch > $1.updatedEpoch }
-        let cached = CachedWorkspace(mtimeNs: stamp.mtimeNs, size: stamp.size, workspacePath: workspacePath, composers: composers)
+        let cached = CachedWorkspace(stampSig: stamp.sig, mtimeNs: stamp.mtimeNs, size: stamp.size, workspacePath: workspacePath, composers: composers)
         lock.lock()
         workspaceCache[dbURL.path] = cached
         lock.unlock()

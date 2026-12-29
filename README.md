@@ -22,7 +22,7 @@ Native Swift macOS notch pill, Live Activity & Pixel Office HQ for **Claude Code
 ![WayIsland 16s Pixel Office HQ Demo](./docs/assets/demo-en.gif)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.2/Scripts/install.sh | bash
 ```
 
 **100% free & MIT open source (macOS 15.0+, Apple Silicon, Xcode Swift 6+):** [Official Website](https://island.waystudio.dev/) · **Try 100% synthetic demo:** `make demo-en`
@@ -66,7 +66,7 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 **WayIsland is 100% free and open source under the MIT License.** Zero paywalls, zero license checks, zero telemetry. Built locally against your exact macOS SDK from this repository.
 
 - **Official Website:** [https://island.waystudio.dev/](https://island.waystudio.dev/)
-- **Source Release (`v1.0.0`):** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.0)
+- **Source Release (`v1.0.2`):** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.2)
 
 ---
 
@@ -128,10 +128,10 @@ flowchart LR
 
 ## Quick Start
 
-### One-Line Source Install (Pinned `v1.0.0`)
+### One-Line Source Install (Pinned `v1.0.2`)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.0/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.2/Scripts/install.sh | bash
 ```
 
 This builds locally against your exact macOS SDK (requires full **Xcode with Swift 6+**, produces a local ad-hoc signed build, and fails closed if the pinned tag cannot be cloned). On macOS 27.3+ it adds the native Live Activity extension — Dynamic Island on supported Macs, menu bar on others; on macOS 15.0–27.2 it uses the floating notch pill / menu bar mode — and installs to `/Applications/WayIsland.app`.

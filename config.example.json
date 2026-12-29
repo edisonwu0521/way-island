@@ -1,5 +1,5 @@
 {
-  "buildingName": "Agent HQ",
+  "buildingName": "WayIsland HQ",
   "language": "auto",
   "harnessModes": {
     "antigravity": "auto",
@@ -10,11 +10,14 @@
   },
   "scanCodeBuddyCLI": true,
   "aiSecretaryEnabled": false,
-  "aiModelId": "gemini-2.5-flash-lite",
+  "aiModelId": "gemini-3.5-flash-lite",
   "privacyBlockedKeywords": [
     "private",
     "personal",
-    "secret"
+    "secret",
+    "私人",
+    "个人",
+    "健康"
   ],
   "remoteGPU": {
     "enabled": false,
