@@ -11,7 +11,7 @@ set -euo pipefail
 #
 # Optional env:
 #   BUNDLE_ID="io.github.way-island.WayIsland"
-#   VERSION="1.0.2"
+#   VERSION="1.0.3"
 #   NOTARY_PROFILE="agent-island-notary"   # created via: xcrun notarytool store-credentials
 #
 # Example:
@@ -20,7 +20,7 @@ set -euo pipefail
 #   ./Scripts/build_notarized_dmg.sh
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${VERSION:-1.0.2}"
+VERSION="${VERSION:-1.0.3}"
 APP_NAME="WayIsland"
 BUNDLE_ID="${BUNDLE_ID:-io.github.way-island.WayIsland}"
 SIGN_ID="${SIGN_IDENTITY:-}"

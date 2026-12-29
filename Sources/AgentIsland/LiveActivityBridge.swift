@@ -339,7 +339,7 @@ final class LiveActivityBridge: ObservableObject {
 
     func sync(
         snapshot: IslandSnapshot,
-        alertNeedsInput: (project: String, title: String, reason: String)? = nil,
+        alertNeedsInput: (project: String, title: String, reason: String, sourceName: String)? = nil,
         officeModeEnabled: Bool = true,
         forceImmediate: Bool = false
     ) {
@@ -388,6 +388,7 @@ final class LiveActivityBridge: ObservableObject {
                 firstNeedsProj = String(effectiveAlert.project.prefix(32))
                 firstNeedsTitle = String(effectiveAlert.title.prefix(36))
                 firstNeedsReason = String(effectiveAlert.reason.prefix(80))
+                firstNeedsSource = String(effectiveAlert.sourceName.prefix(16))
             }
         }
 

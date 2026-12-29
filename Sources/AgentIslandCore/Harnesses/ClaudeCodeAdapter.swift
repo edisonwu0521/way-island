@@ -28,18 +28,19 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
         let lastEpoch: Int
     }
 
+    public static func isExplicitUserPromptTool(toolName: String) -> Bool {
+        let lower = toolName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return lower == "askuserquestion" || lower == "exitplanmode"
+    }
+
     public static func evaluateNeedsInput(hasExplicitAskUserQuestion: Bool, hasPendingToolUse: Bool, lastEpoch: Int, nowEpoch: Int) -> (needsInput: Bool, reason: String) {
+        // Without hooks, Claude Code JSONL cannot distinguish a running tool (Bash/WebFetch/Edit)
+        // from a permission prompt. Trigger needsInput strictly on explicit user-prompt tools.
         if hasExplicitAskUserQuestion {
             if lastEpoch <= 0 || (nowEpoch - lastEpoch) <= 1800 {
                 return (true, L10n.t("等待你回答提问", "Waiting for your answer"))
             }
             return (false, "")
-        }
-        if hasPendingToolUse && lastEpoch > 0 {
-            let age = nowEpoch - lastEpoch
-            if age >= 12 && age <= 1800 {
-                return (true, L10n.t("等待你确认工具调用", "Waiting for tool approval"))
-            }
         }
         return (false, "")
     }
@@ -535,7 +536,8 @@ public final class ClaudeCodeAdapter: HarnessAdapter, @unchecked Sendable {
                             if pt == "tool_use" {
                                 seenLatestToolState = true
                                 hasPendingToolUse = true
-                                if (part["name"] as? String) == "AskUserQuestion" {
+                                let toolName = (part["name"] as? String) ?? ""
+                                if Self.isExplicitUserPromptTool(toolName: toolName) {
                                     hasExplicitAskUserQuestion = true
                                 }
                                 break

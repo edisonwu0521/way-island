@@ -223,6 +223,7 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
                     self.desktopProbe.stop()
                 }
             }
+            self.reconcileActiveQuotaSlots()
             self.dispatchQuotaRefresh(force: false)
             self.fastQuotaQueue.async { [weak self] in
                 guard let self, self.isStarted else { return }
@@ -304,15 +305,60 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
 
     private func refreshFastQuotasSync(force: Bool) {
         let fastAdapters = activeAdapters().filter { $0.kind != .antigravity }
-        guard !fastAdapters.isEmpty else { return }
+        guard !fastAdapters.isEmpty else {
+            reconcileActiveQuotaSlots()
+            return
+        }
         let slots = fastAdapters.map { $0.probeQuota(force: force) }
         publishMergedQuotaSlots(slots)
     }
 
     private func refreshAgyQuotaSync(force: Bool) {
-        guard let agy = activeAdapters().first(where: { $0.kind == .antigravity }) else { return }
+        guard let agy = activeAdapters().first(where: { $0.kind == .antigravity }) else {
+            reconcileActiveQuotaSlots()
+            return
+        }
         let slot = agy.probeQuota(force: force)
         publishMergedQuotaSlots([slot])
+    }
+
+    /// Filters cached quota slots strictly to currently active adapters (clearing them when all tools are disabled).
+    public func reconcileActiveQuotaSlots() {
+        let orderedKinds = activeAdapters().map(\.kind)
+        let activeSet = Set(orderedKinds)
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+
+        quotaLock.lock()
+        let prev = lastQuotaSummary
+        let filteredSlots: [HarnessQuotaSlot]
+        if let prev {
+            var byKind: [HarnessKind: HarnessQuotaSlot] = [:]
+            for s in prev.slots where activeSet.contains(s.harness) {
+                byKind[s.harness] = s
+            }
+            filteredSlots = orderedKinds.compactMap { byKind[$0] }
+        } else {
+            filteredSlots = []
+        }
+        let changed: Bool
+        if let prev {
+            changed = prev.slots != filteredSlots
+        } else {
+            changed = false
+        }
+        let nextSummary = QuotaSummary(slots: filteredSlots, updatedEpoch: nowEpoch)
+        if changed {
+            lastQuotaSummary = nextSummary
+        }
+        quotaLock.unlock()
+
+        if changed {
+            saveQuotaCache(nextSummary)
+            workQueue.async { [weak self] in
+                guard let self, self.isStarted else { return }
+                self.collectAndEmit(reason: "quota_reconcile", forceEmit: false)
+            }
+        }
     }
 
     public static func stabilizeResetJitter(newSlot: HarnessQuotaSlot, previous: HarnessQuotaSlot?, nowEpoch: Int = Int(Date().timeIntervalSince1970)) -> HarnessQuotaSlot {
@@ -493,13 +539,22 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
         fastQuotaQueue.asyncAfter(deadline: .now() + 2.0, execute: work)
     }
 
-    private func currentQuota() -> QuotaSummary {
+    public func currentQuota() -> QuotaSummary {
+        let orderedKinds = activeAdapters().map(\.kind)
+        let activeSet = Set(orderedKinds)
         quotaLock.lock()
         let q = lastQuotaSummary
         quotaLock.unlock()
-        if let q { return q }
-        let slots = activeAdapters().map {
-            HarnessQuotaSlot(harness: $0.kind, remainingPct: nil, resetLabel: "加载中…", source: "pending", available: false)
+        if let q {
+            var byKind: [HarnessKind: HarnessQuotaSlot] = [:]
+            for s in q.slots where activeSet.contains(s.harness) {
+                byKind[s.harness] = s
+            }
+            let filtered = orderedKinds.compactMap { byKind[$0] }
+            return QuotaSummary(slots: filtered, updatedEpoch: q.updatedEpoch)
+        }
+        let slots = orderedKinds.map {
+            HarnessQuotaSlot(harness: $0, remainingPct: nil, resetLabel: "加载中…", source: "pending", available: false)
         }
         return QuotaSummary(slots: slots, updatedEpoch: 0)
     }

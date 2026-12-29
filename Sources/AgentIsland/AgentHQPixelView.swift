@@ -361,7 +361,7 @@ struct AgentHQPixelView: View {
                 )
 
                 Group {
-                    if let target = store.inspectorTarget {
+                    if let target = store.inspectorTarget, (store.pinnedInspector || !store.isSecretaryChatOpen) {
                         SidebarInspectorView(
                             target: target,
                             isPinned: store.pinnedInspector,
@@ -397,7 +397,9 @@ struct AgentHQPixelView: View {
                             onCopyCompactAndOpen: { cid in store.copyCompactAndOpen(conversationId: cid) },
                             onOpenApp: { store.openActiveWorkspace() },
                             flashLite: store.flashLite,
-                            onQuickReply: { cid, draft in store.copyReplyDraftAndOpen(conversationId: cid, draft: draft) }
+                            onQuickReply: { cid, draft in store.copyReplyDraftAndOpen(conversationId: cid, draft: draft) },
+                            isChatOpen: $store.isSecretaryChatOpen,
+                            chatInput: $store.secretaryChatDraft
                         )
                     }
                 }

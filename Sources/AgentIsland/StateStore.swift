@@ -57,6 +57,7 @@ final class StateStore: ObservableObject {
                 hoveredHeaderTag = nil
                 selectedProjectId = nil
                 hasActiveCanvasHover = false
+                isSecretaryChatOpen = false
             }
             collector.setOfficeModeEnabled(officeModeEnabled)
             flashLite.setOfficeModeEnabled(officeModeEnabled)
@@ -108,6 +109,8 @@ final class StateStore: ObservableObject {
     @Published var filterMode: ProjectFilterMode = .all
     @Published var inspectorTarget: InspectorTarget? = nil
     @Published var pinnedInspector: Bool = false
+    @Published var isSecretaryChatOpen: Bool = false
+    @Published var secretaryChatDraft: String = ""
     @Published var hoveredHeaderTag: HeaderHighlightTag? = nil
     @Published var lockedHeaderTag: HeaderHighlightTag? = nil
     @Published var showFloatingPill: Bool = !LiveActivityBridge.shared.isNativeDynamicIslandSupported
@@ -653,7 +656,7 @@ final class StateStore: ObservableObject {
         var nextStates: [String: (running: Bool, unread: Bool)] = [:]
         var nextNeedsInput = Set<String>()
         var newlyFinished = false
-        var newInputAlert: (project: String, title: String, reason: String)? = nil
+        var newInputAlert: (project: String, title: String, reason: String, sourceName: String)? = nil
         let nowDate = Date()
 
         for p in snap.projects {
@@ -664,7 +667,7 @@ final class StateStore: ObservableObject {
                     if hasInitializedStates, !previousNeedsInputIds.contains(c.id) {
                         let lastAt = lastAlertedAt[c.id] ?? .distantPast
                         if nowDate.timeIntervalSince(lastAt) >= 60.0, newInputAlert == nil {
-                            newInputAlert = (p.name, c.title, c.waitingInputReason)
+                            newInputAlert = (p.name, c.title, c.waitingInputReason, c.source.displayName)
                             lastAlertedAt[c.id] = nowDate
                         }
                     }

@@ -345,7 +345,7 @@ private struct SettingsAISecretaryLiveForm: View {
                     }
                     return !val.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 }()
-                if !flashLite.hasKeychainKey(for: targetProvider, baseURL: trimmedURL) && !hasEnvKey {
+                if !flashLite.hasKeychainKey(for: targetProvider, baseURL: trimmedURL, allowSyncRead: true) && !hasEnvKey {
                     isErrorStatus = true
                     statusMessage = L10n.t("请先填入有效 API Key 再启用。", "Please enter a valid API Key first.")
                     return

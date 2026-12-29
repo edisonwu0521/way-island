@@ -253,9 +253,10 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
 
     func hasKeychainKey(
         for provider: AIProviderPreset = AppConfig.shared.aiProvider,
-        baseURL: String = AppConfig.shared.aiBaseURL
+        baseURL: String = AppConfig.shared.aiBaseURL,
+        allowSyncRead: Bool = false
     ) -> Bool {
-        !(resolveKeychainKey(for: provider, baseURL: baseURL) ?? "").isEmpty
+        !(resolveKeychainKey(for: provider, baseURL: baseURL, allowSyncRead: allowSyncRead) ?? "").isEmpty
     }
 
     func keySource(
@@ -485,7 +486,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         lock.unlock()
     }
 
-    private func resolveKeychainKey(for provider: AIProviderPreset, baseURL: String) -> String? {
+    private func resolveKeychainKey(for provider: AIProviderPreset, baseURL: String, allowSyncRead: Bool = false) -> String? {
         guard let account = Self.accountKey(for: provider, baseURL: baseURL) else { return nil }
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock()
@@ -495,7 +496,7 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         let stale = lastChecked == 0 || (now - lastChecked) > 60.0
         let canRetry = now >= retryAfter
         let onMain = Thread.isMainThread
-        if onMain && stale && canRetry && !keychainRefreshInFlight.contains(account) {
+        if !allowSyncRead && onMain && stale && canRetry && !keychainRefreshInFlight.contains(account) {
             keychainRefreshInFlight.insert(account)
             lock.unlock()
             keychainQueue.async { [weak self] in
@@ -511,7 +512,10 @@ final class GeminiFlashLiteClient: @unchecked Sendable {
         }
         lock.unlock()
 
-        if !stale || !canRetry || onMain {
+        if !allowSyncRead && (!stale || !canRetry || onMain) {
+            return cur
+        }
+        if allowSyncRead && !stale && cur != nil {
             return cur
         }
         let fresh = readKeychainKey(account: account)

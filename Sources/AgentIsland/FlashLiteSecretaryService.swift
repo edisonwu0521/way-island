@@ -366,10 +366,11 @@ final class FlashLiteSecretaryService: ObservableObject {
 
     func hasKeychainKey(
         for provider: AIProviderPreset = AppConfig.shared.aiProvider,
-        baseURL: String = AppConfig.shared.aiBaseURL
+        baseURL: String = AppConfig.shared.aiBaseURL,
+        allowSyncRead: Bool = false
     ) -> Bool {
         guard !isDemoMode, let client else { return false }
-        return client.hasKeychainKey(for: provider, baseURL: baseURL)
+        return client.hasKeychainKey(for: provider, baseURL: baseURL, allowSyncRead: allowSyncRead)
     }
 
     func keySource(

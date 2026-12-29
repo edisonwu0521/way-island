@@ -12,8 +12,34 @@ struct SecretarySidebarView: View {
     var flashLite: FlashLiteSecretaryService? = nil
     var onQuickReply: ((String, String) -> Void)? = nil
 
-    @State private var isChatOpen = false
-    @State private var chatInput = ""
+    @Binding var isChatOpen: Bool
+    @Binding var chatInput: String
+
+    init(
+        snapshot: IslandSnapshot?,
+        isActive: Bool,
+        selectedProjectId: String?,
+        onFocusProject: @escaping (String) -> Void,
+        onOpenConversation: @escaping (String) -> Void,
+        onCopyCompactAndOpen: @escaping (String) -> Void,
+        onOpenApp: @escaping () -> Void,
+        flashLite: FlashLiteSecretaryService? = nil,
+        onQuickReply: ((String, String) -> Void)? = nil,
+        isChatOpen: Binding<Bool> = .constant(false),
+        chatInput: Binding<String> = .constant("")
+    ) {
+        self.snapshot = snapshot
+        self.isActive = isActive
+        self.selectedProjectId = selectedProjectId
+        self.onFocusProject = onFocusProject
+        self.onOpenConversation = onOpenConversation
+        self.onCopyCompactAndOpen = onCopyCompactAndOpen
+        self.onOpenApp = onOpenApp
+        self.flashLite = flashLite
+        self.onQuickReply = onQuickReply
+        self._isChatOpen = isChatOpen
+        self._chatInput = chatInput
+    }
 
     var body: some View {
         let items = SecretaryBriefingEngine.buildBriefings(

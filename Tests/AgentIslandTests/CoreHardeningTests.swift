@@ -110,32 +110,23 @@ final class CoreHardeningTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: dbURL.path + "-shm"))
     }
 
-    func testClaudeCodeAdapterCachedPendingToolUseBecomesNeedsInputAfter12s() {
+    func testClaudeCodeAdapterOnlyExplicitPromptsTriggerNeedsInput() {
         let baseEpoch = 1_700_000_000
-        let early = ClaudeCodeAdapter.evaluateNeedsInput(
-            hasExplicitAskUserQuestion: false,
-            hasPendingToolUse: true,
-            lastEpoch: baseEpoch,
-            nowEpoch: baseEpoch + 5
-        )
-        XCTAssertFalse(early.needsInput)
-
-        let waiting = ClaudeCodeAdapter.evaluateNeedsInput(
-            hasExplicitAskUserQuestion: false,
-            hasPendingToolUse: true,
-            lastEpoch: baseEpoch,
-            nowEpoch: baseEpoch + 20
-        )
-        XCTAssertTrue(waiting.needsInput)
-        XCTAssertFalse(waiting.reason.isEmpty)
-
-        let expired = ClaudeCodeAdapter.evaluateNeedsInput(
-            hasExplicitAskUserQuestion: false,
-            hasPendingToolUse: true,
-            lastEpoch: baseEpoch,
-            nowEpoch: baseEpoch + 1805
-        )
-        XCTAssertFalse(expired.needsInput)
+        for age in [5, 20, 50, 200] {
+            let res = ClaudeCodeAdapter.evaluateNeedsInput(
+                hasExplicitAskUserQuestion: false,
+                hasPendingToolUse: true,
+                lastEpoch: baseEpoch,
+                nowEpoch: baseEpoch + age
+            )
+            XCTAssertFalse(res.needsInput, "Generic pending tool_use at age=\(age)s must not guess approval")
+            XCTAssertTrue(ClaudeCodeAdapter.computeIsRunning(
+                needsInput: res.needsInput,
+                hasPendingToolUse: true,
+                lastEpoch: baseEpoch,
+                nowEpoch: baseEpoch + age
+            ))
+        }
 
         let explicit = ClaudeCodeAdapter.evaluateNeedsInput(
             hasExplicitAskUserQuestion: true,
@@ -144,6 +135,14 @@ final class CoreHardeningTests: XCTestCase {
             nowEpoch: baseEpoch + 1
         )
         XCTAssertTrue(explicit.needsInput)
+
+        let expiredExplicit = ClaudeCodeAdapter.evaluateNeedsInput(
+            hasExplicitAskUserQuestion: true,
+            hasPendingToolUse: true,
+            lastEpoch: baseEpoch,
+            nowEpoch: baseEpoch + 1805
+        )
+        XCTAssertFalse(expiredExplicit.needsInput)
     }
 
     func testNativeFileWatcherStopIsSafeAndIdempotent() throws {
@@ -764,5 +763,57 @@ final class CoreHardeningTests: XCTestCase {
         XCTAssertTrue(decoded.privacyBlockedKeywords.contains("个人"))
         XCTAssertTrue(decoded.privacyBlockedKeywords.contains("健康"))
         XCTAssertTrue(decoded.privacyBlockedKeywords.contains("private"))
+    }
+
+    func testClaudeToolApprovalClassification() {
+        XCTAssertTrue(ClaudeCodeAdapter.isExplicitUserPromptTool(toolName: "AskUserQuestion"))
+        XCTAssertTrue(ClaudeCodeAdapter.isExplicitUserPromptTool(toolName: "ExitPlanMode"))
+        XCTAssertFalse(ClaudeCodeAdapter.isExplicitUserPromptTool(toolName: "Bash"))
+        XCTAssertFalse(ClaudeCodeAdapter.isExplicitUserPromptTool(toolName: "WebFetch"))
+        XCTAssertFalse(ClaudeCodeAdapter.isExplicitUserPromptTool(toolName: "Read"))
+    }
+
+    func testMultiHarnessCollectorFiltersStaleQuotaWhenAllToolsDisabled() {
+        final class FakeQuotaAdapter: HarnessAdapter, @unchecked Sendable {
+            let kind: HarnessKind
+            var installed: Bool
+            let slot: HarnessQuotaSlot
+            init(kind: HarnessKind, installed: Bool, pct: Double) {
+                self.kind = kind
+                self.installed = installed
+                self.slot = HarnessQuotaSlot(
+                    harness: kind,
+                    remainingPct: pct,
+                    resetEpoch: nil,
+                    resetLabel: "ok",
+                    plan: nil,
+                    source: "fake",
+                    available: true
+                )
+            }
+            func isInstalled() -> Bool { installed }
+            func watchDirectories() -> [URL] { [] }
+            func clearCaches() {}
+            func collectConversations(maxPerProject: Int, isHUDExpanded: Bool) -> HarnessCollectionResult {
+                HarnessCollectionResult(projects: [], error: nil)
+            }
+            func probeQuota(force: Bool) -> HarnessQuotaSlot { slot }
+            func jumpAction(for conversation: ConversationItem, worker: WorkerItem?, project: ProjectItem) -> HarnessJumpAction {
+                HarnessJumpAction(toastMessage: "")
+            }
+        }
+
+        let codex = FakeQuotaAdapter(kind: .codex, installed: true, pct: 77.0)
+        // Temporarily override codex mode via isolated check: disable when installed=false
+        let prevMode = AppConfig.shared.mode(for: .codex)
+        defer { AppConfig.shared.setMode(prevMode, for: .codex) }
+        AppConfig.shared.setMode(.auto, for: .codex)
+
+        let collector = MultiHarnessStateCollector(adapters: [codex], isDemoMode: false, initialOfficeModeEnabled: false)
+        // Populate cache via direct publish? Use currentQuota filtering behavior by simulating disable.
+        codex.installed = false
+        collector.reconcileActiveQuotaSlots()
+        let q = collector.currentQuota()
+        XCTAssertTrue(q.slots.isEmpty, "Expected empty quota slots when all adapters are disabled, got \(q.slots)")
     }
 }
