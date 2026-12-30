@@ -36,7 +36,7 @@ git clone https://github.com/waystudio-dev/way-island.git && cd way-island && ma
 Or build and install directly to `/Applications/WayIsland.app`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.5/Scripts/install.sh | bash
 ```
 
 <sub>Apple Silicon · macOS 15.0+ · Builds locally with Xcode (Swift 6+) in ~20s · [Official Website](https://island.waystudio.dev/)</sub>
@@ -78,7 +78,7 @@ curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scr
 **WayIsland is 100% free and open source under the MIT License.** Zero paywalls, zero license checks, zero telemetry. Built locally against your exact macOS SDK from this repository.
 
 - **Official Website:** [https://island.waystudio.dev/](https://island.waystudio.dev/)
-- **Source Release (`v1.0.4`):** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.4)
+- **Source Release (`v1.0.5`):** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.5)
 
 ---
 
@@ -140,10 +140,10 @@ flowchart LR
 
 ## Quick Start
 
-### One-Line Source Install (Pinned `v1.0.4`)
+### One-Line Source Install (Pinned `v1.0.5`)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.5/Scripts/install.sh | bash
 ```
 
 This builds locally against your exact macOS SDK (requires full **Xcode with Swift 6+**, produces a local ad-hoc signed build, and fails closed if the pinned tag cannot be cloned). On macOS 27.3+ it adds the native Live Activity extension — Dynamic Island on supported Macs, menu bar on others; on macOS 15.0–27.2 it uses the floating notch pill / menu bar mode — and installs to `/Applications/WayIsland.app`.

@@ -82,6 +82,7 @@ public struct HarnessQuotaSlot: Codable, Equatable, Hashable, Identifiable, Send
     public let plan: String?
     public let source: String
     public let available: Bool
+    public let sampledEpoch: Int?
 
     public init(
         harness: HarnessKind,
@@ -90,7 +91,8 @@ public struct HarnessQuotaSlot: Codable, Equatable, Hashable, Identifiable, Send
         resetLabel: String? = nil,
         plan: String? = nil,
         source: String,
-        available: Bool? = nil
+        available: Bool? = nil,
+        sampledEpoch: Int? = nil
     ) {
         self.harness = harness
         self.remainingPct = remainingPct
@@ -99,6 +101,7 @@ public struct HarnessQuotaSlot: Codable, Equatable, Hashable, Identifiable, Send
         self.plan = plan
         self.source = source
         self.available = available ?? (remainingPct != nil)
+        self.sampledEpoch = sampledEpoch
     }
 }
 

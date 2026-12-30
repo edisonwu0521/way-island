@@ -9,6 +9,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
     private let legacyCollector: NativeStateCollector
     private let lock = NSLock()
     private var agyCachedAt: TimeInterval = 0
+    private var agyCachedWallEpoch: Int = 0
     private var agyLastFailedAt: TimeInterval = 0
     private var agyCachedSlot: HarnessQuotaSlot?
     private var agyQuotaInFlight = false
@@ -130,19 +131,69 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         return HarnessCollectionResult(projects: rawProjects, error: snap.engineError)
     }
 
+    /// Re-evaluates a cached Antigravity quota slot against `nowEpoch`.
+    /// - Recomputes `resetLabel` dynamically so countdowns never freeze.
+    /// - Marks data stale once `resetEpoch` has passed, or when a probe fails after `staleAfterSeconds`.
+    public static func resolveCachedSlot(
+        cached: HarnessQuotaSlot?,
+        sampledEpoch: Int,
+        nowEpoch: Int,
+        probeFailed: Bool,
+        staleAfterSeconds: Int = 300
+    ) -> HarnessQuotaSlot? {
+        guard let cached else { return nil }
+        let effectiveSampled = sampledEpoch > 0 ? sampledEpoch : (cached.sampledEpoch ?? 0)
+        let isPastReset = cached.resetEpoch.map { $0 > 0 && nowEpoch >= $0 } ?? false
+        let age = effectiveSampled > 0 ? max(0, nowEpoch - effectiveSampled) : staleAfterSeconds
+        if isPastReset || (probeFailed && age >= staleAfterSeconds) {
+            return HarnessQuotaSlot(
+                harness: .antigravity,
+                remainingPct: nil,
+                resetEpoch: isPastReset ? nil : cached.resetEpoch,
+                resetLabel: isPastReset
+                    ? L10n.t("已过重置时间 · 待刷新", "Reset passed · refresh")
+                    : L10n.t("数据已过期 · 待刷新", "Stale · refresh"),
+                plan: cached.plan,
+                source: "stale",
+                available: false,
+                sampledEpoch: effectiveSampled > 0 ? effectiveSampled : nil
+            )
+        }
+        let freshLabel = HarnessTextHelpers.formatResetCountdown(epoch: cached.resetEpoch, nowEpoch: nowEpoch)
+        return HarnessQuotaSlot(
+            harness: .antigravity,
+            remainingPct: cached.remainingPct,
+            resetEpoch: cached.resetEpoch,
+            resetLabel: freshLabel.isEmpty ? cached.resetLabel : freshLabel,
+            plan: cached.plan,
+            source: probeFailed ? "agy_cli_cached" : cached.source,
+            available: true,
+            sampledEpoch: effectiveSampled > 0 ? effectiveSampled : nil
+        )
+    }
+
     public func probeQuota(force: Bool) -> HarnessQuotaSlot {
         let nowMono = ProcessInfo.processInfo.systemUptime
+        let nowEpoch = Int(Date().timeIntervalSince1970)
         lock.lock()
         let cached = agyCachedSlot
         let lastAt = agyCachedAt
+        let lastWallEpoch = agyCachedWallEpoch
         let lastFail = agyLastFailedAt
         lock.unlock()
 
-        if !force && lastAt > 0 && (nowMono - lastAt) < 300.0, let cached {
-            return cached
+        if !force && lastAt > 0 && (nowMono - lastAt) < 300.0,
+           let fresh = Self.resolveCachedSlot(cached: cached, sampledEpoch: lastWallEpoch, nowEpoch: nowEpoch, probeFailed: false) {
+            if fresh.available {
+                return fresh
+            }
+            // Past reset window: allow falling through to refresh if polling is enabled.
+            if !AppConfig.shared.antigravityQuotaPollingEnabled {
+                return fresh
+            }
         }
         if !force && !AppConfig.shared.antigravityQuotaPollingEnabled {
-            return cached ?? HarnessQuotaSlot(
+            return Self.resolveCachedSlot(cached: cached, sampledEpoch: lastWallEpoch, nowEpoch: nowEpoch, probeFailed: false) ?? HarnessQuotaSlot(
                 harness: .antigravity,
                 remainingPct: nil,
                 resetEpoch: nil,
@@ -153,7 +204,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
             )
         }
         if !force && lastFail > 0 && (nowMono - lastFail) < 20.0 {
-            return cached ?? HarnessQuotaSlot(
+            return Self.resolveCachedSlot(cached: cached, sampledEpoch: lastWallEpoch, nowEpoch: nowEpoch, probeFailed: true) ?? HarnessQuotaSlot(
                 harness: .antigravity,
                 remainingPct: nil,
                 resetEpoch: nil,
@@ -168,7 +219,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         lock.lock()
         if agyQuotaInFlight {
             lock.unlock()
-            return cached ?? HarnessQuotaSlot(
+            return Self.resolveCachedSlot(cached: cached, sampledEpoch: lastWallEpoch, nowEpoch: nowEpoch, probeFailed: false) ?? HarnessQuotaSlot(
                 harness: .antigravity,
                 remainingPct: nil,
                 resetEpoch: nil,
@@ -187,7 +238,7 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
         }
 
         guard let agyBin = findAgyBinary() else {
-            let fallback = cached ?? HarnessQuotaSlot(
+            let fallback = Self.resolveCachedSlot(cached: cached, sampledEpoch: lastWallEpoch, nowEpoch: nowEpoch, probeFailed: true) ?? HarnessQuotaSlot(
                 harness: .antigravity,
                 remainingPct: nil,
                 resetEpoch: nil,
@@ -214,17 +265,20 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
            let json = try? JSONSerialization.jsonObject(with: stdout) {
             let (rem, rst) = AgyQuotaParser.extractWeekly(from: json)
             if let rem {
+                let sampleEpoch = Int(Date().timeIntervalSince1970)
                 let slot = HarnessQuotaSlot(
                     harness: .antigravity,
                     remainingPct: rem,
                     resetEpoch: rst,
-                    resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: rst),
+                    resetLabel: HarnessTextHelpers.formatResetCountdown(epoch: rst, nowEpoch: sampleEpoch),
                     plan: nil,
                     source: "agy_cli",
-                    available: true
+                    available: true,
+                    sampledEpoch: sampleEpoch
                 )
                 lock.lock()
-                agyCachedAt = nowMono
+                agyCachedAt = ProcessInfo.processInfo.systemUptime
+                agyCachedWallEpoch = sampleEpoch
                 agyLastFailedAt = 0
                 agyCachedSlot = slot
                 lock.unlock()
@@ -232,10 +286,11 @@ public final class AntigravityAdapter: HarnessAdapter, @unchecked Sendable {
             }
         }
 
+        let failEpoch = Int(Date().timeIntervalSince1970)
         lock.lock()
-        agyLastFailedAt = nowMono
+        agyLastFailedAt = ProcessInfo.processInfo.systemUptime
         lock.unlock()
-        return cached ?? HarnessQuotaSlot(
+        return Self.resolveCachedSlot(cached: cached, sampledEpoch: lastWallEpoch, nowEpoch: failEpoch, probeFailed: true) ?? HarnessQuotaSlot(
             harness: .antigravity,
             remainingPct: nil,
             resetEpoch: nil,

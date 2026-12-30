@@ -7,19 +7,34 @@ import Foundation
 /// running a target CLI coding agent (`claude`, `codex`, `agy`, `codebuddy`) without hooks.
 /// Uses `ps` + `lsof` cwd inspection and passes validated `/dev/ttysNNN` paths via `argv`.
 enum TerminalTabNavigator {
+    enum FocusResult: Equatable, Sendable {
+        case focused
+        case ambiguous(Int)
+        case notFound
+    }
+
     private static let queue = DispatchQueue(label: "\(AppConstants.subsystem).termnav", qos: .userInitiated)
 
     static func focusLiveTab(
         processHint: String,
         workspacePath: String?,
         sessionId: String?,
-        completion: @escaping @Sendable (Bool) -> Void
+        completion: @escaping @Sendable (FocusResult) -> Void
     ) {
         queue.async {
-            let ttys = findMatchingTTYs(processHint: processHint, workspacePath: workspacePath, sessionId: sessionId)
-            guard !ttys.isEmpty else {
-                DispatchQueue.main.async { completion(false) }
+            let resolution = findMatchingResolution(processHint: processHint, workspacePath: workspacePath, sessionId: sessionId)
+            let ttys: [String]
+            switch resolution {
+            case .none:
+                DispatchQueue.main.async { completion(.notFound) }
                 return
+            case .ambiguousDirectory(let candidates):
+                DispatchQueue.main.async { completion(.ambiguous(candidates.count)) }
+                return
+            case .uniqueDirectory(let tty):
+                ttys = [tty]
+            case .exactSession(let matches):
+                ttys = matches
             }
 
             let itermRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.googlecode.iterm2").isEmpty
@@ -27,29 +42,29 @@ enum TerminalTabNavigator {
 
             for tty in ttys where TerminalProcessMatcher.isSafeTTYDevice(tty) {
                 if itermRunning && focusITermTab(tty: tty) {
-                    DispatchQueue.main.async { completion(true) }
+                    DispatchQueue.main.async { completion(.focused) }
                     return
                 }
                 if terminalRunning && focusTerminalAppTab(tty: tty) {
-                    DispatchQueue.main.async { completion(true) }
+                    DispatchQueue.main.async { completion(.focused) }
                     return
                 }
             }
-            DispatchQueue.main.async { completion(false) }
+            DispatchQueue.main.async { completion(.notFound) }
         }
     }
 
-    private static func findMatchingTTYs(processHint: String, workspacePath: String?, sessionId: String?) -> [String] {
+    private static func findMatchingResolution(processHint: String, workspacePath: String?, sessionId: String?) -> TerminalProcessMatcher.TerminalMatchResolution {
         let ps = NativeProbeHelpers.runProcessSync(
             executable: "/bin/ps",
             arguments: ["-eo", "pid,tty,args"],
             timeout: 2.0
         )
         guard ps.exitCode == 0, let psText = String(data: ps.stdout, encoding: .utf8) else {
-            return []
+            return .none
         }
         let entries = TerminalProcessMatcher.parseProcesses(psOutput: psText, processHint: processHint)
-        guard !entries.isEmpty else { return [] }
+        guard !entries.isEmpty else { return .none }
 
         let cappedEntries = Array(entries.prefix(64))
         let pidList = cappedEntries.map { String($0.pid) }.joined(separator: ",")
@@ -68,7 +83,7 @@ enum TerminalTabNavigator {
             }
         }
 
-        return TerminalProcessMatcher.parseMatchingTTYs(
+        return TerminalProcessMatcher.resolveMatchingTTYs(
             psOutput: psText,
             lsofOutput: lsofText,
             processHint: processHint,

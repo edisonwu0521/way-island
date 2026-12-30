@@ -496,12 +496,23 @@ final class StateStore: ObservableObject {
                     processHint: hint,
                     workspacePath: action.workspacePath,
                     sessionId: action.cliSessionId
-                ) { [weak self] focused in
-                    if focused {
+                ) { [weak self] result in
+                    switch result {
+                    case .focused:
                         Task { @MainActor [weak self] in
                             self?.showToast(L10n.t("已直达终端标签页（\(hint)）", "Focused live terminal tab (\(hint))"))
                         }
-                    } else {
+                    case .ambiguous(let count):
+                        Task { @MainActor [weak self] in
+                            if let copy = action.copyText, !copy.isEmpty {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(copy, forType: .string)
+                                self?.showToast(L10n.t("同目录存在 \(count) 个 \(hint) 终端，为防跳错已复制恢复命令（在目标终端粘贴即可）", "Found \(count) \(hint) terminals in this folder — copied resume command to avoid focusing the wrong tab"))
+                            } else {
+                                self?.showToast(L10n.t("同目录存在 \(count) 个 \(hint) 终端，无法唯一确定目标标签页", "Found \(count) \(hint) terminals in this folder — cannot uniquely determine the target tab"))
+                            }
+                        }
+                    case .notFound:
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
                             activateFallback()
                         }

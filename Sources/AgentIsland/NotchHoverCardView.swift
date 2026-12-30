@@ -172,10 +172,10 @@ struct NotchHoverCardView: View {
                                         .font(.system(size: 11.5, weight: .bold, design: .rounded))
                                         .monospacedDigit()
                                         .foregroundStyle(slot.remainingPct != nil ? slot.harness.accentColor : .white.opacity(0.45))
-                                    if let lbl = slot.resetLabel, !lbl.isEmpty, slot.remainingPct != nil {
+                                    if let lbl = slot.resetLabel, !lbl.isEmpty {
                                         Text(lbl)
                                             .font(.system(size: 8.5))
-                                            .foregroundStyle(.white.opacity(0.56))
+                                            .foregroundStyle(slot.source == "stale" ? Color(red: 0.98, green: 0.74, blue: 0.28).opacity(0.88) : .white.opacity(0.56))
                                             .lineLimit(1)
                                     }
                                 }

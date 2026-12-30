@@ -849,7 +849,7 @@ final class HUDPanelController {
     @objc private func menuCheckForUpdates() { triggerManualUpdateCheck() }
 
     private func triggerManualUpdateCheck() {
-        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.4"
+        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.5"
         UpdateChecker.checkLatestRelease(currentVersion: currentVersion) { outcome in
             Task { @MainActor in
                 NSApp.activate(ignoringOtherApps: true)

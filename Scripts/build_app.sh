@@ -20,7 +20,7 @@ for arg in "$@"; do
       echo "  BUNDLE_ID      Host bundle identifier (default: io.github.way-island.WayIsland)"
       echo "  SIGN_IDENTITY  Code signing identity (default: '-' ad-hoc signing)"
       echo "  DISPLAY_NAME   Display name in Info.plist (default: WayIsland)"
-      echo "  VERSION        CFBundleShortVersionString (default: 1.0.4)"
+      echo "  VERSION        CFBundleShortVersionString (default: 1.0.5)"
       echo "  BUILD_NUMBER   CFBundleVersion (default: 1)"
       echo "  URL_SCHEME     Custom URL scheme (default: wayisland)"
       echo "  MIN_MACOS      Minimum macOS target/version (auto-detected if unset)"
@@ -43,7 +43,7 @@ BINARY_NAME="AgentIsland"
 APP_NAME="WayIsland"
 WIDGET_NAME="WayIslandWidget"
 DISPLAY_NAME="${DISPLAY_NAME:-WayIsland}"
-VERSION="${VERSION:-1.0.4}"
+VERSION="${VERSION:-1.0.5}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="${BUNDLE_ID:-io.github.way-island.WayIsland}"
 WIDGET_BUNDLE_ID="${BUNDLE_ID}.Widget"
@@ -261,12 +261,64 @@ echo "Built and signed successfully: $APP_DIR"
 
 if [[ "$INSTALL_TO_APPLICATIONS" == "true" ]]; then
   INSTALL_DIR="/Applications/$APP_NAME.app"
+  STAGE_DIR="/Applications/.${APP_NAME}.app.staging.$$"
+  BACKUP_DIR="/Applications/.${APP_NAME}.app.backup.$$"
   echo "Installing to $INSTALL_DIR (--install requested)..."
+
+  # Stage & verify the new bundle BEFORE stopping or touching the existing app.
+  rm -rf "$STAGE_DIR" "$BACKUP_DIR"
+  if ! ditto "$APP_DIR" "$STAGE_DIR"; then
+    rm -rf "$STAGE_DIR"
+    echo "Error: Failed to copy new app bundle to staging path; existing installation untouched." >&2
+    exit 1
+  fi
+  if [[ "$BUILD_WIDGET" == "true" ]]; then
+    if ! codesign --verify --strict "$STAGE_DIR/Contents/PlugIns/$WIDGET_NAME.appex"; then
+      rm -rf "$STAGE_DIR"
+      echo "Error: Staged widget signature verification failed; existing installation untouched." >&2
+      exit 1
+    fi
+  fi
+  if ! codesign --verify --strict "$STAGE_DIR"; then
+    rm -rf "$STAGE_DIR"
+    echo "Error: Staged app signature verification failed; existing installation untouched." >&2
+    exit 1
+  fi
+
   pkill -x "$APP_NAME" 2>/dev/null || true
   pkill -x "$WIDGET_NAME" 2>/dev/null || true
   sleep 0.4
-  rm -rf "$INSTALL_DIR"
-  cp -R "$APP_DIR" "$INSTALL_DIR"
+
+  HAD_EXISTING=false
+  if [[ -e "$INSTALL_DIR" ]]; then
+    HAD_EXISTING=true
+    if ! mv "$INSTALL_DIR" "$BACKUP_DIR"; then
+      rm -rf "$STAGE_DIR"
+      echo "Error: Failed to move existing installation to backup path; aborting upgrade." >&2
+      exit 1
+    fi
+  fi
+
+  rollback_install() {
+    rm -rf "$INSTALL_DIR"
+    if [[ "$HAD_EXISTING" == "true" && -e "$BACKUP_DIR" ]]; then
+      mv "$BACKUP_DIR" "$INSTALL_DIR" || echo "Error: Failed to restore backup from $BACKUP_DIR." >&2
+    fi
+    rm -rf "$STAGE_DIR"
+  }
+
+  if ! mv "$STAGE_DIR" "$INSTALL_DIR"; then
+    rollback_install
+    echo "Error: Failed to move staged bundle into $INSTALL_DIR; rolled back previous version." >&2
+    exit 1
+  fi
+  if ! codesign --verify --strict "$INSTALL_DIR"; then
+    rollback_install
+    echo "Error: Installed app signature verification failed; rolled back previous version." >&2
+    exit 1
+  fi
+
+  rm -rf "$BACKUP_DIR"
   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$INSTALL_DIR" || true
   echo "Installed successfully: $INSTALL_DIR"
 else

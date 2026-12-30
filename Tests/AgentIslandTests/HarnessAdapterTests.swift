@@ -1013,4 +1013,55 @@ final class HarnessAdapterTests: XCTestCase {
         let shifted = MultiHarnessStateCollector.stabilizeResetJitter(newSlot: realShift, previous: prev)
         XCTAssertEqual(shifted.resetEpoch, 1_800_604_800)
     }
+
+    func testAntigravityResolveCachedSlotRecomputesCountdownAndMarksStale() {
+        let sampled = 1_800_000_000
+        let reset = sampled + 7200 // 2h after sampling
+        let cached = HarnessQuotaSlot(
+            harness: .antigravity,
+            remainingPct: 74.0,
+            resetEpoch: reset,
+            resetLabel: "2h 0m",
+            plan: nil,
+            source: "agy_cli",
+            available: true,
+            sampledEpoch: sampled
+        )
+
+        // Fresh countdown recomputed as wall clock moves forward by 1 hour
+        let oneHourLater = AntigravityAdapter.resolveCachedSlot(
+            cached: cached,
+            sampledEpoch: sampled,
+            nowEpoch: sampled + 3600,
+            probeFailed: false
+        )
+        XCTAssertEqual(oneHourLater?.available, true)
+        XCTAssertEqual(oneHourLater?.remainingPct, 74.0)
+        XCTAssertNotEqual(oneHourLater?.resetLabel, "2h 0m")
+
+        // Transient failure >= 300s after sample marks stale and clears remainingPct
+        let staleAfterFail = AntigravityAdapter.resolveCachedSlot(
+            cached: cached,
+            sampledEpoch: sampled,
+            nowEpoch: sampled + 360,
+            probeFailed: true
+        )
+        XCTAssertEqual(staleAfterFail?.available, false)
+        XCTAssertNil(staleAfterFail?.remainingPct)
+        XCTAssertEqual(staleAfterFail?.source, "stale")
+        XCTAssertFalse((staleAfterFail?.resetLabel ?? "").isEmpty)
+
+        // Even without probe failure, passing resetEpoch invalidates stale balance/countdown
+        let pastReset = AntigravityAdapter.resolveCachedSlot(
+            cached: cached,
+            sampledEpoch: sampled,
+            nowEpoch: reset + 10,
+            probeFailed: false
+        )
+        XCTAssertEqual(pastReset?.available, false)
+        XCTAssertNil(pastReset?.remainingPct)
+        XCTAssertNil(pastReset?.resetEpoch)
+        XCTAssertEqual(pastReset?.source, "stale")
+        XCTAssertFalse((pastReset?.resetLabel ?? "").isEmpty)
+    }
 }

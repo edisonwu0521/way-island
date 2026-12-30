@@ -361,19 +361,23 @@ public enum TerminalProcessMatcher {
         return [sid]
     }
 
-    /// Returns ranked safe `/dev/ttysNNN` devices matching `sessionId` (explicit session ID flag match) first, then `workspacePath` cwd.
-    /// Processes explicitly bound to a *different* session ID are excluded from matching and cwd fallback so we never jump to the wrong session.
-    /// When `argvByPid` provides exact kernel `KERN_PROCARGS2` argv arrays, those are always preferred over flattened `ps` strings.
-    public static func parseMatchingTTYs(
+    public enum TerminalMatchResolution: Equatable, Sendable {
+        case exactSession([String])
+        case uniqueDirectory(String)
+        case ambiguousDirectory([String])
+        case none
+    }
+
+    private static func classifyMatches(
         psOutput: String,
         lsofOutput: String,
         processHint: String,
         workspacePath: String?,
         sessionId: String?,
         argvByPid: [Int32: [String]] = [:]
-    ) -> [String] {
+    ) -> (exactSession: [String], exactDir: [String], childDir: [String]) {
         let entries = parseProcesses(psOutput: psOutput, processHint: processHint)
-        guard !entries.isEmpty else { return [] }
+        guard !entries.isEmpty else { return ([], [], []) }
         let sid = (sessionId ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let sidLower = sid.lowercased()
         let hasTargetSession = sid.count >= 6
@@ -411,8 +415,65 @@ public enum TerminalProcessMatcher {
                 }
             }
         }
+        return (exactSessionMatches, exactDirMatches, childDirMatches)
+    }
+
+    /// Distinguishes exact session-ID hits, a single unique directory match, ambiguous multi-tab directory matches, and no hit.
+    public static func resolveMatchingTTYs(
+        psOutput: String,
+        lsofOutput: String,
+        processHint: String,
+        workspacePath: String?,
+        sessionId: String?,
+        argvByPid: [Int32: [String]] = [:]
+    ) -> TerminalMatchResolution {
+        let grouped = classifyMatches(
+            psOutput: psOutput,
+            lsofOutput: lsofOutput,
+            processHint: processHint,
+            workspacePath: workspacePath,
+            sessionId: sessionId,
+            argvByPid: argvByPid
+        )
+        if !grouped.exactSession.isEmpty {
+            return .exactSession(grouped.exactSession)
+        }
+        if grouped.exactDir.count == 1 {
+            return .uniqueDirectory(grouped.exactDir[0])
+        }
+        if grouped.exactDir.count > 1 {
+            return .ambiguousDirectory(grouped.exactDir)
+        }
+        if grouped.childDir.count == 1 {
+            return .uniqueDirectory(grouped.childDir[0])
+        }
+        if grouped.childDir.count > 1 {
+            return .ambiguousDirectory(grouped.childDir)
+        }
+        return .none
+    }
+
+    /// Returns ranked safe `/dev/ttysNNN` devices matching `sessionId` (explicit session ID flag match) first, then `workspacePath` cwd.
+    /// Processes explicitly bound to a *different* session ID are excluded from matching and cwd fallback so we never jump to the wrong session.
+    /// When `argvByPid` provides exact kernel `KERN_PROCARGS2` argv arrays, those are always preferred over flattened `ps` strings.
+    public static func parseMatchingTTYs(
+        psOutput: String,
+        lsofOutput: String,
+        processHint: String,
+        workspacePath: String?,
+        sessionId: String?,
+        argvByPid: [Int32: [String]] = [:]
+    ) -> [String] {
+        let grouped = classifyMatches(
+            psOutput: psOutput,
+            lsofOutput: lsofOutput,
+            processHint: processHint,
+            workspacePath: workspacePath,
+            sessionId: sessionId,
+            argvByPid: argvByPid
+        )
         var ordered: [String] = []
-        for tty in (exactSessionMatches + exactDirMatches + childDirMatches) where !ordered.contains(tty) {
+        for tty in (grouped.exactSession + grouped.exactDir + grouped.childDir) where !ordered.contains(tty) {
             ordered.append(tty)
         }
         return ordered

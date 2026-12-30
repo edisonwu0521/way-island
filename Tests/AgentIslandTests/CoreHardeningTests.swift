@@ -816,4 +816,53 @@ final class CoreHardeningTests: XCTestCase {
         let q = collector.currentQuota()
         XCTAssertTrue(q.slots.isEmpty, "Expected empty quota slots when all adapters are disabled, got \(q.slots)")
     }
+
+    func testResolveMatchingTTYsFlagsAmbiguousDirectoryWithoutFocusingWrongTab() {
+        let psTwoBare = """
+        701 ttys041 claude
+        702 ttys042 claude
+        """
+        let lsofTwoBare = "p701\nn/Users/dev/shared-repo\np702\nn/Users/dev/shared-repo"
+        XCTAssertEqual(
+            TerminalProcessMatcher.resolveMatchingTTYs(
+                psOutput: psTwoBare,
+                lsofOutput: lsofTwoBare,
+                processHint: "claude",
+                workspacePath: "/Users/dev/shared-repo",
+                sessionId: "sess-target-1234",
+                argvByPid: [701: ["claude"], 702: ["claude"]]
+            ),
+            .ambiguousDirectory(["/dev/ttys041", "/dev/ttys042"])
+        )
+
+        let psSingleBare = "701 ttys041 claude"
+        let lsofSingleBare = "p701\nn/Users/dev/shared-repo"
+        XCTAssertEqual(
+            TerminalProcessMatcher.resolveMatchingTTYs(
+                psOutput: psSingleBare,
+                lsofOutput: lsofSingleBare,
+                processHint: "claude",
+                workspacePath: "/Users/dev/shared-repo",
+                sessionId: "sess-target-1234",
+                argvByPid: [701: ["claude"]]
+            ),
+            .uniqueDirectory("/dev/ttys041")
+        )
+
+        let psExact = """
+        701 ttys041 claude --resume sess-target-1234
+        702 ttys042 claude
+        """
+        XCTAssertEqual(
+            TerminalProcessMatcher.resolveMatchingTTYs(
+                psOutput: psExact,
+                lsofOutput: lsofTwoBare,
+                processHint: "claude",
+                workspacePath: "/Users/dev/shared-repo",
+                sessionId: "sess-target-1234",
+                argvByPid: [701: ["claude", "--resume", "sess-target-1234"], 702: ["claude"]]
+            ),
+            .exactSession(["/dev/ttys041"])
+        )
+    }
 }

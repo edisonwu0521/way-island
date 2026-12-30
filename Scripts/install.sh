@@ -6,11 +6,11 @@ set -euo pipefail
 # macOS 27.3+ adds native Live Activity, macOS 15.0-27.2 uses notch pill / menu bar mode).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash -s -- --no-launch
+#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.5/Scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.5/Scripts/install.sh | bash -s -- --no-launch
 
 REPO_URL="${WAY_ISLAND_REPO_URL:-https://github.com/waystudio-dev/way-island.git}"
-REF="${WAY_ISLAND_REF:-v1.0.4}"
+REF="${WAY_ISLAND_REF:-v1.0.5}"
 LAUNCH_APP=true
 
 for arg in "$@"; do
@@ -55,10 +55,14 @@ cd "$TMP_DIR/repo"
 chmod +x ./Scripts/build_app.sh
 ./Scripts/build_app.sh --install
 
-echo "[3/3] Installed WayIsland successfully!"
 if [[ "$LAUNCH_APP" == "true" ]]; then
-  open -a /Applications/WayIsland.app || true
-  echo "Launched /Applications/WayIsland.app."
+  if open -a /Applications/WayIsland.app; then
+    echo "[3/3] Installed and launched /Applications/WayIsland.app."
+  else
+    echo "Error: Installed /Applications/WayIsland.app, but failed to launch automatically." >&2
+    exit 1
+  fi
 else
+  echo "[3/3] Installed /Applications/WayIsland.app."
   echo "Launch with: open -a /Applications/WayIsland.app"
 fi

@@ -390,7 +390,8 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             resetLabel: stabilizedLabel,
             plan: newSlot.plan,
             source: newSlot.source,
-            available: newSlot.available
+            available: newSlot.available,
+            sampledEpoch: newSlot.sampledEpoch
         )
     }
 
@@ -408,7 +409,17 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
             }
         }
         for s in updated {
-            byKind[s.harness] = Self.stabilizeResetJitter(newSlot: s, previous: byKind[s.harness])
+            byKind[s.harness] = Self.stabilizeResetJitter(newSlot: s, previous: byKind[s.harness], nowEpoch: nowEpoch)
+        }
+        // Keep any previously cached Antigravity countdown fresh & invalidate if past reset time.
+        if let agyPrev = byKind[.antigravity], agyPrev.available,
+           let refreshedAgy = AntigravityAdapter.resolveCachedSlot(
+               cached: agyPrev,
+               sampledEpoch: agyPrev.sampledEpoch ?? prev?.updatedEpoch ?? 0,
+               nowEpoch: nowEpoch,
+               probeFailed: false
+           ) {
+            byKind[.antigravity] = refreshedAgy
         }
         var mergedSlots: [HarnessQuotaSlot] = orderedKinds.compactMap { byKind[$0] }
         for s in updated where !mergedSlots.contains(where: { $0.harness == s.harness }) {
@@ -796,8 +807,22 @@ public final class MultiHarnessStateCollector: @unchecked Sendable {
               let decoded = try? JSONDecoder().decode(QuotaSummary.self, from: data) else {
             return nil
         }
-        let age = Int(Date().timeIntervalSince1970) - decoded.updatedEpoch
-        return (age >= 0 && age <= maxAgeSec) ? decoded : nil
+        let nowEpoch = Int(Date().timeIntervalSince1970)
+        let age = nowEpoch - decoded.updatedEpoch
+        guard age >= 0 && age <= maxAgeSec else { return nil }
+        let refreshedSlots = decoded.slots.map { slot -> HarnessQuotaSlot in
+            if slot.harness == .antigravity, slot.available,
+               let resolved = AntigravityAdapter.resolveCachedSlot(
+                   cached: slot,
+                   sampledEpoch: slot.sampledEpoch ?? decoded.updatedEpoch,
+                   nowEpoch: nowEpoch,
+                   probeFailed: false
+               ) {
+                return resolved
+            }
+            return slot
+        }
+        return QuotaSummary(slots: refreshedSlots, updatedEpoch: decoded.updatedEpoch)
     }
 
     private func saveQuotaCache(_ q: QuotaSummary) {

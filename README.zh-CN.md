@@ -36,7 +36,7 @@ git clone https://github.com/waystudio-dev/way-island.git && cd way-island && ma
 准备直接安装到 `/Applications/WayIsland.app`：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.5/Scripts/install.sh | bash
 ```
 
 <sub>Apple Silicon · macOS 15.0+ · 需 Xcode（Swift 6+）本机编译约 20 秒 · [官网](https://island.waystudio.dev/)</sub>
@@ -71,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scr
 **WayIsland 采用 MIT 协议 100% 免费开源。** 零付费墙、零授权校验、零遥测，直接从本仓库按你的 macOS SDK 本地编译运行。
 
 - **官网：** [https://island.waystudio.dev/](https://island.waystudio.dev/)
-- **源码发布页（`v1.0.4`）：** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.4)
+- **源码发布页（`v1.0.5`）：** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.5)
 
 ---
 
@@ -133,10 +133,10 @@ flowchart LR
 
 ## 快速开始
 
-### 一行源码编译（固定 `v1.0.4`）
+### 一行源码编译（固定 `v1.0.5`）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.5/Scripts/install.sh | bash
 ```
 
 需要本机安装完整 **Xcode（Swift 6+）**，会在本地编译出 ad-hoc 签名的应用（若 tag 拉取失败会直接报错退出，不会静默回退 `main`）。macOS 27.3+ 会附带原生实时活动扩展：在支持灵动岛的机型显示于灵动岛，其他机型显示于菜单栏；macOS 15.0–27.2 自动启用刘海胶囊 / 菜单栏模式，并安装到 `/Applications/WayIsland.app`。
