@@ -141,6 +141,7 @@ final class StateStore: ObservableObject {
 
     init(isDemoMode: Bool = false) {
         self.isDemoMode = isDemoMode
+        self.buildingName = isDemoMode ? AppConstants.defaultBuildingName : AppConfig.shared.buildingName
         self.flashLite = FlashLiteSecretaryService(isDemoMode: isDemoMode)
         #if AGENT_ISLAND_PRO
         self.proAddon = isDemoMode ? NoOpProAddonProvider() : ProAddonBridge()
@@ -165,7 +166,7 @@ final class StateStore: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self else { return }
-                self.buildingName = AppConfig.shared.buildingName
+                self.buildingName = self.isDemoMode ? AppConstants.defaultBuildingName : AppConfig.shared.buildingName
                 self.refreshDetectionStatus()
                 if let snap = self.snapshot {
                     LiveActivityBridge.shared.sync(

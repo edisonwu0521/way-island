@@ -31,7 +31,7 @@ enum SecretaryPriority: Int, Equatable {
         case .urgent: return L10n.t("需要关注", "Needs Attention")
         case .warn:   return L10n.t("容量预警", "Context High")
         case .active: return L10n.t("实时值守", "Monitoring")
-        case .calm:   return L10n.t("全楼待命", "All Idle")
+        case .calm:   return L10n.t("全部空闲", "All Idle")
         }
     }
 }
@@ -67,7 +67,7 @@ enum SecretaryBriefingEngine {
                     priority: .calm,
                     tag: L10n.t("同步中", "Syncing"),
                     projectName: AppConfig.shared.buildingName,
-                    headline: L10n.t("我是你的 \(AppConfig.shared.buildingName) 看台秘书，正在同步各部门最新动态…", "\(AppConfig.shared.buildingName) Secretary is syncing all active workspaces…"),
+                    headline: L10n.t("我是你的 \(AppConfig.shared.buildingName) AI 秘书，正在同步各房间最新动态…", "\(AppConfig.shared.buildingName) AI Secretary is syncing all active workspaces…"),
                     detail: L10n.t("零消耗实时监测本地工作区状态，随时响应。", "Read-only local monitoring · zero API cost."),
                     timestampEpoch: 0,
                     targetProjectId: nil,
@@ -176,7 +176,7 @@ enum SecretaryBriefingEngine {
                 detail = "「\(hit.conv.title)」" + (rawDetail.isEmpty ? "" : " · \(rawDetail)")
             } else {
                 prio = .active
-                tag = L10n.t("未读", "Unread")
+                tag = L10n.t("有未读", "Unread")
                 headline = L10n.t("「\(hit.conv.title)」已完成，有未读回复。", "\"\(hit.conv.title)\" finished with unread updates.")
                 detail = rawDetail.isEmpty ? L10n.t("点击卡片可切至对应部门，或直接跳转对话。", "Click to inspect or jump to the session.") : rawDetail
             }
@@ -318,9 +318,9 @@ enum SecretaryBriefingEngine {
                     SecretaryBriefingItem(
                         id: "p4::digest",
                         priority: .active,
-                        tag: L10n.t("全楼简报", "Floor Digest"),
+                        tag: L10n.t("办公室简报", "Office Digest"),
                         projectName: topRunProj?.name ?? AppConfig.shared.buildingName,
-                        headline: L10n.t("全楼 \(s.totalRunning) 条主线（\(s.totalOnlineWorkers) 名员工）正在工位工作\(cacheNote)。", "\(s.totalRunning) active threads (\(s.totalOnlineWorkers) workers) running\(cacheNote)."),
+                        headline: L10n.t("办公室 \(s.totalRunning) 条主线（\(s.totalOnlineWorkers) 名员工）正在工位运行中\(cacheNote)。", "\(s.totalRunning) active threads (\(s.totalOnlineWorkers) workers) running\(cacheNote)."),
                         detail: topRunProj.map { L10n.t("最活跃部门：\($0.name) · \($0.latestSummary)", "Busiest: \($0.name) · \($0.latestSummary)") } ?? L10n.t("悬停像素员工或工位可查看模型、记忆容量与最新进展。", "Hover any worker for model, context & status."),
                         timestampEpoch: snap.generatedAtEpoch,
                         targetProjectId: topRunProj?.id,
@@ -333,10 +333,10 @@ enum SecretaryBriefingEngine {
                     SecretaryBriefingItem(
                         id: "p4::calm",
                         priority: .calm,
-                        tag: L10n.t("全楼待命", "Standby"),
+                        tag: L10n.t("全部空闲", "Standby"),
                         projectName: AppConfig.shared.buildingName,
-                        headline: L10n.t("老板，全楼 \(s.totalProjects) 个部门均处于空闲值守状态，无待办积压。", "All \(s.totalProjects) rooms are idle with no pending queue."),
-                        detail: L10n.t("全楼 \(s.totalOnlineWorkers) 名员工待命中\(cacheNote) · 随时下达新任务。", "\(s.totalOnlineWorkers) workers standing by\(cacheNote)."),
+                        headline: L10n.t("办公室 \(s.totalProjects) 个房间均处于空闲状态，无待办积压。", "All \(s.totalProjects) rooms are idle with no pending queue."),
+                        detail: L10n.t("共 \(s.totalOnlineWorkers) 名员工待命中\(cacheNote) · 随时下达新任务。", "\(s.totalOnlineWorkers) workers standing by\(cacheNote)."),
                         timestampEpoch: snap.generatedAtEpoch,
                         targetProjectId: nil,
                         targetConversationId: nil,

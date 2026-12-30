@@ -119,7 +119,7 @@ public struct AgentIslandAttributes: ActivityAttributes {
 
     public var workspaceName: String
 
-    public init(workspaceName: String = "WayIsland HQ") {
+    public init(workspaceName: String = "WayIsland") {
         self.workspaceName = workspaceName
     }
 }

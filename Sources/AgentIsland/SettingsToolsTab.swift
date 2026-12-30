@@ -8,7 +8,7 @@ struct SettingsToolsTab: View {
 
     var body: some View {
         Form {
-            Section(L10n.t("已接入的 5 款 AI 编程工具（只读读取本地日志）", "5 Supported Coding Tools (Strictly Read-Only)")) {
+            Section(L10n.t("AI 编程工具（自动识别，仅只读）", "AI Coding Tools (Auto-Detected, Read-Only)")) {
                 ForEach(HarnessKind.allCases, id: \.rawValue) { kind in
                     let status = store.harnessDetectionStatus.first { $0.kind == kind }
                     let installed = status?.installed ?? false
@@ -52,13 +52,13 @@ struct SettingsToolsTab: View {
                 }
             }
 
-            Section(L10n.t("可选探测开关", "Optional Probes")) {
-                Toggle(L10n.t("Antigravity 自动查询剩余额度（每 5 分钟运行 agy usage --json）", "Antigravity auto-check quota (runs agy usage --json every 5m)"), isOn: $agyQuotaPolling)
+            Section(L10n.t("额外提醒与额度", "Additional Checks")) {
+                Toggle(L10n.t("每 5 分钟查看 Antigravity 剩余额度（默认关闭）", "Check Antigravity remaining quota every 5 min (off by default)"), isOn: $agyQuotaPolling)
                     .onChange(of: agyQuotaPolling) { _, val in
                         AppConfig.shared.antigravityQuotaPollingEnabled = val
                         if val { store.forceRefresh(refreshQuotas: true) }
                     }
-                Toggle(L10n.t("同时扫描 CodeBuddy CLI 会话 (~/.codebuddy)", "Also scan CodeBuddy CLI sessions (~/.codebuddy)"), isOn: $scanCodeBuddy)
+                Toggle(L10n.t("同时读取终端中的 CodeBuddy 对话", "Also show terminal CodeBuddy sessions"), isOn: $scanCodeBuddy)
                     .onChange(of: scanCodeBuddy) { _, val in
                         AppConfig.shared.scanCodeBuddyCLI = val
                         store.forceRefresh(refreshQuotas: false)

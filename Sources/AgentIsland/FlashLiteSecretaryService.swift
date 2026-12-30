@@ -536,7 +536,7 @@ final class FlashLiteSecretaryService: ObservableObject {
 
         let sysPrompt = !L10n.isEnglish
             ? """
-              你是 \(AppConfig.shared.buildingName) 巡楼秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
+              你是 \(AppConfig.shared.buildingName) AI 秘书。请将多个工作对话的未读动态翻译给老板快速拍板。
               必须严格输出 JSON 对象：{"items":[{"convId":"...","category":"decision|error|done","summary":"不超过28字简体中文大白话，说清是卡住等你定什么、报什么错、还是完成了什么","quickReplies":["不超过12字的简短批复草稿，仅当category为decision或error且确实需要回复时提供1-2个，否则空数组"]}]}。
               严禁编造事实、严禁出现$费用、保留关键技术名词。
               """
@@ -608,7 +608,7 @@ final class FlashLiteSecretaryService: ObservableObject {
         }
     }
 
-    // MARK: - 2. 离席归来接风简报 & 一键巡楼简报
+    // MARK: - 2. 离席归来接风简报 & 一键办公室简报
 
     private func registerAwayObservers() {
         sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -703,9 +703,9 @@ final class FlashLiteSecretaryService: ObservableObject {
 
         let sysPrompt = !L10n.isEnglish
             ? """
-              你是 \(AppConfig.shared.buildingName) 巡楼秘书。
-              请根据提供的全楼快照，给老板做一次简短精干的口播汇总。
-              严格输出 JSON：{"headline":"一句总览(<=26字)","bullets":["最多3条要点，每条<=28字，提到具体部门/未读/远程GPU主机/高水位等真实情况"]}。
+              你是 \(AppConfig.shared.buildingName) AI 秘书。
+              请根据提供的办公室快照，给老板做一次简短精干的口播汇总。
+              严格输出 JSON：{"headline":"一句总览(<=26字)","bullets":["最多3条要点，每条<=28字，提到具体房间/有未读/远程GPU主机/容量偏高等真实情况"]}。
               严禁编造事实、严禁出现$费用、语气干练自然。
               """
             : """
@@ -715,7 +715,7 @@ final class FlashLiteSecretaryService: ObservableObject {
               Never invent facts, never mention $ costs, keep it crisp and natural.
               """
         let prefix = !L10n.isEnglish
-            ? (isManualTour ? "老板点名要看【即时全楼巡检简报】" : "老板刚离开电脑约 \(awayMinutes) 分钟回来，请做【离席接风简报】")
+            ? (isManualTour ? "老板点名要看【即时办公室简报】" : "老板刚离开电脑约 \(awayMinutes) 分钟回来，请做【离席接风简报】")
             : (isManualTour ? "The developer requested an immediate floor check-in." : "The developer just returned after ~\(awayMinutes) minutes away.")
 
         let expectedGen = serviceGeneration
@@ -997,7 +997,7 @@ final class FlashLiteSecretaryService: ObservableObject {
         }
     }
 
-    // MARK: - 4. Agent HQ 像素剧场
+    // MARK: - 4. 像素办公室剧场
 
     private func processTheaterBubblesIfNeeded(snapshot: IslandSnapshot) {
         guard !isTheaterInFlight else { return }
@@ -1075,9 +1075,9 @@ final class FlashLiteSecretaryService: ObservableObject {
 
         let sysPrompt = !L10n.isEnglish
             ? """
-              你正在给像素办公大楼里的员工头顶生成超短实时吐槽/工作气泡。
+              你正在给像素办公室里的员工头顶生成超短实时吐槽/工作气泡。
               严格输出 JSON：{"bubbles":{"传入的id":"不超过12字(含中文)的可爱/接地气真实工作气泡"}}。
-              必须紧扣传入的真实数字或动作（如高水位提示/compact、报错求助、GPU算力运行、Codex协同），禁止瞎编不存在的数据，禁止出现$金额。
+              必须紧扣传入的真实数字或动作（如容量偏高提示/compact、报错求助、GPU算力运行、Codex协同），禁止瞎编不存在的数据，禁止出现$金额。
               """
             : """
               Write ultra-short, grounded speech bubbles for pixel-office workers based strictly on their real status.
@@ -1160,13 +1160,13 @@ final class FlashLiteSecretaryService: ObservableObject {
             : (L10n.isEnglish ? "[Recent Conversation]\n\(priorTurns.joined(separator: "\n"))\n\n" : "【近期对话】\n\(priorTurns.joined(separator: "\n"))\n\n")
 
         isChatLoading = true
-        let digest = snapshot.map { buildSanitizedFloorDigest(snapshot: $0, includeDiff: false) } ?? L10n.t("暂无全楼快照。", "No workspace snapshot yet.")
+        let digest = snapshot.map { buildSanitizedFloorDigest(snapshot: $0, includeDiff: false) } ?? L10n.t("暂无办公室快照。", "No workspace snapshot yet.")
         let sysPrompt = L10n.isEnglish ? """
-        You are the \(AppConfig.shared.buildingName) Secretary. The user is asking about current workspace status from the macOS HUD.
+        You are the \(AppConfig.shared.buildingName) AI Secretary. The user is asking about current workspace status from the macOS HUD.
         Answer strictly from the provided redacted snapshot in 2-4 concise English sentences, citing specific rooms, sessions, VRAM, or quota numbers. If something is missing, say you don't know. Never fabricate details or mention dollar costs.
         """ : """
-        你是 \(AppConfig.shared.buildingName) 看台秘书。老板在桌面悬浮岛直接向你打字问询当前全楼状态。
-        请严格依据下面提供的【实时全楼快照】回答，用 2-4 句自然简明中文作答，指出具体部门、对话、显存或额度数字；快照里没有的明确说明不知道，严禁编造，严禁输出 $ 美元开销数字。
+        你是 \(AppConfig.shared.buildingName) AI 秘书。老板在桌面悬浮岛直接向你打字问询当前办公室状态。
+        请严格依据下面提供的【实时办公室快照】回答，用 2-4 句自然简明中文作答，指出具体房间、对话、显存或额度数字；快照里没有的明确说明不知道，严禁编造，严禁输出 $ 美元开销数字。
         """
 
         let expectedGen = serviceGeneration
@@ -1232,7 +1232,7 @@ final class FlashLiteSecretaryService: ObservableObject {
         refreshUsageSummary()
 
         guard isEnabled else {
-            emitBubble(L10n.t("秘书参谋暂未开启", "AI Secretary is off"))
+            emitBubble(L10n.t("AI 秘书暂未开启", "AI Secretary is off"))
             return
         }
         guard usageSummary.hasKey else {
@@ -1334,7 +1334,7 @@ final class FlashLiteSecretaryService: ObservableObject {
             Output strict JSON only:
             {"bubble":"5 to 12 word casual first-person status line without quotes","role":"1 short sentence summarizing current responsibility","progress":"1 to 2 concise sentences describing latest progress or blockers"}
             """ : """
-            你是 \(AppConfig.shared.buildingName) 像素办公室里的这位员工「\(safeRole)」，看台秘书刚刚走到你工位旁问你「老板问你在忙啥呢？」。
+            你是 \(AppConfig.shared.buildingName) 像素办公室里的这位员工「\(safeRole)」，AI 秘书刚刚走到你工位旁问你「老板问你在忙啥呢？」。
             请严格依据提供的脱敏工位状态回答，严禁编造不存在的操作或出现 $ 金额。
             严格输出 JSON：
             {"bubble":"10到22字的第一人称接地气口语汇报，适合头顶像素气泡，不带引号","role":"1句话大白话概括自己当前分工","progress":"1到2句话大白话汇报最新进展与卡点（若已空闲或完工，如实说明上次完成了什么）"}

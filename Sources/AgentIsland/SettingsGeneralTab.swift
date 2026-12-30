@@ -51,7 +51,7 @@ struct SettingsGeneralTab: View {
 
             Section(L10n.t("版本更新", "Updates")) {
                 HStack {
-                    Text(L10n.t("默认不后台联网；仅在点击时查询一次 GitHub Releases。", "Zero background polling; checks GitHub Releases only when clicked."))
+                    Text(L10n.t("平时保持安静不联网，仅在点击检查更新时查询新版本。", "Stays offline by default; checks for updates only when clicked."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()

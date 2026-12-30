@@ -88,9 +88,9 @@ enum Formatters {
 
     static func statusLabel(_ status: String) -> String {
         switch status {
-        case "working":     return L10n.t("工作中", "Working")
+        case "working":     return L10n.t("运行中", "Running")
         case "needs_reply": return L10n.t("待回复", "Reply")
-        case "unread":      return L10n.t("未读", "Unread")
+        case "unread":      return L10n.t("有未读", "Unread")
         case "waiting":     return L10n.t("后台等待", "Waiting")
         default:            return L10n.t("空闲", "Idle")
         }
@@ -138,13 +138,13 @@ enum Formatters {
 
     static func poseLabel(_ pose: String) -> String {
         switch pose {
-        case "needs_reply", "hand_raising": return L10n.t("待回复", "Needs reply")
-        case "unread_sign":                 return L10n.t("未读", "Unread")
-        case "coding", "typing", "researching", "thinking": return L10n.t("工作中", "Working")
+        case "needs_reply", "hand_raising": return L10n.t("待回复", "Reply")
+        case "unread_sign":                 return L10n.t("有未读", "Unread")
+        case "coding", "typing", "researching", "thinking": return L10n.t("运行中", "Running")
         case "walking":                     return L10n.t("跨对话协作", "Collaborating")
         case "waiting_bg", "coffee":        return L10n.t("后台等待", "Waiting")
-        case "sleeping":                    return L10n.t("空闲休息", "Sleeping")
-        default:                            return L10n.t("空闲休息", "Idle")
+        case "sleeping":                    return L10n.t("空闲", "Idle")
+        default:                            return L10n.t("空闲", "Idle")
         }
     }
 

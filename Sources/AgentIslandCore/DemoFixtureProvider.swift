@@ -1,7 +1,7 @@
 import Foundation
 
 /// 100% synthetic bilingual multi-harness demo data for `--demo`, screenshots & GIF recording.
-/// Generates 6 balanced departments + Coffee Lounge filling the 2x4 Agent HQ floor cleanly.
+/// Generates 6 balanced departments + Coffee Lounge filling the 2x4 Pixel Office floor cleanly.
 public enum DemoFixtureProvider {
     public static func buildSnapshot(officeModeEnabled: Bool = true, isEnglish: Bool = L10n.isEnglish) -> IslandSnapshot {
         let now = Int(Date().timeIntervalSince1970)
@@ -75,7 +75,7 @@ public enum DemoFixtureProvider {
         let webCodex = ConversationItem(
             id: "codex:demo-cdx-1", source: .codex,
             title: t("审查鉴权中间件边界", "Audit auth middleware"),
-            preview: t("已给出 3 条修复建议，待确认", "3 edge-case fixes ready for review"),
+            preview: t("已给出 3 条修复建议，有未读回复", "3 edge-case fixes ready to read"),
             isRunning: false, isUnread: true, isPinned: false, isSwarm: false,
             goalTitle: "", goalLine: "", stepCount: 0, updatedEpoch: now - 90,
             workspacePath: "~/projects/web-platform", nativeSessionId: "demo-cdx-1",
@@ -97,21 +97,21 @@ public enum DemoFixtureProvider {
             estimatedCostUsd: nil, subagentsCostUsd: nil, activeBgCount: 1,
             backgroundTasks: [BackgroundTaskItem(id: "cc-t1", kind: "subagent", title: t("验证数据集切片", "Validate dataset split"), status: "waiting", commandOrPrompt: "", logTail: "")],
             checkpointsCount: 0, activeCheckpointTitle: "",
-            lastActivity: t("等待确认是否切换为 64 batch size", "Waiting for confirmation on batch size 64"),
+            lastActivity: t("auth-fix 单元测试已通过，等待回复是否提交", "auth-fix unit tests passed — awaiting reply"),
             codexActive: false, codexTask: nil
         )
         let mlClaude = ConversationItem(
             id: "cc:demo-cc-1", source: .claudeCode,
-            title: t("特征管线提速与调参", "Speed up ETL pipeline"),
-            preview: t("请问是否切换为 64 batch size 重跑验证？", "Switch batch size to 64 and re-run eval?"),
+            title: t("auth-fix 鉴权单元测试", "auth-fix unit tests"),
+            preview: t("auth-fix 单元测试已通过，要不要顺手提交改动？", "auth-fix unit tests passed — ready to commit?"),
             isRunning: false, isUnread: false, isPinned: false, isSwarm: true,
-            goalTitle: "Feature Pipeline v3", goalLine: "Cut ETL runtime by 40%",
+            goalTitle: "Auth Fix v2", goalLine: "Verify edge-case unit tests",
             stepCount: 14, updatedEpoch: now - 45,
-            needsInput: true, needsInputReason: t("等待你确认是否切换 batch size", "Confirm switching batch size to 64"),
+            needsInput: true, needsInputReason: t("正在等你回复是否提交 auth-fix 改动", "Waiting for reply to commit auth-fix changes"),
             workspacePath: "~/projects/ml-pipeline", nativeSessionId: "demo-cc-1",
             resumeCommand: "claude --resume demo-cc-1", telemetry: ccTel,
             workers: [
-                WorkerItem(id: "cc:demo-cc-1:main", conversationId: "cc:demo-cc-1", source: .claudeCode, name: t("主对话", "Main"), role: t("主对话", "Main"), avatarKey: "amber", model: "Claude Sonnet", workspaceMode: "inherit", status: "needs_reply", actionPose: "needs_reply", mentionTarget: "", stepCount: 14, assignedTask: t("特征管线提速", "Feature pipeline tuning"), latestPost: t("需要确认 batch size 是否调到 64", "Waiting to confirm batch size = 64"), latestPostEpoch: now - 45, hasRecentBubble: true, needsInput: true, needsInputReason: t("等待确认 batch size", "Confirm batch size"), isMainConversation: true, telemetry: ccTel),
+                WorkerItem(id: "cc:demo-cc-1:main", conversationId: "cc:demo-cc-1", source: .claudeCode, name: t("主对话", "Main"), role: t("主对话", "Main"), avatarKey: "amber", model: "Claude Sonnet", workspaceMode: "inherit", status: "needs_reply", actionPose: "needs_reply", mentionTarget: "", stepCount: 14, assignedTask: t("auth-fix 单元测试", "auth-fix unit tests"), latestPost: t("auth-fix 单元测试已通过，要不要顺手提交改动？", "auth-fix unit tests passed — ready to commit?"), latestPostEpoch: now - 45, hasRecentBubble: true, needsInput: true, needsInputReason: t("待回复 · 是否提交改动", "Reply · Ready to commit?"), isMainConversation: true, telemetry: ccTel),
                 WorkerItem(id: "cc:demo-cc-1:eval", conversationId: "cc:demo-cc-1", source: .claudeCode, name: "sub-eval", role: t("分身", "Subagent"), avatarKey: "orange", model: "Claude Haiku", workspaceMode: "inherit", status: "waiting", actionPose: "waiting_bg", mentionTarget: "", stepCount: 5, assignedTask: t("基线对比", "Baseline eval"), latestPost: t("等待主线程确认参数", "Waiting on lead parameters"), latestPostEpoch: now - 60, hasRecentBubble: false, isMainConversation: false, telemetry: nil)
             ]
         )

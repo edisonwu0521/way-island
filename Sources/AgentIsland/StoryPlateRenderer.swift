@@ -450,7 +450,7 @@ private struct AlertDioramaPlate: View {
 
             VStack(spacing: 18) {
                 ZStack(alignment: .top) {
-                    RoomRugFloor(fillHex: 0xD7E4DD, weaveHex: 0xCFE0D7, borderHex: 0xFF5A5F)
+                    RoomRugFloor(fillHex: 0xEFE5E5, weaveHex: 0xE7DADA, borderHex: 0xFF5A5F)
 
                     VStack(spacing: 9) {
                         DeptSignHeader(
@@ -462,7 +462,7 @@ private struct AlertDioramaPlate: View {
                             progressColor: Color(red: 0.96, green: 0.62, blue: 0.34)
                         )
                         // Red waiting timer pill cleanly below room header
-                        Text(isEN ? "CC · ml-pipeline · 14s" : "CC · 等你拍板 · 9s")
+                        Text(isEN ? "CC · Reply · 14s" : "CC · 待回复 · 9s")
                             .font(isEN
                                   ? .system(size: 11, weight: .bold, design: .monospaced)
                                   : .system(size: 11, weight: .bold))
@@ -536,7 +536,7 @@ private struct AlertDioramaPlate: View {
 
                 HStack(spacing: 8) {
                     Circle().fill(Color(red: 1.0, green: 0.34, blue: 0.34)).frame(width: 7, height: 7)
-                    Text(isEN ? "Waiting on you · Confirm batch size = 64" : "等你拍板 · 确认将 batch size 改为 64")
+                    Text(isEN ? "Reply needed · auth-fix unit tests passed — ready to commit?" : "待回复 · auth-fix 单元测试已通过，要不要顺手提交改动？")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.84))
                     Spacer()

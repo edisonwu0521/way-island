@@ -73,10 +73,10 @@ final class RedLightApprovalTheater {
         activeRoomRect = roomRect
         self.startedAt = startedAt ?? Date()
 
-        // Dim outer world gently (positioned centered)
+        // Keep the sunlit office crisp & bright (no dark global scrim over rooms)
         dimNode.size = worldSize
         dimNode.position = CGPoint(x: worldSize.width / 2, y: worldSize.height / 2)
-        dimNode.isHidden = false
+        dimNode.isHidden = true
 
         // Frame the active room with pulsing red lamp border
         let rectPath = CGPath(roundedRect: roomRect.insetBy(dx: 2, dy: 2), cornerWidth: 10, cornerHeight: 10, transform: nil)
@@ -137,11 +137,10 @@ final class RedLightApprovalTheater {
 
     private func refreshTimerLabel(source: HarnessKind, projectName: String) {
         let elapsed = max(0, Int(Date().timeIntervalSince(startedAt)))
-        let shortName = projectName.count > 12 ? String(projectName.prefix(11)) + "…" : projectName
         if L10n.isEnglish {
-            badgeLabel.text = "\(source.shortCode) · \(shortName) · \(elapsed)s"
+            badgeLabel.text = "\(source.shortCode) · Reply · \(elapsed)s"
         } else {
-            badgeLabel.text = "\(source.shortCode) · 等你拍板 · \(elapsed)s"
+            badgeLabel.text = "\(source.shortCode) · 待回复 · \(elapsed)s"
         }
     }
 

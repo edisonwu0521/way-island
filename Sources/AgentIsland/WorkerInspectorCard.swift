@@ -813,7 +813,7 @@ struct SidebarInspectorView: View {
         }
         .buttonStyle(.plain)
         .disabled(isAskingThisWorker)
-        .help(L10n.t("派看台秘书走过去问 TA 当前在忙什么", "Send HQ Secretary to ask for a live status check"))
+        .help(L10n.t("派 AI 秘书走过去问 TA 当前在忙什么", "Send AI Secretary to ask for a live status check"))
     }
 
     private func detailBlock<Content: View>(

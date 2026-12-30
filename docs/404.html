@@ -5,23 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#07080A" />
   <title>Page Not Found — WayIsland</title>
-  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="icon" type="image/svg+xml" href="/assets/way-monogram-01-software.svg" />
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/assets/way-site.css?v=20261229e" />
+  <link rel="stylesheet" href="/assets/way-site.css?v=20261230m" />
 </head>
-<body>
+<body data-title-zh="页面不存在 — WayIsland" data-title-en="Page Not Found — WayIsland">
+  <div class="ambient-mist" aria-hidden="true"></div>
+  <div class="ambient-glow" aria-hidden="true"></div>
   <header class="topbar">
-    <div class="shell topbar-inner">
+    <div class="topbar-inner">
       <a class="product-brand" href="/" aria-label="WayIsland Home">
-        <img class="product-icon" src="/assets/apple-touch-icon.png" alt="WayIsland" width="26" height="26" />
+        <img class="product-icon" src="/assets/wayisland-icon.svg?v=3" alt="WayIsland" width="32" height="32" />
         <span>WayIsland</span>
       </a>
-      <nav class="nav-group" aria-label="Primary navigation">
+      <div class="topbar-right">
         <div class="lang-switch" role="group" aria-label="Language">
           <button class="lang-seg" type="button" data-set-lang="en">EN</button>
           <button class="lang-seg" type="button" data-set-lang="zh">中文</button>
         </div>
-      </nav>
+      </div>
     </div>
   </header>
 
@@ -38,50 +40,23 @@
   <footer class="site-footer">
     <div class="shell footer-inner">
       <div class="footer-brand">
-        <img class="footer-wordmark" src="/assets/way-wordmark-sm-paper.svg" alt="Way Studio" width="46" height="15" />
-        <span class="footer-branch">01</span>
+        <a class="footer-brand-link" href="https://waystudio.dev/software" target="_blank" rel="noopener" aria-label="Way Studio">
+          <img class="footer-wordmark" src="/assets/way-wordmark-01-software.svg" alt="Way Studio" width="48" height="16" />
+          <span class="footer-branch">01</span>
+        </a>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <span data-en="MIT Core · Native Swift" data-zh="MIT 开源核心 · 原生 Swift">MIT Core · Native Swift</span>
+        <span data-en="100% MIT · Native Swift" data-zh="100% MIT 开源 · 原生 Swift">100% MIT · Native Swift</span>
       </div>
       <div class="footer-links">
+        <a href="https://waystudio.dev" target="_blank" rel="noopener">Way Studio</a>
         <a href="/privacy" data-en="Privacy" data-zh="隐私政策">Privacy</a>
-        <a href="/terms" data-en="Terms &amp; Refund" data-zh="服务与退款">Terms &amp; Refund</a>
+        <a href="/terms" data-en="Terms" data-zh="服务条款">Terms</a>
         <a href="mailto:support@waystudio.dev">support@waystudio.dev</a>
         <a href="https://github.com/waystudio-dev/way-island" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </footer>
 
-  <script>
-    const LANG_KEY = "wayisland-lang";
-    const langSegs = document.querySelectorAll("[data-set-lang]");
-    let lang = "en";
-    try {
-      const saved = localStorage.getItem(LANG_KEY);
-      lang = (saved === "zh" || saved === "en") ? saved : ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
-    } catch (_) {}
-    function applyLang() {
-      document.documentElement.lang = lang === "zh" ? "zh-Hans" : "en";
-      document.title = lang === "zh" ? "页面不存在 — WayIsland" : "Page Not Found — WayIsland";
-      langSegs.forEach((btn) => {
-        const isActive = btn.getAttribute("data-set-lang") === lang;
-        btn.classList.toggle("active", isActive);
-        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-      });
-      document.querySelectorAll("[data-en]").forEach((el) => {
-        el.textContent = el.getAttribute(lang === "en" ? "data-en" : "data-zh");
-      });
-    }
-    langSegs.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const next = btn.getAttribute("data-set-lang");
-        if (next === lang) return;
-        lang = next;
-        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
-        applyLang();
-      });
-    });
-    applyLang();
-  </script>
+  <script src="/assets/way-subpage.js?v=1" defer></script>
 </body>
 </html>

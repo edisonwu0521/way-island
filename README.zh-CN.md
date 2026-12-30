@@ -2,9 +2,9 @@
 
 # WayIsland（中文说明）
 
-**把你的 Mac 刘海胶囊与实时活动，变成 AI 编程团队的像素办公室。**
+**同时运行多个 AI 编程代理，不必在终端与编辑器之间来回切换。**
 
-纯原生 Swift 打造，支持 **Claude Code (`cc`)**、**Cursor (`cur`)**、**Codex**、**Antigravity (`agy`)**、**WorkBuddy / CodeBuddy** 单用或任意组合。
+WayIsland 把它们安静地收进 Mac 刘海，抬头即可看清谁在运行中、谁在待回复、谁有未读消息，以及各家剩余额度。原生 Swift 打造，支持 **Claude Code**、**Cursor**、**Codex**、**Antigravity** 与 **WorkBuddy / CodeBuddy**。
 
 [![macOS CI](https://github.com/waystudio-dev/way-island/actions/workflows/ci.yml/badge.svg)](https://github.com/waystudio-dev/way-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -19,34 +19,46 @@
 
 ---
 
-![WayIsland 16秒像素指挥楼演示](./docs/assets/demo-zh.gif)
+![WayIsland 16秒像素办公室演示](./docs/assets/demo-zh.gif)
+
+- **一眼分辨状态**：绿灯运行中，红灯待回复，蓝灯有未读，橙火容量偏高，点击即可回到对应的编辑器或终端窗口。
+- **需要安静时切入纯额度模式**：收起像素办公室，仅在刘海保留各家额度环，静默时几乎不占资源。
+- **只读运行，零打扰**：不改动现有工具配置，不安装钩子插件，不上传对话内容，100% MIT 开源免费。
+
+### 试用与安装
+
+先用 100% 模拟数据体验完整 6 房间办公室（完全不读取本机真实对话）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.3/Scripts/install.sh | bash
+git clone https://github.com/waystudio-dev/way-island.git && cd way-island && make demo-zh
 ```
 
-**100% 免费与 MIT 开源（macOS 15.0+，Apple Silicon，需 Xcode Swift 6+）：** [官网](https://island.waystudio.dev/) · **100% 模拟数据演示：** `make demo-zh`
+准备直接安装到 `/Applications/WayIsland.app`：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
+```
+
+<sub>Apple Silicon · macOS 15.0+ · 需 Xcode（Swift 6+）本机编译约 20 秒 · [官网](https://island.waystudio.dev/)</sub>
 
 ![WayIsland 五工具像素办公室与刘海胶囊](./docs/assets/island-showcase-zh.png)
 
 <p align="center">
-  <img src="./docs/assets/preview-overview-zh.png" alt="Agent HQ 中文全楼总览" width="32%" />
-  <img src="./docs/assets/preview-inspector-zh.png" alt="员工详情与秘书碰头询问" width="32%" />
+  <img src="./docs/assets/preview-overview-zh.png" alt="WayIsland 中文像素办公室总览" width="32%" />
+  <img src="./docs/assets/preview-inspector-zh.png" alt="员工详情与 AI 秘书询问" width="32%" />
   <img src="./docs/assets/preview-settings-zh.png" alt="五工具可插拔设置面板" width="32%" />
 </p>
 
 ---
 
-## 为什么做它？
-
-同时开好几个 AI 编程工具并行干活时，最头疼的就是：**谁还在跑、谁在等我拍板、谁的上下文快爆了、各家本周额度还剩多少**。
+## 技术定位与对比
 
 > **与 Pixel Agents、Claude Squad、cmux 的区别：** Pixel Agents 以 VS Code 面板或本地浏览器办公室形态运行，Claude Squad 负责托管 tmux 会话，cmux 是一款需要你切换过去的终端；WayIsland（Way Studio 独立开源项目，与 `agentisland.si` 及 `agent-island.dev` 无关）独立运行、只读监控，跨五款工具把同仓库会话合并成一间像素办公室，绝不接管你的 PTY。
 
 | 对比项 | **WayIsland** | 常见 Electron / 网页看板 |
 | --- | --- | --- |
 | **应用体积** | **约 10 MB** 原生 Swift 应用 | 180–400 MB |
-| **静默状态** | **收起即暂停动画与会话扫描**（纯额度环） | 持续轮询 2–8% |
+| **静默状态** | **收起即暂停动画与会话扫描**（纯额度模式） | 持续轮询 2–8% |
 | **运行时依赖** | **零依赖**（无 Python / Node / 后台服务） | 需要常驻脚本或服务 |
 | **数据安全性** | **100% 只读访问**本地数据库与日志 | 常需注入钩子或常驻守护 |
 | **隐私设计** | **纯本地优先**（AI 秘书与远程 GPU 默认关闭） | 需云端登录或外发数据 |
@@ -59,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.3/Scr
 **WayIsland 采用 MIT 协议 100% 免费开源。** 零付费墙、零授权校验、零遥测，直接从本仓库按你的 macOS SDK 本地编译运行。
 
 - **官网：** [https://island.waystudio.dev/](https://island.waystudio.dev/)
-- **源码发布页（`v1.0.3`）：** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.3)
+- **源码发布页（`v1.0.4`）：** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.4)
 
 ---
 
@@ -77,7 +89,7 @@ WayIsland **绝不修改你的任何编码工具数据、不注入钩子、不�
   - 为加快重启并保留近期动态视图，WayIsland 会在 `~/Library/Caches/WayIsland/` 下保存本地缓存（`telemetry_cache.json` 中的会话标题、简短活动摘要及后台命令/提示词预览与日志尾，可选 AI 摘要 `flash_lite_cache.json`，以及本地跳转日志 `ax_nav.log`）。该目录全程不出本机，删除即可一键清空。
 - **联网说明：**
   - **零遥测，默认零后台联网。** Claude Code、Cursor、Codex、WorkBuddy 全程纯本地读取。
-  - **可选 Antigravity 额度查询（默认关闭）：** 在设置中开启「Antigravity 自动查询剩余额度」后，才会每 5 分钟调用 `agy usage --json`（通过你的 `agy` CLI 联系 Google）；关闭状态下仍可点击菜单手动刷新。
+  - **可选 Antigravity 额度查询（默认关闭）：** 在设置中开启「Antigravity 自动查询剩余额度」后，才会每 5 分钟调用 Antigravity CLI（`agy usage --json`）联系 Google；关闭状态下仍可点击菜单手动刷新。
   - 在可选 AI 秘书与 Antigravity 自动额度查询均未启用（默认状态）时，唯一内置 HTTP 请求是**用户手动点击**菜单里的「检查更新…」（仅向 GitHub Releases 查询最新版本号，不上传任何本地数据）。
   - 可选 AI 秘书（支持 Google Gemini、OpenAI、Anthropic Claude、DeepSeek、OpenRouter、本地免 Key Ollama 及自定义 OpenAI 兼容接口；密钥按接口与域名隔离存本机钥匙串，或仅限官方默认域名读取本地环境变量）与远程 SSH GPU 监控**默认关闭**。
 - **点击跳转涉及的可选 macOS 权限说明：**
@@ -113,18 +125,18 @@ flowchart LR
     B["CodexAdapter\n(state_5.sqlite + JSONL)"] --> C
     A["AntigravityAdapter\n(SQLite + CLI)"] --> C
     E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
-    C --> F["一级刘海胶囊与实时活动\n(1–4 动态额度环 + 看台开关)"]
-    C --> G["二级像素办公区\n(SpriteKit + 双语详情 + 纯本地秘书)"]
+    C --> F["一级刘海胶囊与实时活动\n(1–4 动态额度环 + 办公室开关)"]
+    C --> G["二级像素办公室\n(SpriteKit + 双语详情 + 本地 AI 秘书)"]
 ```
 
 ---
 
 ## 快速开始
 
-### 一行源码编译（固定 `v1.0.3`）
+### 一行源码编译（固定 `v1.0.4`）
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.3/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
 ```
 
 需要本机安装完整 **Xcode（Swift 6+）**，会在本地编译出 ad-hoc 签名的应用（若 tag 拉取失败会直接报错退出，不会静默回退 `main`）。macOS 27.3+ 会附带原生实时活动扩展：在支持灵动岛的机型显示于灵动岛，其他机型显示于菜单栏；macOS 15.0–27.2 自动启用刘海胶囊 / 菜单栏模式，并安装到 `/Applications/WayIsland.app`。
@@ -139,7 +151,7 @@ make privacy    # 脱敏扫描
 make test       # 单元测试
 make build      # 编译打包 ./build/WayIsland.app
 
-# 体验 100% 假数据的 6 房间完整样板楼（不读任何真实记录）
+# 体验 100% 假数据的 6 房间演示办公室（不读任何真实记录）
 make demo-zh    # 或：make demo-en
 
 # （可选）安装到 /Applications/WayIsland.app

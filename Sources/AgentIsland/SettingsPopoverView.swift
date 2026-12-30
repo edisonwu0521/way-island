@@ -76,7 +76,7 @@ struct SettingsPopoverView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
                     HStack(spacing: 6) {
-                        TextField("Agent HQ", text: $buildingName)
+                        TextField(AppConstants.defaultBuildingName, text: $buildingName)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11.5))
                         Button(L10n.t("保存", "Save")) {
@@ -92,7 +92,7 @@ struct SettingsPopoverView: View {
 
                 // Harness toggles
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(L10n.t("已接入工具（单用或任意组合）", "Connected Harnesses (Pick Any)"))
+                    Text(L10n.t("AI 编程工具（自动识别，仅只读）", "AI Coding Tools (Auto-Detected, Read-Only)"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.secondary)
 
@@ -125,7 +125,7 @@ struct SettingsPopoverView: View {
                         }
                     }
 
-                    Toggle(L10n.t("WorkBuddy 同步扫描 CodeBuddy CLI", "Scan CodeBuddy CLI with WorkBuddy"), isOn: $scanCodeBuddy)
+                    Toggle(L10n.t("同时读取终端中的 CodeBuddy 对话", "Also show terminal CodeBuddy sessions"), isOn: $scanCodeBuddy)
                         .font(.system(size: 11))
                         .onChange(of: scanCodeBuddy) { _, v in
                             AppConfig.shared.scanCodeBuddyCLI = v
@@ -143,7 +143,7 @@ struct SettingsPopoverView: View {
                                         store.forceRefresh()
                                     }
                                 }
-                            Text(L10n.t("默认关闭。开启后每 5 分钟通过 agy usage 向 Google 查询额度；关闭时仍可点菜单手动刷新。", "Off by default. When on, runs agy usage every 5 min (contacts Google). Manual Refresh still works when off."))
+                            Text(L10n.t("默认关闭。开启后每 5 分钟通过 Antigravity CLI 刷新剩余额度；关闭时仍可手动刷新。", "Off by default. When on, refreshes remaining quota via Antigravity CLI every 5 min. Manual refresh still works when off."))
                                 .font(.system(size: 9))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -156,7 +156,7 @@ struct SettingsPopoverView: View {
                 // Optional AI Secretary enhancement (off by default)
                 VStack(alignment: .leading, spacing: 6) {
                     Toggle(
-                        L10n.t("AI 秘书增强（关闭 = 纯本地规则简报）", "AI Secretary (off = rule-based local summaries)"),
+                        L10n.t("AI 秘书（关闭 = 本地规则简报）", "AI Secretary (off = local summaries)"),
                         isOn: Binding(
                             get: { flashLite.isEnabled },
                             set: { newValue in

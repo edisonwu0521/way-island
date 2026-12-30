@@ -25,7 +25,7 @@ struct AgentHQPixelView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 10.5, weight: .semibold))
-                            Text(L10n.t("全楼鸟瞰", "All Rooms"))
+                            Text(L10n.t("全部房间", "All Rooms"))
                                 .font(.system(size: 11.5, weight: .semibold))
                         }
                         .padding(.horizontal, 10)
@@ -60,10 +60,10 @@ struct AgentHQPixelView: View {
 
                     HStack(spacing: 6) {
                         if proj.runningCount > 0 {
-                            interactiveTagPill(.running, text: L10n.t("\(proj.runningCount) 运行", "\(proj.runningCount) Run"), color: Color(red: 0.30, green: 0.90, blue: 0.62), bg: Color.green.opacity(0.16))
+                            interactiveTagPill(.running, text: L10n.t("\(proj.runningCount) 运行中", "\(proj.runningCount) Running"), color: Color(red: 0.30, green: 0.90, blue: 0.62), bg: Color.green.opacity(0.16))
                         }
                         if proj.unreadCount > 0 {
-                            interactiveTagPill(.unread, text: L10n.t("\(proj.unreadCount) 未读", "\(proj.unreadCount) Unread"), color: Color(red: 0.28, green: 0.78, blue: 0.98), bg: Color(red: 0.28, green: 0.78, blue: 0.98).opacity(0.18))
+                            interactiveTagPill(.unread, text: L10n.t("\(proj.unreadCount) 有未读", "\(proj.unreadCount) Unread"), color: Color(red: 0.28, green: 0.78, blue: 0.98), bg: Color(red: 0.28, green: 0.78, blue: 0.98).opacity(0.18))
                         }
                         let projNeedsInput = proj.conversations.filter { $0.isWaitingInput }.count
                         if projNeedsInput > 0 {
@@ -118,7 +118,7 @@ struct AgentHQPixelView: View {
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
 
-                        Text(L10n.t("办公大厅", "Floor"))
+                        Text(L10n.t("像素办公室", "Pixel Office"))
                             .font(.system(size: 9.5, weight: .semibold))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -133,15 +133,15 @@ struct AgentHQPixelView: View {
                     if let s = summary {
                         HStack(spacing: 4) {
                             metricBadge(L10n.t("\(s.totalProjects) 部门", "\(s.totalProjects) Depts"), color: .white.opacity(0.80), bg: .white.opacity(0.08))
-                            interactiveTagPill(.running, text: L10n.t("\(s.totalRunning) 运行", "\(s.totalRunning) Run"), color: Color(red: 0.30, green: 0.90, blue: 0.62), bg: Color.green.opacity(0.16))
+                            interactiveTagPill(.running, text: L10n.t("\(s.totalRunning) 运行中", "\(s.totalRunning) Running"), color: Color(red: 0.30, green: 0.90, blue: 0.62), bg: Color.green.opacity(0.16))
                             if s.totalUnread > 0 {
-                                interactiveTagPill(.unread, text: L10n.t("\(s.totalUnread) 未读", "\(s.totalUnread) Unread"), color: Color(red: 0.28, green: 0.78, blue: 0.98), bg: Color(red: 0.28, green: 0.78, blue: 0.98).opacity(0.18))
+                                interactiveTagPill(.unread, text: L10n.t("\(s.totalUnread) 有未读", "\(s.totalUnread) Unread"), color: Color(red: 0.28, green: 0.78, blue: 0.98), bg: Color(red: 0.28, green: 0.78, blue: 0.98).opacity(0.18))
                             }
                             if s.needsInputCount > 0 {
                                 interactiveTagPill(.needsInput, text: L10n.t("✋ \(s.needsInputCount) 待回复", "✋ \(s.needsInputCount) Reply"), color: Color(red: 0.98, green: 0.42, blue: 0.38), bg: Color.red.opacity(0.18))
                             }
                             if s.contextDangerCount + s.contextWarnCount > 0 {
-                                interactiveTagPill(.highContext, text: L10n.t("⚠ \(s.contextDangerCount + s.contextWarnCount) 偏高", "⚠ \(s.contextDangerCount + s.contextWarnCount) High"), color: Color(red: 0.98, green: 0.62, blue: 0.18), bg: Color.orange.opacity(0.18))
+                                interactiveTagPill(.highContext, text: L10n.t("⚠ \(s.contextDangerCount + s.contextWarnCount) 容量偏高", "⚠ \(s.contextDangerCount + s.contextWarnCount) High"), color: Color(red: 0.98, green: 0.62, blue: 0.18), bg: Color.orange.opacity(0.18))
                             }
                             if s.totalActiveBgTasks > 0 {
                                 interactiveTagPill(.background, text: L10n.t("⚙ \(s.totalActiveBgTasks) 后台", "⚙ \(s.totalActiveBgTasks) BG"), color: .cyan, bg: Color.cyan.opacity(0.15))
@@ -201,7 +201,7 @@ struct AgentHQPixelView: View {
 
                     HStack(spacing: 2) {
                         ForEach(ProjectFilterMode.allCases, id: \.self) { mode in
-                            let label = (mode == .all) ? L10n.t("全楼", "All") : L10n.t("活跃", "Active")
+                            let label = (mode == .all) ? L10n.t("全部", "All") : L10n.t("活跃", "Active")
                             Button {
                                 withAnimation(.easeInOut(duration: 0.18)) {
                                     store.filterMode = mode
@@ -256,8 +256,8 @@ struct AgentHQPixelView: View {
                         Text(L10n.t("状态图例与手势", "Status Legend & Gestures"))
                             .font(.system(size: 12, weight: .bold))
                         Text(L10n.t(
-                            "⌨ 工作中 · 📘 小蓝牌+蓝光环：未读 · 📕 小红牌+红光环：待回复\n⚙ 青色齿轮：后台/等待 · 🔥 橙色火焰：容量偏高 · 💤 空闲休息\n来源角标：AGY / CDX / CC / CUR / WB · 全员空闲自动关灯",
-                            "⌨ Running · 📘 Blue badge: Unread · 📕 Red badge: Reply Needed\n⚙ Cyan gear: BG/Waiting · 🔥 Orange flame: High Context · 💤 Idle\nBadges: AGY / CDX / CC / CUR / WB · Empty rooms dim automatically"
+                            "⌨ 运行中 · 📘 小蓝牌+蓝光环：有未读 · 📕 小红牌+红光环：待回复\n⚙ 青色齿轮：后台等待 · 🔥 橙色火焰：容量偏高 · 💤 空闲\n来源角标：AGY / CDX / CC / CUR / WB · 全员空闲自动关灯",
+                            "⌨ Running · 📘 Blue badge: Unread · 📕 Red badge: Reply\n⚙ Cyan gear: BG Waiting · 🔥 Orange flame: High Context · 💤 Idle\nBadges: AGY / CDX / CC / CUR / WB · Empty rooms dim automatically"
                         ))
                             .font(.system(size: 11))
                             .lineSpacing(3)
@@ -370,7 +370,7 @@ struct AgentHQPixelView: View {
                             onInquireWorker: { worker, conv, projName in
                                 sceneController.dispatchSecretaryCheckIn(workerId: worker.id)
                                 if store.isDemoMode {
-                                    let reply = L10n.t("batch 32 跑完，改 64 重跑？", "batch 32 done — retry at 64?")
+                                    let reply = L10n.t("auth-fix 单元测试已通过，要不要顺手提交改动？", "auth-fix unit tests passed — ready to commit?")
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.45) {
                                         sceneController.deliverSecretaryCheckInReply(workerId: worker.id, bubbleText: reply)
                                     }

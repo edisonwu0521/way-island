@@ -3,7 +3,7 @@ import Foundation
 public enum AppConstants {
     public static let appName = "WayIsland"
     public static let displayName = "WayIsland"
-    public static let defaultBuildingName = "WayIsland HQ"
+    public static let defaultBuildingName = "WayIsland"
     public static let defaultBundleId = "io.github.way-island.WayIsland"
     public static let legacyBundleId = "io.github.agent-island.AgentIsland"
     public static let urlScheme = "wayisland"

@@ -41,8 +41,8 @@ private struct IslandShowcaseView: View {
                         .font(.system(size: 20, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                     Text(isEN
-                         ? "Adapts automatically to 1–4 enabled harnesses · Flip Office OFF to drop to ~0% idle CPU"
-                         : "自动适配 1–4 个已启用工具 · 关闭「看台」即可降至 ~0% 静默 CPU")
+                         ? "Adapts automatically to 1–4 enabled harnesses · Switch to Quota-Only Mode to drop to ~0% idle CPU"
+                         : "自动适配 1–4 个已启用工具 · 切换至「纯额度模式」即可降至 ~0% 静默 CPU")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.white.opacity(0.62))
                 }
@@ -109,7 +109,7 @@ private struct IslandShowcaseView: View {
                                         .foregroundStyle(.white.opacity(0.88))
                                         .clipShape(Capsule())
                                 }
-                                Text(isEN ? "\"Speed up ETL pipeline\" — Confirm batch size 64?" : "「ETL 流水线提速」— 确认将批大小改为 64？")
+                                Text(isEN ? "auth-fix unit tests passed — ready to commit?" : "auth-fix 单元测试已通过，要不要顺手提交改动？")
                                     .font(.system(size: 11.5, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.95))
                             }
@@ -134,12 +134,12 @@ private struct IslandShowcaseView: View {
 
                 // Row 2: Expanded Office Mode + Pure Quota Mode
                 HStack(spacing: 26) {
-                    showcaseCard(label: isEN ? "2. Level-1 Expanded · Office Mode" : "2. 一级展开态 · 看台模式") {
+                    showcaseCard(label: isEN ? "2. Level-1 Expanded · Pixel Office" : "2. 一级展开态 · 像素办公室") {
                         VStack(spacing: 10) {
                             HStack {
                                 HStack(spacing: 6) {
                                     Circle().fill(Color(red: 0.24, green: 0.90, blue: 0.60)).frame(width: 8, height: 8)
-                                    Text("Agent HQ")
+                                    Text("WayIsland")
                                         .font(.system(size: 13, weight: .bold))
                                         .foregroundStyle(.white)
                                 }
@@ -183,7 +183,7 @@ private struct IslandShowcaseView: View {
                         .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.white.opacity(0.16), lineWidth: 1))
                     }
 
-                    showcaseCard(label: isEN ? "3. Pure Quota Mode · Office OFF (~0% Idle CPU)" : "3. 纯额度模式 · 看台关闭（~0% 静默 CPU）") {
+                    showcaseCard(label: isEN ? "3. Quota-Only Mode (~0% Idle CPU)" : "3. 纯额度模式（~0% 静默 CPU）") {
                         VStack(spacing: 10) {
                             HStack {
                                 HStack(spacing: 6) {
@@ -228,7 +228,7 @@ private struct IslandShowcaseView: View {
 
     private func officeToggle(isOn: Bool) -> some View {
         HStack(spacing: 5) {
-            Text(isEN ? "Office" : "看台")
+            Text(isEN ? "Office" : "办公室")
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(isOn ? .white.opacity(0.88) : .white.opacity(0.55))
             ZStack(alignment: isOn ? .trailing : .leading) {

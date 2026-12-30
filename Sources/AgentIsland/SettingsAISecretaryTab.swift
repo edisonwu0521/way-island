@@ -70,7 +70,7 @@ private struct SettingsAISecretaryLiveForm: View {
 
                 if selectedCard == .ollama {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L10n.t("连接本机 http://127.0.0.1:11434（仅允许本机回环 HTTP）", "Connects to local http://127.0.0.1:11434 (loopback HTTP only)"))
+                        Text(L10n.t("直接连接本机 Ollama，内容不出电脑（127.0.0.1:11434）。", "Connects directly to local Ollama — nothing leaves your Mac (127.0.0.1:11434)."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         TextField(L10n.t("模型名（如 qwen2.5:7b）", "Model (e.g. qwen2.5:7b)"), text: $draftModel)
@@ -143,14 +143,14 @@ private struct SettingsAISecretaryLiveForm: View {
 
                 // Explicit Privacy Controls (both OFF by default!)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.t("隐私与发送范围控制", "Outbound Privacy Controls"))
+                    Text(L10n.t("发送范围", "Summary Scope"))
                         .font(.subheadline.weight(.semibold))
-                    Toggle(L10n.t("允许发送脱敏对话摘要片段（≤280 字，默认关闭）", "Include redacted message snippets (≤280 chars, off by default)"), isOn: $includeSnippets)
+                    Toggle(L10n.t("总结时参考一小段脱敏对话（默认关闭）", "Include a short redacted message excerpt (off by default)"), isOn: $includeSnippets)
                         .font(.caption)
                         .onChange(of: includeSnippets) { _, val in
                             AppConfig.shared.aiIncludeMessageSnippets = val
                         }
-                    Toggle(L10n.t("允许发送脱敏后台日志尾与进程名（默认关闭）", "Include redacted log tails & process names (off by default)"), isOn: $includeLogs)
+                    Toggle(L10n.t("报错时附带一小段脱敏日志（默认关闭）", "Include a short redacted log excerpt on errors (off by default)"), isOn: $includeLogs)
                         .font(.caption)
                         .onChange(of: includeLogs) { _, val in
                             AppConfig.shared.aiIncludeLogTail = val
@@ -167,12 +167,12 @@ private struct SettingsAISecretaryLiveForm: View {
 
                 // Visual blocked keywords editor
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L10n.t("排除敏感项目关键词", "Excluded Project Keywords"))
+                    Text(L10n.t("跳过的项目", "Skipped Projects"))
                         .font(.caption.weight(.semibold))
-                    Toggle(L10n.t("启用敏感项目隐私排除", "Enable excluded project privacy filter"), isOn: $flashLite.privacyExcludePersonal)
+                    Toggle(L10n.t("跳过不想被总结的私人项目", "Skip private projects from summaries"), isOn: $flashLite.privacyExcludePersonal)
                         .font(.caption)
                     if !flashLite.privacyExcludePersonal {
-                        Text(L10n.t("隐私排除已关闭，下方关键词当前不会生效。", "Privacy exclusion is OFF — keywords below are currently inactive."))
+                        Text(L10n.t("已关闭，下方关键词当前不生效。", "Off — keywords below are currently inactive."))
                             .font(.caption2)
                             .foregroundStyle(.orange)
                     }

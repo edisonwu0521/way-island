@@ -781,7 +781,7 @@ final class HUDPanelController {
 
         menu.addItem(.separator())
 
-        let flashLiteItem = NSMenuItem(title: L10n.t("可选 AI 秘书增强", "Optional AI Secretary"), action: #selector(menuToggleFlashLite), keyEquivalent: "")
+        let flashLiteItem = NSMenuItem(title: L10n.t("可选 AI 秘书", "Optional AI Secretary"), action: #selector(menuToggleFlashLite), keyEquivalent: "")
         flashLiteItem.state = store.flashLite.isEnabled ? .on : .off
         flashLiteItem.target = self
         menu.addItem(flashLiteItem)
@@ -791,7 +791,7 @@ final class HUDPanelController {
         privacyItem.target = self
         menu.addItem(privacyItem)
 
-        let tourItem = NSMenuItem(title: L10n.t("立即生成巡楼简报", "Generate Floor Briefing"), action: #selector(menuManualTourBriefing), keyEquivalent: "")
+        let tourItem = NSMenuItem(title: L10n.t("立即生成办公室简报", "Generate Office Briefing"), action: #selector(menuManualTourBriefing), keyEquivalent: "")
         tourItem.target = self
         tourItem.isEnabled = store.officeModeEnabled && store.flashLite.isReadyAndActive
         menu.addItem(tourItem)
@@ -849,7 +849,7 @@ final class HUDPanelController {
     @objc private func menuCheckForUpdates() { triggerManualUpdateCheck() }
 
     private func triggerManualUpdateCheck() {
-        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.3"
+        let currentVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0.4"
         UpdateChecker.checkLatestRelease(currentVersion: currentVersion) { outcome in
             Task { @MainActor in
                 NSApp.activate(ignoringOtherApps: true)

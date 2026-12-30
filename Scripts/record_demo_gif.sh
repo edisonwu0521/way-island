@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 15-second demo GIF storyboard & converter for Agent Island README.
+# 15-second demo GIF storyboard & converter for WayIsland README.
 # Runs strictly in --demo mode using 100% synthetic fixture data (zero personal data).
 #
 # Storyboard (15s total):
 #   00–03s  Collapsed Dynamic Island notch showing multi-harness quota rings
 #   03–06s  Expanded Level-1 Dynamic Island (metrics + dynamic quota slots + Office switch)
-#   06–11s  Level-2 Agent HQ Pixel Office (AGY+CDX shared room, CC needs-reply, WB schedule, lights-off room)
-#   11–15s  Toggle "看台" switch OFF to pure quota monitoring mode
+#   06–11s  Level-2 WayIsland Pixel Office (AGY+CDX shared room, CC needs-reply, WB schedule, lights-off room)
+#   11–15s  Toggle "办公室" switch OFF to pure quota monitoring mode
 #
 # Usage:
 #   ./Scripts/record_demo_gif.sh --auto                   # Fully automatic in-process 14s GIF (no ffmpeg / no permissions needed)

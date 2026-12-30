@@ -2,9 +2,9 @@
 
 # WayIsland
 
-**Turn your Mac's notch into a live mission control for AI coding agents.**
+**When several AI coding agents run at once, you shouldn't have to hunt across terminals and editors.**
 
-Native Swift macOS notch pill, Live Activity & Pixel Office HQ for **Claude Code (`cc`)**, **Cursor (`cur`)**, **Codex**, **Antigravity (`agy`)**, and **WorkBuddy / CodeBuddy**.
+WayIsland brings them quietly into your Mac's notch — showing who is running, waiting for a reply, unread, or low on quota at a glance. Built in native Swift for **Claude Code**, **Cursor**, **Codex**, **Antigravity**, and **WorkBuddy / CodeBuddy**.
 
 [![macOS CI](https://github.com/waystudio-dev/way-island/actions/workflows/ci.yml/badge.svg)](https://github.com/waystudio-dev/way-island/actions/workflows/ci.yml)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -19,19 +19,33 @@ Native Swift macOS notch pill, Live Activity & Pixel Office HQ for **Claude Code
 
 ---
 
-![WayIsland 16s Pixel Office HQ Demo](./docs/assets/demo-en.gif)
+![WayIsland 16s Pixel Office Demo](./docs/assets/demo-en.gif)
+
+- **Clear state at a glance.** Green is running, red needs a reply, blue has unread output, amber warns on context. Click to return straight to the matching editor or terminal tab.
+- **Quiet when you need focus.** Switch to Quota-Only Mode to fold the pixel office away and keep only remaining quota rings at ~0% idle CPU.
+- **Read-only by design.** Never alters your tool configs, injects hooks, or uploads conversations. 100% free and MIT open source.
+
+### Try or install
+
+Explore the synthetic 6-room demo first without touching any real session data:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.3/Scripts/install.sh | bash
+git clone https://github.com/waystudio-dev/way-island.git && cd way-island && make demo-en
 ```
 
-**100% free & MIT open source (macOS 15.0+, Apple Silicon, Xcode Swift 6+):** [Official Website](https://island.waystudio.dev/) · **Try 100% synthetic demo:** `make demo-en`
+Or build and install directly to `/Applications/WayIsland.app`:
 
-![WayIsland 5-Tool Pixel Office HQ & Mac Notch Pill](./docs/assets/island-showcase.png)
+```bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
+```
+
+<sub>Apple Silicon · macOS 15.0+ · Builds locally with Xcode (Swift 6+) in ~20s · [Official Website](https://island.waystudio.dev/)</sub>
+
+![WayIsland 5-Tool Pixel Office & Mac Notch Pill](./docs/assets/island-showcase.png)
 
 <p align="center">
-  <img src="./docs/assets/preview-overview-en.png" alt="Agent HQ Overview (EN)" width="32%" />
-  <img src="./docs/assets/preview-inspector-en.png" alt="Worker Inspector & Secretary Check-in" width="32%" />
+  <img src="./docs/assets/preview-overview-en.png" alt="WayIsland Pixel Office Overview (EN)" width="32%" />
+  <img src="./docs/assets/preview-inspector-en.png" alt="Worker Inspector & AI Secretary Check-in" width="32%" />
   <img src="./docs/assets/preview-settings-en.png" alt="Pluggable Harness Settings" width="32%" />
 </p>
 
@@ -44,9 +58,7 @@ curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.3/Scr
 
 ---
 
-## Why WayIsland?
-
-If you run multiple AI coding agents in parallel across terminals and editors, you constantly lose track of **who is still running, who is waiting on your reply, whose context is about to overflow, and how much weekly quota is left**.
+## Architecture & Comparison
 
 > **How it differs from Pixel Agents, Claude Squad, and cmux:** Pixel Agents runs as a VS Code panel or local browser office, Claude Squad drives tmux sessions, and cmux is a terminal you switch into. WayIsland (an independent Way Studio project, unaffiliated with `agentisland.si` or `agent-island.dev`) is an **out-of-process, read-only macOS notch observer** across five harnesses that merges same-repo sessions into one room — without taking over your PTY.
 
@@ -66,7 +78,7 @@ If you run multiple AI coding agents in parallel across terminals and editors, y
 **WayIsland is 100% free and open source under the MIT License.** Zero paywalls, zero license checks, zero telemetry. Built locally against your exact macOS SDK from this repository.
 
 - **Official Website:** [https://island.waystudio.dev/](https://island.waystudio.dev/)
-- **Source Release (`v1.0.3`):** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.3)
+- **Source Release (`v1.0.4`):** [GitHub Releases](https://github.com/waystudio-dev/way-island/releases/tag/v1.0.4)
 
 ---
 
@@ -121,17 +133,17 @@ flowchart LR
     A["AntigravityAdapter\n(SQLite + CLI)"] --> C
     E["WorkBuddyAdapter\n(workbuddy.db + CodeBuddy CLI)"] --> C
     C --> F["Level-1 Notch Pill & Live Activity\n(Dynamic Quota Rings + Office Toggle)"]
-    C --> G["Level-2 Pixel HQ\n(SpriteKit + Bilingual Inspector + Local Secretary)"]
+    C --> G["Level-2 Pixel Office\n(SpriteKit + Bilingual Inspector + Local AI Secretary)"]
 ```
 
 ---
 
 ## Quick Start
 
-### One-Line Source Install (Pinned `v1.0.3`)
+### One-Line Source Install (Pinned `v1.0.4`)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.3/Scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/waystudio-dev/way-island/v1.0.4/Scripts/install.sh | bash
 ```
 
 This builds locally against your exact macOS SDK (requires full **Xcode with Swift 6+**, produces a local ad-hoc signed build, and fails closed if the pinned tag cannot be cloned). On macOS 27.3+ it adds the native Live Activity extension — Dynamic Island on supported Macs, menu bar on others; on macOS 15.0–27.2 it uses the floating notch pill / menu bar mode — and installs to `/Applications/WayIsland.app`.

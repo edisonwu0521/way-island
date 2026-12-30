@@ -88,10 +88,10 @@ struct SecretarySidebarView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 5) {
-                                Text(AppConfig.shared.buildingName)
+                                Text(CommandLine.arguments.contains("--demo") ? AppConstants.defaultBuildingName : AppConfig.shared.buildingName)
                                     .font(.system(size: 13.5, weight: .bold))
                                     .foregroundStyle(.white)
-                                Text(L10n.t("看台秘书", "HQ Secretary"))
+                                Text(L10n.t("AI 秘书", "AI Secretary"))
                                     .font(.system(size: 9.5, weight: .semibold))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
@@ -111,7 +111,7 @@ struct SecretarySidebarView: View {
                             }
 
                             HStack(spacing: 5) {
-                                Text(aiActive ? L10n.t("AI 参谋在线", "AI Secretary On") : L10n.t("纯本地零消耗监测", "Local · Zero API Cost"))
+                                Text(aiActive ? L10n.t("AI 秘书在线", "AI Secretary On") : L10n.t("本地规则简报 · 零消耗", "Local Summaries · $0"))
                                     .font(.system(size: 9.5))
                                     .foregroundStyle(aiActive ? Color.cyan.opacity(0.82) : .white.opacity(0.50))
                                     .lineLimit(1)
@@ -140,7 +140,7 @@ struct SecretarySidebarView: View {
                                 .clipShape(Circle())
                             }
                             .buttonStyle(.plain)
-                            .help(L10n.t("一键生成全楼巡检简报", "Generate floor briefing"))
+                            .help(L10n.t("一键生成办公室简报", "Generate office briefing"))
                         }
                     }
 
@@ -150,7 +150,7 @@ struct SecretarySidebarView: View {
                                 Image(systemName: "sparkles.rectangle.stack")
                                     .font(.system(size: 9.5, weight: .semibold))
                                     .foregroundStyle(Color(red: 0.56, green: 0.88, blue: 0.99))
-                                Text(welcome.awayMinutes > 0 ? L10n.t("离席 \(welcome.awayMinutes)m 接风简报", "Catch-up (\(welcome.awayMinutes)m away)") : L10n.t("全楼巡检简报", "Floor Briefing"))
+                                Text(welcome.awayMinutes > 0 ? L10n.t("离席 \(welcome.awayMinutes)m 接风简报", "Catch-up (\(welcome.awayMinutes)m away)") : L10n.t("办公室简报", "Office Briefing"))
                                     .font(.system(size: 9.5, weight: .bold))
                                     .foregroundStyle(Color(red: 0.56, green: 0.88, blue: 0.99))
                                 Spacer()
@@ -365,7 +365,7 @@ struct SecretarySidebarView: View {
                             Text(L10n.t("暂无其他待办事项", "No other items"))
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.72))
-                            Text(L10n.t("有新回复、待输入、高水位或协作交接时会自动出现在这里。", "Unread replies, approvals, high context, and handoffs will appear here."))
+                            Text(L10n.t("当前一切安静。有新回复、待回复或容量偏高时会自动显示在这里。", "All quiet. Unread replies, pending replies, and high-context alerts appear here."))
                                 .font(.system(size: 10))
                                 .foregroundStyle(.white.opacity(0.48))
                         }
@@ -482,7 +482,7 @@ struct SecretarySidebarView: View {
                             if flashLite.isChatLoading {
                                 HStack(spacing: 5) {
                                     ProgressView().scaleEffect(0.5)
-                                    Text(L10n.t("秘书正在翻看全楼账本…", "Checking workspace status…"))
+                                    Text(L10n.t("AI 秘书正在汇总各房间动态…", "Checking workspace status…"))
                                         .font(.system(size: 9.5))
                                         .foregroundStyle(.white.opacity(0.6))
                                 }
@@ -500,7 +500,7 @@ struct SecretarySidebarView: View {
                 }
 
                 HStack(spacing: 5) {
-                    TextField(L10n.t("问秘书全楼状态 / 显卡 / 哪条在卡…", "Ask about status, quota, or blocked tasks…"), text: $chatInput)
+                    TextField(L10n.t("问 AI 秘书各房间状态 / 显卡 / 哪条待回复…", "Ask about status, quota, or blocked tasks…"), text: $chatInput)
                         .textFieldStyle(.plain)
                         .font(.system(size: 10.5))
                         .foregroundStyle(.white)
@@ -560,7 +560,7 @@ struct SecretarySidebarView: View {
                         Image(systemName: "sparkles")
                             .font(.system(size: 9.5))
                             .foregroundStyle(Color(red: 0.56, green: 0.88, blue: 0.99))
-                        Text(L10n.t("问秘书全楼情况…", "Ask HQ Secretary…"))
+                        Text(L10n.t("问 AI 秘书当前动态…", "Ask AI Secretary…"))
                             .font(.system(size: 10))
                             .foregroundStyle(.white.opacity(0.58))
                         Spacer()
